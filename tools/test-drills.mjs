@@ -1,0 +1,15 @@
+// Fuzz every drill used in the game: structure, answerability, tappable targets, sane sizes.
+import fs from 'fs'; import vm from 'vm'; import path from 'path'; import { fileURLToPath } from 'url';
+const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'); const ctx = vm.createContext({ console }); ctx.window = ctx;
+for (const f of ['world', 'drills']) vm.runInContext(fs.readFileSync(`${root}/js/${f}.js`, 'utf8'), ctx);
+const Q = ctx.Q, N = +(process.argv[2] || 300); const uses = []; Q.regions.forEach((r) => { r.levels.forEach((l) => l.drill && uses.push([l.drill, l.opts, 'L' + l.n])); r.drills.forEach((d) => uses.push([d, {}, 'boss' + r.id])); });
+const bad = {}; const E = (w, m) => { const k = w + ': ' + m; bad[k] = (bad[k] || 0) + 1; };
+for (const [id, o, w] of uses) { if (!Q.drills[id]) { E(w, 'no drill ' + id); continue; } let mn = 99, mx = 0; const t0 = Date.now(); const pos = {};
+  for (let s = 1; s <= N; s++) { let st; try { st = Q.drills[id].gen(Q.rng(s * 7919), o); } catch (e) { E(w + ' ' + id, 'throws ' + e.message + ' ' + (e.stack.split('\n')[1] || '')); continue; } mn = Math.min(mn, st.length); mx = Math.max(mx, st.length); if (st.length < 4) E(w + ' ' + id, 'short ' + st.length); if (st.length > 18) E(w + ' ' + id, 'long ' + st.length);
+    for (const x of st) { let h; try { h = Q.viewHTML(x.view); } catch (e) { E(w + ' ' + id, 'view throws ' + e.message); continue; } if (/undefined|NaN|\[object/.test(h + x.ask + x.why + (x.choices || []).join())) E(w + ' ' + id, 'undefined/NaN in: ' + x.ask.slice(0, 60) + ' | ' + x.why.slice(0, 60)); if (!x.why || !x.ask) E(w + ' ' + id, 'empty text');
+      if (x.kind === 'choice') { if (!(x.a >= 0 && x.a < x.choices.length)) E(w + ' ' + id, 'choice answer out of range'); if (new Set(x.choices).size !== x.choices.length) E(w + ' ' + id, 'duplicate choices ' + x.choices.join('|')); if (x.choices.length < 2) E(w + ' ' + id, 'one choice'); (pos[x.choices.length] = pos[x.choices.length] || {})[x.a] = ((pos[x.choices.length] || {})[x.a] || 0) + 1; }
+      else if (x.kind === 'num') { if (!Number.isInteger(x.a)) E(w + ' ' + id, 'non-integer ' + x.a + ' ' + x.ask); if (Math.abs(x.a) > 99999) E(w + ' ' + id, 'huge ' + x.a); }
+      else if (x.kind === 'tap') { const ids = new Set([...h.matchAll(/data-t="([^"]+)"/g)].map((m) => m[1]).concat((x.extra || []).map((e) => e.id))); const as = Array.isArray(x.a) ? x.a : [x.a]; if (!as.length || !as.every((a) => ids.has(a))) E(w + ' ' + id, 'answer not tappable ' + JSON.stringify(x.a) + ' in ' + x.ask.slice(0, 50)); if (ids.size < 2) E(w + ' ' + id, 'only one target'); }
+      else E(w, 'kind ' + x.kind); } }
+  if (process.argv[3]) console.log(w.padEnd(7), id.padEnd(10), JSON.stringify(o).padEnd(18), 'steps', mn, '-', mx, (Date.now() - t0) + 'ms', JSON.stringify(pos)); }
+Object.entries(bad).slice(0, 60).forEach(([k, n]) => console.log('BAD', n, k)); console.log(Object.keys(bad).length ? 'FAILED' : 'all drills ok', uses.length, 'uses x', N, 'seeds'); process.exit(Object.keys(bad).length ? 1 : 0);

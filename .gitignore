@@ -1,0 +1,6 @@
+# fetched by tools/get-python.sh
+/py/
+/dist/
+node_modules/
+.env*
+.DS_Store

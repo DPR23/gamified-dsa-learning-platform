@@ -1,0 +1,4 @@
+This folder is Pyodide 0.28.3, CPython compiled to WebAssembly, so the game can run Python in your browser.
+Pyodide is licensed under the Mozilla Public License 2.0. Source: https://github.com/pyodide/pyodide
+Python and its standard library are licensed under the PSF License. Source: https://github.com/python/cpython
+stdlib.json holds the standard library's own source files as text. A few modules the game never needs are left out.

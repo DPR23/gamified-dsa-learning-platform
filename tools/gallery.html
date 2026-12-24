@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Quack the Code: art gallery</title>
+<style>
+body{margin:0;font:14px/1.4 system-ui,sans-serif;background:#e8f3f1;color:#14263a}
+h2{margin:28px 20px 8px;font-size:18px}.row{display:flex;flex-wrap:wrap;gap:8px;padding:8px 20px}
+.c{background:#9ad0d2;border-radius:10px;text-align:center;font-size:12px;padding:6px}
+.c svg{display:block}.s svg{width:160px;height:160px}.b svg{width:300px;height:281px}.p svg{width:110px;height:110px}.d svg{width:120px;height:96px}
+.sc{width:min(900px,100%);height:390px;border-radius:10px;overflow:hidden}.cover{margin:0 20px;height:min(58vw,760px);border-radius:12px;overflow:hidden}
+.i{color:#1f5a6b;background:#fff}.i svg{width:40px;height:40px;margin:auto}
+nav{position:sticky;top:0;background:#14263a;color:#fff;padding:10px 20px;z-index:2}nav a{color:#ffd35c;margin-right:14px}
+</style></head><body>
+<nav><a href="#cover">cover</a><a href="#duck">duck</a><a href="#hats">hats</a><a href="#colors">colours</a><a href="#bugs">bugs</a><a href="#boss">bosses</a><a href="#scenes">scenes</a><a href="#props">props</a><a href="#pads">pads</a><a href="#bottle">bottle</a><a href="#icons">icons</a>
+mood <select id="mood"><option>idle<option>happy<option>hurt<option>think<option>ko</select></nav>
+<div id="out"></div>
+<script src="../js/world.js"></script><script src="../js/art.js"></script>
+<script>
+const A = Q.art, R = Q.regions, card = (k, s, l, bg) => `<div class="c ${k}"${bg ? ` style="background:${bg}"` : ''}>${s}${l}</div>`;
+const sec = (id, t, h) => `<h2 id="${id}">${t}</h2><div class="row">${h}</div>`;
+function draw() {
+  const m = document.getElementById('mood').value, bm = m === 'happy' || m === 'think' ? 'idle' : m;
+  document.getElementById('out').innerHTML = `<h2 id="cover">Cover</h2><div class="cover">${A.cover()}</div>`
+    + sec('duck', 'Duck moods', ['idle', 'happy', 'hurt', 'think', 'ko'].map((q) => card('b', A.duck({ mood: q }), q)).join(''))
+    + sec('hats', 'Hats', A.hats.map((h) => card('s', A.duck({ hat: h.id, mood: m }), `${h.name}, ${h.price}`) + card('d', A.hat(h.id), h.id)).join(''))
+    + sec('colors', 'Colours', A.duckColors.map((h) => card('s', A.duck({ color: h.id, mood: m }), `${h.name}, ${h.price}`)).join(''))
+    + `<h2 id="bugs">Bugs</h2>` + R.map((r) => `<div class="row">${r.levels.slice(0, 9).map((l) => card('s', A.bug(l.n, { mood: bm }), l.n, r.pal.water1)).join('')}</div>`).join('')
+    + sec('boss', 'Bosses', R.map((r) => [1, 2, 3].map((p) => card('b', A.boss(r.id, { phase: p, mood: bm }), `${r.boss.name}, phase ${p}`, r.pal.water1)).join('')).join(''))
+    + sec('scenes', 'Scenes', R.map((r) => `<div class="sc">${A.scene(r.id)}</div>`).join(''))
+    + sec('props', 'Props, on land and in the water', R.map((r) => A.props(r.id).map((s, i) => card('p', s, `${r.id}.${i}`, r.pal.bank1)).join('') + A.waterProps(r.id).map((s, i) => card('p', s, `${r.id} water ${i}`, r.pal.water1)).join('')).join(''))
+    + sec('pads', 'Pads', R.map((r) => ['locked', 'open', 'done', 'boss', 'bossdone'].map((s) => card('d', A.pad(s, r.id), s, r.pal.water1)).join('')).join(''))
+    + sec('bottle', 'Daily letter', ['#35b6c4', '#2cc0b0', '#3f9de0', '#125c88'].map((c) => card('d', A.bottle(), 'bottle', c)).join(''))
+    + sec('icons', 'Icons', A.iconNames.map((k) => card('i', A.icon(k), k)).join(''));
+}
+document.getElementById('mood').onchange = draw; draw();
+</script></body></html>
