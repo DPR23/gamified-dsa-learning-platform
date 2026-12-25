@@ -67,7 +67,7 @@
       boss: { name: "The Shuffler", kind: "mantis", gimmick: "shuffle", rule: "It shuffles your attacks: their strengths hide until you pick one." },
       drills: ["bsearch", "partition", "merge"],
       levels: [
-        ["Bubble, selection, insertion", "sortpass"], ["Merge sort", "merge"], ["Quick sort and partition", "partition"],
+        ["Bubble, selection, insertion", "sortpass"], ["Merge sort", "merge", { sort: 1 }], ["Quick sort and partition", "partition"],
         ["Counting and radix sort", "counting"], ["Stability and comparators", "stable"], ["Binary search", "bsearch"],
         ["Lower and upper bound", "bsearch", { bound: 1 }], ["Rotated arrays and peaks", "bsearch", { rot: 1 }], ["Searching the answer", "bsans"], ["Boss: The Shuffler", null] ] },
     { id: 8, name: "Heaproot Mangroves", topic: "Trees, heaps and tries",

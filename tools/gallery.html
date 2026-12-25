@@ -9,7 +9,7 @@ h2{margin:28px 20px 8px;font-size:18px}.row{display:flex;flex-wrap:wrap;gap:8px;
 .i{color:#1f5a6b;background:#fff}.i svg{width:40px;height:40px;margin:auto}
 nav{position:sticky;top:0;background:#14263a;color:#fff;padding:10px 20px;z-index:2}nav a{color:#ffd35c;margin-right:14px}
 </style></head><body>
-<nav><a href="#cover">cover</a><a href="#duck">duck</a><a href="#hats">hats</a><a href="#colors">colours</a><a href="#bugs">bugs</a><a href="#boss">bosses</a><a href="#scenes">scenes</a><a href="#props">props</a><a href="#pads">pads</a><a href="#bottle">bottle</a><a href="#icons">icons</a>
+<nav><a href="#cover">cover</a><a href="#duck">duck</a><a href="#hats">hats</a><a href="#colors">colours</a><a href="#bugs">bugs</a><a href="#boss">bosses</a><a href="#scenes">scenes</a><a href="#props">props</a><a href="#pads">pads</a><a href="#bottle">bottle</a><a href="#shore">shores</a><a href="#jars">jars</a><a href="#icons">icons</a>
 mood <select id="mood"><option>idle<option>happy<option>hurt<option>think<option>ko</select></nav>
 <div id="out"></div>
 <script src="../js/world.js"></script><script src="../js/art.js"></script>
@@ -28,6 +28,8 @@ function draw() {
     + sec('props', 'Props, on land and in the water', R.map((r) => A.props(r.id).map((s, i) => card('p', s, `${r.id}.${i}`, r.pal.bank1)).join('') + A.waterProps(r.id).map((s, i) => card('p', s, `${r.id} water ${i}`, r.pal.water1)).join('')).join(''))
     + sec('pads', 'Pads', R.map((r) => ['locked', 'open', 'done', 'boss', 'bossdone'].map((s) => card('d', A.pad(s, r.id), s, r.pal.water1)).join('')).join(''))
     + sec('bottle', 'Daily letter', ['#35b6c4', '#2cc0b0', '#3f9de0', '#125c88'].map((c) => card('d', A.bottle(), 'bottle', c)).join(''))
+    + `<h2 id="shore">Shores</h2>` + R.map((r) => `<div style="height:200px;margin-bottom:12px;background:#dff3f5">${A.shore(r.id)}</div>`).join('')
+    + sec('jars', 'Jars', [1, 13, 25, 37, 44, 56, 68, 71, 84, 95, 10, 20, 50, 70, 100].map((n) => card('b', A.jar(n), n)).join(''))
     + sec('icons', 'Icons', A.iconNames.map((k) => card('i', A.icon(k), k)).join(''));
 }
 document.getElementById('mood').onchange = draw; draw();

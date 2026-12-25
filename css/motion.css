@@ -124,3 +124,13 @@
   @keyframes s-fall { from { transform: scaleX(1) } to { transform: scaleX(1.018) translateY(2px) } }
   @keyframes c-hover { from { transform: translate(0, 0) } to { transform: translate(-16px, 12px) } }
 }
+
+/* the C++ download: pieces drop in, the unknown-length bar crawls */
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.calm) .raftp { transition: opacity .3s ease-out, transform .45s cubic-bezier(.3, 1.5, .5, 1); }
+  html:not(.calm) .cxbar i { transition: transform .3s linear; }
+  html:not(.calm) .pad.gold .leaf::after { animation: goldstar 2.4s ease-in-out infinite; }
+  html:not(.calm) .cxget:is(.nosize, .prep) .cxbar i { animation: cxcrawl 1.4s linear infinite; transition: none; }
+}
+@keyframes cxcrawl { from { transform: translateX(-30.9px); } to { transform: none; } }
+@keyframes goldstar { 50% { transform: translateY(-3px) rotate(9deg) scale(1.09); } }

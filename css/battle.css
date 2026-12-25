@@ -20,13 +20,17 @@
 .combo i{width:15px;height:15px;border-radius:50%;background:var(--foam2);box-shadow:inset 0 0 0 2px rgba(11,58,65,.22)}
 .combo i.on{background:var(--beak);box-shadow:inset 0 0 0 2px #b4460a}
 .fduck .combo.full{background:var(--duck);box-shadow:0 3px 0 var(--duck2)}
+.fduck .combo:empty{display:none}
 .fduck .spr{cursor:pointer}
 .charged .spr{filter:drop-shadow(0 0 0 #fff) drop-shadow(0 0 9px #ffdf4d)}
 .qring{position:absolute;width:74px;height:74px;border-radius:50%;border:7px solid #fff;border-left-color:transparent;border-bottom-color:transparent;pointer-events:none}
 .bigword{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%) rotate(-3deg);z-index:8;font:400 clamp(34px,8vw,68px)/1 var(--disp);white-space:nowrap;color:#fff;pointer-events:none;text-shadow:0 0 7px var(--ink),0 3px 0 var(--ink),0 -3px 0 var(--ink),3px 0 0 var(--ink),-3px 0 0 var(--ink)}
 .bigword.perfect,.bigword.ko{color:var(--duck)}
 
-/* the sign */
+/* the sign, stacked under the health panel so a long name can't slide beneath it */
+.foeside{position:absolute;z-index:5;top:12px;right:max(12px,2vw);display:flex;flex-direction:column;align-items:flex-end;gap:12px}
+.foeside .foe,.foeside .intent,.isboss .foeside .intent{position:relative;top:auto;right:auto;left:auto}
+@media (min-width:1000px){.isboss .foeside{flex-direction:row-reverse;align-items:flex-start}}
 .intent em{display:block;font-style:normal;font-weight:700;font-size:13px;color:var(--ink2);margin-top:2px}
 .intent.mad{box-shadow:0 0 0 3px #d63a2c,0 4px 0 3px rgba(11,58,65,.18)}.intent.mad em{color:#a3261b}
 
@@ -35,7 +39,7 @@
 .fxs i{position:absolute;font-style:normal}
 .st-nap .fxs i{left:4%;top:16%}.st-nap .fxs i:nth-child(2){left:-10%;top:-6%;font-size:42px}.st-nap .fxs i:nth-child(3){left:-30%;top:-28%;font-size:52px}
 .st-nap .spr{transform:rotate(-7deg) scale(1.03,.92);transform-origin:50% 100%}
-.st-lunge .fxs i{left:4%;top:-22%;font-size:66px;color:#ffdf4d}
+.st-lunge .fxs i{left:-8%;top:-6%;font-size:66px;color:#ffdf4d}
 .st-lunge .spr{transform-origin:70% 100%}
 .st-shell .fxs u{position:absolute;inset:-7% -9% -4%;border-radius:50% 50% 38% 38%;background:radial-gradient(circle at 34% 24%,rgba(255,255,255,.7) 0 8%,transparent 10%),linear-gradient(rgba(190,232,240,.5),rgba(60,150,175,.5));box-shadow:inset 0 0 0 5px rgba(255,255,255,.8),0 0 0 3px rgba(11,58,65,.35)}
 .st-regrow .fxs i{left:20%;top:20%;color:#a5f3c4;font-size:44px}.st-regrow .fxs i:nth-child(2){left:56%;top:4%}.st-regrow .fxs i:nth-child(3){left:76%;top:36%}
@@ -48,7 +52,8 @@
 
 /* charms */
 .hp.you{flex-wrap:wrap}
-.chm{display:inline-flex;align-items:center;gap:5px;border:0;border-radius:14px;min-height:34px;padding:4px 11px;background:rgba(255,255,255,.94);font-weight:700;font-size:14px;color:var(--ink)}.chm .i{width:20px;height:20px;color:var(--beak2)}.chm:not(:disabled){box-shadow:0 0 0 2px var(--beak)}.chm:disabled{color:var(--ink);opacity:1}
+.p-battle .bclock{top:92px}
+.chm{justify-self:start;display:inline-flex;align-items:center;gap:5px;border:0;border-radius:14px;min-height:34px;padding:4px 11px;background:rgba(255,255,255,.94);font-weight:700;font-size:14px;color:var(--ink)}.chm .i{width:20px;height:20px;color:var(--beak2)}.chm:not(:disabled){box-shadow:0 0 0 2px var(--beak)}.chm:disabled{color:var(--ink);opacity:1}
 .charms{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .charm{border:0;border-radius:20px;padding:15px 10px 13px;background:var(--foam);display:grid;justify-items:center;align-content:start;gap:4px;text-align:center;color:var(--ink);box-shadow:inset 0 -5px 0 rgba(11,58,65,.08);transition:transform .12s}.charm:hover:not(:disabled){transform:translateY(-3px);background:var(--foam2)}
 .charm .i{width:40px;height:40px;color:var(--beak2)}.charm b{font:400 19px/1.15 var(--disp)}.charm span:not(.i){font-size:14px;line-height:1.35;color:var(--ink2)}.charm.on{background:var(--duck);box-shadow:inset 0 -5px 0 var(--duck2)}.charm.on span:not(.i){color:var(--ink)}.charm:disabled:not(.on){opacity:.4}
@@ -56,15 +61,26 @@
 .bdg{display:flex;flex-wrap:wrap;justify-content:center;gap:7px}.bdg b{background:var(--teal);color:#fff;border-radius:11px;padding:3px 12px;font-size:15px}
 .howfar{width:min(360px,100%);height:15px;border-radius:10px;background:var(--foam2);overflow:hidden}.howfar i{display:block;height:100%;background:var(--beak);border-radius:10px}
 #e-row[hidden]{display:none}
-.golden{display:flex;gap:16px;align-items:center;grid-column:1/-1;background:var(--duck)}.golden .gb{width:96px;flex:none}.golden .gb .spr{display:block}.golden>div:not(.gb){flex:1;display:grid;gap:4px}
+.dcard.golden{display:flex;gap:18px;align-items:center;grid-column:1/-1;background:var(--duck);box-shadow:0 6px 0 var(--duck2)}.golden .gb{position:static;width:104px;flex:none}.golden .gb .spr{display:block}.golden>div:not(.gb){flex:1;display:grid;gap:4px}
 
+/* arcade: the duck rides the draining clock */
+.atrack{position:relative;padding-top:44px}.arider{position:absolute;top:0;width:58px;margin-left:-40px;transition:left .1s linear}.arider svg{display:block;width:100%;height:auto;overflow:visible}
+.anum #a-mult{display:inline-block}.agoal{font-weight:700;font-size:15px;color:var(--ink2)}.agoal.won{color:#0f6b43}
+/* narrow screens: a short sign that leaves the bug's face clear. Tapping it brings up the whole sentence. */
+@media (max-width:999px){.foeside .intent{max-width:none;cursor:pointer;padding:6px 11px;gap:7px}.foeside .intent span:not(.i){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.foeside .intent b{font-size:15px;line-height:1.2}.foeside .intent em{margin-top:0;line-height:1.25}.foeside{gap:7px}}
 @media (max-width:759px){
-  .atk s{font-size:12px;padding:2px 6px;margin-top:3px}.atk s q{width:11px;height:11px;margin-left:1px}
+  .foeside{top:10px;right:8px;gap:7px}.foeside .foe{width:46vw}.you{max-width:calc(54vw - 76px)}.you .hearts{flex-wrap:wrap}
+  .p-battle .bclock{top:auto;bottom:10px;left:47%;transform:translateX(-50%)}.chm:disabled b{display:none}
+  .p-battle .why{flex-wrap:nowrap;align-items:flex-start;padding:12px 14px}.p-battle .why.no,.p-battle .why:has(em:not(:empty)){flex-wrap:wrap}.p-battle .why p{flex:1 1 200px}
+  .atk s{font-size:13px;padding:2px 5px;margin-top:3px}.atk s q{width:11px;height:11px;margin-left:1px}
   .fduck .combo{font-size:14px;padding:4px 8px;gap:4px}.combo i{width:12px;height:12px}
-  .intent em{font-size:12px}.chm{font-size:12px;min-height:30px;padding:3px 8px}.chm .i{width:17px;height:17px}
+  .chm{font-size:13px;min-height:32px;padding:3px 9px}.chm .i{width:17px;height:17px}
   .fxs{font-size:26px}.st-nap .fxs i:nth-child(2){font-size:30px}.st-nap .fxs i:nth-child(3){font-size:36px}.st-lunge .fxs i{font-size:46px}.st-regrow .fxs i{font-size:32px}
   .charms{grid-template-columns:minmax(0,1fr);gap:8px}.charm{grid-template-columns:40px minmax(0,1fr);justify-items:start;text-align:left;padding:11px 14px;gap:0 12px}.charm .i{grid-row:1/3;width:34px;height:34px;align-self:center}
   .golden{flex-wrap:wrap}
+  /* long code pushes the powers off a phone screen, so they stick to its lower edge. (Sticky needs flex here: in a grid each item is held inside its own row.) */
+  .p-battle .bottom{display:flex;flex-direction:column}.p-battle .bottom>*{min-width:0}
+  .p-battle .powers{position:sticky;bottom:0;z-index:6;margin:0 -12px;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:var(--foam);box-shadow:0 -2px 0 rgba(11,58,65,.14)}.p-battle.isboss .powers{background:#0d3840}.p-battle .powers:empty{display:none}
 }
 @media (prefers-reduced-motion:no-preference){
   html:not(.calm) .st-nap .fxs i{animation:zz 2.2s ease-in-out infinite}html:not(.calm) .st-nap .fxs i:nth-child(2){animation-delay:.3s}html:not(.calm) .st-nap .fxs i:nth-child(3){animation-delay:.6s}

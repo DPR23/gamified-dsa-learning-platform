@@ -4,64 +4,175 @@ Q.levels(2, [
     goal: "Treat text as a row of characters and walk it from both ends.",
     bug: { name: "Mixed-Case Mantis", blurb: "Swears that \"Duck\" and \"duck\" have never met." },
     lesson: [
-      { h: "A row of characters", p: "A **string** is an array of characters. Everything from Array Shallows still works: index from 0, last character at `n - 1`, loop from left to right.\n\nSpaces, digits and punctuation are characters too. `\"hi you\"` has length 6, not 5. And `\"7\"` is a character, not the number 7.", code: { py: `s = "quack"\nprint(s[0])       # q\nprint(len(s))     # 5\nfor c in s:\n    print(c)`, js: `const s = "quack";\nconsole.log(s[0]);      // q\nconsole.log(s.length);  // 5\nfor (const c of s) {\n  console.log(c);\n}` } },
-      { h: "Read only", p: "One big difference: in Python and JavaScript a string can **not be changed** once it exists. `s[0] = \"d\"` raises a `TypeError` in Python. JavaScript ignores it, or raises an error in strict mode.\n\nTo edit text, turn it into a list of characters, change the list, and join it back together.", code: { py: `s = "puck"\nchars = list(s)\nchars[0] = "d"\ns = "".join(chars)   # "duck"`, js: `let s = "puck";\nconst chars = [...s];\nchars[0] = "d";\ns = chars.join("");  // "duck"` }, key: "You never change a string. You build a new one." },
-      { h: "Letters are numbers", p: "Inside the computer every character is a number, its **code**. `ord(\"a\")` is 97, `\"b\"` is 98, and so on in order. `chr` goes the other way. In JavaScript use `s.charCodeAt(i)` and `String.fromCharCode(n)`.\n\nSo `ord(c) - ord(\"a\")` turns a to z into 0 to 25, which makes a perfect array index.\n\nStrings are also compared by code, character by character. Capitals come first: \"Z\" (90) is smaller than \"a\" (97)." },
-      { h: "Palindromes", p: "A **palindrome** reads the same both ways: *level*, *noon*. To check one, put a marker on each end and compare. If they differ, you are done: no. If they match, step inwards.\n\nYou only need half the length in comparisons, and no second string.", code: { py: `def is_palindrome(s):\n    lo, hi = 0, len(s) - 1\n    while lo < hi:\n        if s[lo] != s[hi]:\n            return False\n        lo += 1\n        hi -= 1\n    return True`, js: `function isPalindrome(s) {\n  let lo = 0, hi = s.length - 1;\n  while (lo < hi) {\n    if (s[lo] !== s[hi]) return false;\n    lo += 1;\n    hi -= 1;\n  }\n  return true;\n}` }, key: "One mismatch says no. Only a full check says yes." },
+      { h: "A row of characters", p: "A `string` is an array of characters. Everything from Array Shallows still works: index from 0, last character at `n - 1`, loop from left to right.\n\nOne character has the type `char` and goes in **single** quotes: `'q'`. Text goes in **double** quotes: `\"q\"`. C++ treats them as different things, even when there is only one letter.\n\nSpaces, digits and punctuation count too. `\"hi you\"` has size 6, and `'7'` is a character, not the number 7.", code: `string s = "quack";
+cout << s[0] << " " << s.size() << " ";
+for (char c : s) cout << c << ".";`, out: "q 5 q.u.a.c.k." },
+      { h: "You may write into it", p: "A string is yours to change, letter by letter: `s[0] = 'd'`. Mind the single quotes, because `s[0] = \"d\"` does not compile.\n\nThe rules for passing arrays hold here as well. A plain `=` or a parameter `string s` copies every letter. To read, take `const string& s`. To change the caller's text, take `string& s`.", code: `string s = "puck";
+string t = s;      // a copy
+s[0] = 'd';
+cout << s << " " << t;`, out: "duck puck", key: "Read with const string&. Change with string&." },
+      { h: "Letters are numbers", p: "Inside the computer every character is a small number, its **code**. `'a'` is 97, `'b'` is 98, and so on in order. So `c - 'a'` turns a to z into 0 to 25, which makes a perfect array index.\n\nThe trap: as soon as you calculate with a `char`, the result is an `int`, and `cout` shows a number. Turn it back with `char(...)`, or store it in a `char`.", code: `char c = 'd';
+cout << c - 'a' << " ";     // its place in a to z
+cout << c + 1 << " ";       // an int!
+cout << char(c + 1);        // a letter again`, out: "3 101 e", key: "c - 'a' turns a letter into an index from 0 to 25." },
+      { h: "Comparing text", p: "`==` asks whether two strings have the same letters. `<` compares by code, letter by letter, like a dictionary with one quirk: all capitals come first. `'Z'` is 90, `'a'` is 97. To ignore case, turn both sides into small letters with `tolower(c)`.\n\nOne trap: bare text in quotes is not yet a `string`. `\"10\" < \"9\"` with two bare texts compares where they are stored, not what they say. Put them in `string` variables first.", code: `string a = "Zebra", b = "ant";
+if (a < b) cout << a << " comes first, ";
+for (char& c : a) c = tolower(c);
+if (b < a) cout << "now " << b;`, out: "Zebra comes first, now ant" },
+      { h: "Palindromes", p: "A **palindrome** reads the same both ways: *level*, *noon*. To check one, put a marker on each end and compare. If they differ, you are done: no. If they match, step inwards.\n\nYou only need half the size in comparisons, and no second string.", code: `bool isPalindrome(const string& s) {
+    int n = s.size(), lo = 0, hi = n - 1;
+    while (lo < hi) {
+        if (s[lo] != s[hi]) return false;
+        lo++;
+        hi--;
+    }
+    return true;
+}
+if (isPalindrome("level")) cout << "yes ";
+if (!isPalindrome("duck")) cout << "no";`, out: "yes no", key: "One mismatch says no. Only a full check says yes." },
     ],
     questions: [
-      { t: "out", d: 1, q: "What does this print?", code: `s = "quack"\nprint(s[1], len(s))`, o: ["u 5", "q 5", "u 4", "a 5"], why: "Index 1 is the second character, and the length counts all five." },
-      { t: "mcq", d: 1, q: "In Python, s is a string. What happens when you run s[0] = \"D\"?", o: ["It raises a TypeError", "The first letter changes", "Nothing, without a word", "s becomes a list"], why: "Strings cannot be changed. Build a new one, for example \"D\" + s[1:]." },
-      { t: "num", d: 1, q: "The code of \"a\" is 97. What is ord(\"d\") - ord(\"a\")?", a: 3, why: "The codes run in order: a, b, c, d are 97 to 100. This trick turns letters into indexes from 0 to 25." },
+      { t: "out", d: 1, q: "What does this print?", code: `string s = "quack";
+cout << s[1] << " " << s.size();`, o: ["u 5", "q 5", "u 4", "a 5"], why: "Index 1 is the second character, and the size counts all five." },
+      { t: "mcq", d: 1, q: "s holds \"puck\". Which line turns it into \"duck\"?", o: ["s[0] = 'd';", "s[0] = \"d\";", "s[1] = 'd';", "s = 'd' + s;"], why: "One character needs single quotes. `\"d\"` is a whole text and does not fit into one place, so that line does not compile. `'d' + s` gives \"dpuck\"." },
+      { t: "num", d: 1, q: "The code of 'a' is 97. What is 'd' - 'a'?", a: 3, why: "The codes run in order: a, b, c, d are 97 to 100. This trick turns letters into indexes from 0 to 25." },
       { t: "mcq", d: 1, q: "Which of these is a palindrome?", o: ["rotor", "rotors", "router", "motor"], why: "r-o-t-o-r reads the same from both ends." },
-      { t: "out", d: 2, q: "What does this print?", code: `code = ord("c") + 2\nprint(chr(code))`, o: ["e", "d", "c2", "101"], why: "Two codes after c comes e. chr turns the number back into a character." },
-      { t: "bug", d: 2, q: "Should say whether s reads the same both ways. Which line is wrong?", code: `def is_pal(s):\n    lo, hi = 0, len(s) - 1\n    while lo < hi:\n        if s[lo] != s[hi]:\n            return False\n        lo, hi = lo + 1, hi + 1\n    return True`, line: 6, fix: `        lo, hi = lo + 1, hi - 1`, check: `assert is_pal("noon") is True\nassert is_pal("abca") is False\nassert is_pal("level") is True`, why: "The markers have to walk towards each other, so the right one goes down." },
-      { t: "order", d: 2, q: "Rebuild the cipher that moves every letter (a to z) k places on, from z back to a.", lines: ["def shift(s, k):", "    out = []", "    for c in s:", "        code = (ord(c) - 97 + k) % 26", "        out.append(chr(code + 97))", "    return \"\".join(out)"], check: `assert shift("xyz", 3) == "abc"\nassert shift("duck", 1) == "evdl"\nassert shift("", 5) == ""`, why: "Letter to 0-25, add, wrap with % 26, back to a letter. Then join the pieces at the end." },
+      { t: "out", d: 2, q: "What does this print?", code: `char c = 'c';
+cout << char(c + 2) << " " << 'b' - 'a';`, o: ["e 1", "101 1", "e a", "c2 1"], why: "Two codes after c comes e, and `char` turns the number back into a letter. `'b' - 'a'` stays an int, so it prints as 1." },
+      { t: "bug", d: 2, q: "Should say whether s reads the same both ways. Which line is wrong?", code: `bool isPal(const string& s) {
+    int n = s.size(), lo = 0, hi = n - 1;
+    while (lo < hi) {
+        if (s[lo] != s[hi]) return false;
+        lo++; hi++;
+    }
+    return true;
+}`, line: 5, fix: `        lo++; hi--;`, check: `assert(isPal("noon"));
+assert(!isPal("abca"));
+assert(isPal("level"));
+assert(isPal(""));`, why: "The markers have to walk towards each other, so the right one goes down." },
+      { t: "order", d: 2, q: "Rebuild the cipher that moves every letter (a to z) k places on (k from 0 to 25), from z back to a.", lines: ["string shift(string s, int k) {", "    for (char& c : s) {", "        int step = (c - 'a' + k) % 26;", "        c = 'a' + step;", "    }", "    return s;", "}"], check: `assert(shift("xyz", 3) == "abc");
+assert(shift("duck", 1) == "evdl");
+assert(shift("", 5) == "");`, why: "Letter to 0-25, add, wrap with % 26, back to a letter. `char& c` writes into s, and s is the function's own copy, so the caller's text is safe." },
       { t: "num", d: 2, q: "How many comparisons does the two-ended check make on a palindrome of 9 letters?", a: 4, why: "Four pairs. The middle letter has no partner and needs no check." },
-      { t: "out", d: 3, q: "What does this print?", code: `print("Zebra" < "ant", "10" < "9")`, o: ["True True", "False False", "False True", "True False"], why: "Strings compare by character code. \"Z\" is 90 and \"a\" is 97; \"1\" comes before \"9\", so the text \"10\" is smaller." },
+      { t: "out", d: 3, q: "cout shows true as 1 and false as 0. What does this print?", code: `string a = "Zebra", b = "ant";
+string c = "10", d = "9";
+cout << (a < b) << " " << (c < d);`, o: ["1 1", "0 0", "0 1", "1 0"], why: "Strings compare by character code. 'Z' is 90 and 'a' is 97; '1' comes before '9', so the text \"10\" is smaller." },
       { t: "mcq", d: 3, q: "A word may lose at most one letter to become a palindrome. Your markers meet their first mismatch. What now?", o: ["Try both: skip the left one, or the right one", "Skip the left letter and simply carry on", "Skip whichever letter is less common", "Answer no, since the ends do not match"], why: "Either letter may be the spare one, so check whether the inside is a palindrome after each choice." },
     ],
     code: { title: "Mirror Pond", level: "Easy",
-      prompt: "The pond should reflect the string `s` perfectly, so that it reads the same from both ends.\n\nYou may replace single characters with others. Return the **smallest number of replacements** that turns `s` into a palindrome.\n\nCharacters must match exactly: `\"D\"` and `\"d\"` are different. An empty string needs 0.\n\nExample: `\"ducks\"` needs 2: d and s must agree, and so must u and k.",
-      fn: "mirrorFixes", args: ["s"],
+      prompt: "The pond should reflect the string `s` perfectly, so that it reads the same from both ends.\n\nYou may replace single characters with others. Return the **smallest number of replacements** that turns `s` into a palindrome.\n\nCharacters must match exactly: `'D'` and `'d'` are different. An empty string needs 0.\n\nExample: `\"ducks\"` needs 2: d and s must agree, and so must u and k.",
+      sig: "int mirrorFixes(const string& s)",
       tests: [{ args: ["ducks"], out: 2 }, { args: ["noon"], out: 0 }, { args: ["ab"], out: 1 }, { args: [""], out: 0 }, { args: ["x"], out: 0 }, { args: ["Dd"], out: 1 }, { args: ["abcd"], out: 2 }, { args: ["a man"], out: 2 }, { args: ["abcdefedcbx"], out: 1 }],
-      hints: ["The first character only has to match the last, the second only the last but one, and so on.", "Each pair that does not match costs exactly one replacement.", "lo = 0, hi = n - 1, fixes = 0. While lo < hi: if s[lo] != s[hi], fixes += 1. Step both inwards. Return fixes."],
-      sol: { py: `def mirrorFixes(s):\n    lo, hi = 0, len(s) - 1\n    fixes = 0\n    while lo < hi:\n        if s[lo] != s[hi]:\n            fixes += 1       # change one of the two\n        lo += 1\n        hi -= 1\n    return fixes`, js: `function mirrorFixes(s) {\n  let lo = 0, hi = s.length - 1;\n  let fixes = 0;\n  while (lo < hi) {\n    if (s[lo] !== s[hi]) fixes += 1;  // change one of the two\n    lo += 1;\n    hi -= 1;\n  }\n  return fixes;\n}` },
+      hints: ["The first character only has to match the last, the second only the last but one, and so on.", "Each pair that does not match costs exactly one replacement.", "lo = 0, hi = n - 1, fixes = 0. While lo < hi: if s[lo] != s[hi], add one to fixes. Step both inwards. Return fixes."],
+      sol: `int mirrorFixes(const string& s) {
+    int n = s.size(), fixes = 0;
+    int lo = 0, hi = n - 1;
+    while (lo < hi) {
+        if (s[lo] != s[hi]) fixes++;   // change one of them
+        lo++;
+        hi--;
+    }
+    return fixes;
+}`,
       cx: { t: "O(n)", s: "O(1)" } },
     side: [{ t: "Valid Palindrome", slug: "valid-palindrome", d: "Easy" }, { t: "Valid Palindrome II", slug: "valid-palindrome-ii", d: "Easy" }, { t: "Reverse String", slug: "reverse-string", d: "Easy" }],
   },
-
   { n: 12,
     goal: "Cut and join text without copying it a thousand times by accident.",
     bug: { name: "Concatenating Caterpillar", blurb: "Adds one letter, then copies the whole book out again. For every letter." },
     lesson: [
-      { h: "Slices", p: "`s[i:j]` is the piece from index `i` up to, but **not including**, `j`. So its length is simply `j - i`.\n\nLeave out a side to go all the way: `s[:3]` is the first three characters, `s[3:]` everything after them. The two always add up to `s` again.", code: { py: `s = "waterfowl"\ns[0:5]    # "water"\ns[5:]     # "fowl"\ns[-4:]    # "fowl", last four\ns[::-1]   # "lwofretaw", reversed`, js: `const s = "waterfowl";\ns.slice(0, 5);               // "water"\ns.slice(5);                  // "fowl"\ns.slice(-4);                 // "fowl", last four\n[...s].reverse().join("");   // "lwofretaw"` }, key: "Start is in, stop is out, length is stop minus start." },
-      { h: "A slice is a copy", p: "`s[1:]` looks like nothing, but it builds a new string with all the other characters in it. A slice costs as many steps as it is long.\n\nOnce, that is fine. Inside a loop that peels off one letter at a time it adds up to `n + (n - 1) + (n - 2) + ...`, our old friend `O(n²)`.\n\nIf you only need to look, move an index instead of cutting." },
-      { h: "The += trap", p: "A string cannot grow, so `out += c` builds a **new** string each time: all the old letters plus one. Building 100,000 letters that way can copy five billion.\n\nSome versions of Python and JavaScript have tricks to soften this, but do not bet on them. Collect the pieces in a list and **join once**, at the end. That copies every letter one time.", code: { py: `parts = []\nfor c in s:\n    parts.append(c.upper())\nout = "".join(parts)   # one copy, O(n)`, js: `const parts = [];\nfor (const c of s) {\n  parts.push(c.toUpperCase());\n}\nconst out = parts.join("");  // one copy, O(n)` }, key: "Collect pieces in a list. Join once." },
-      { h: "Split and join", p: "`split` cuts a string at a separator and gives you a list. `join` is the way back.\n\nTwo separators next to each other leave an **empty** piece between them: `\"a,,b\".split(\",\")` has three pieces, and the middle one is `\"\"`.\n\nPython's `s.split()` without an argument is kinder: it cuts at any run of spaces and drops the empties.", code: { py: `"a b c".split(" ")       # ["a", "b", "c"]\n"-".join(["a", "b"])     # "a-b"\n"  hi   you ".split()    # ["hi", "you"]`, js: `"a b c".split(" ");             // ["a", "b", "c"]\n["a", "b"].join("-");           // "a-b"\n"  hi   you ".trim().split(/\\s+/); // ["hi", "you"]` } },
+      { h: "Cutting with substr", p: "`s.substr(start, length)` gives you a piece of `s`. Leave out the length to go all the way to the end.\n\nThe trap is the second number. It is **how many** letters, not where to stop. To cut from index `i` up to, but not including, `j`, write `s.substr(i, j - i)`.\n\nAsking for too many letters is fine, you get what is left. But `start` may not lie beyond the end: that stops the program.", code: `string s = "waterfowl";
+cout << s.substr(0, 5) << " ";   // 5 letters from 0
+cout << s.substr(5) << " ";      // from 5 to the end
+cout << s.substr(5, 2);          // 2 letters from 5`, out: "water fowl fo", key: "substr takes a start and a length, never a start and an end." },
+      { h: "A piece is a copy", p: "`s.substr(1)` looks like nothing, but it builds a new string with all the other letters in it. It costs as many steps as the piece is long.\n\nOnce, that is fine. Inside a loop that peels off one letter at a time it adds up to `n + (n - 1) + (n - 2) + ...`, our old friend `O(n²)`.\n\nIf you only need to look, move an index instead of cutting." },
+      { h: "+= is not s = s + c", p: "A `string` grows like a `vector`: it keeps spare room. So `out += c` writes one letter at the end, `O(1)` on average.\n\n`out = out + c` looks the same and is not. The right side builds a **new** string from all the old letters plus one, and that then replaces `out`. Build 100,000 letters that way and you copy five billion.\n\nAnother trap: `+=` takes a number for a letter **code**. For the digits, use `to_string(12)`.", code: `string out;
+for (char c = 'a'; c <= 'e'; c++) out += c;
+out += to_string(12);     // the text "12"
+cout << out;`, out: "abcde12", key: "Grow a string with +=, never with s = s + c." },
+      { h: "Splitting by hand", p: "`string` has no split function, so you write a small loop: collect letters, and at each separator put the piece away and start a new one. After the loop, one last piece is still in your hands. Forgetting it is the classic bug here.\n\nTwo separators next to each other leave an **empty** piece between them.", code: `vector<string> split(const string& s, char sep) {
+    vector<string> parts;
+    string cur;
+    for (char c : s) {
+        if (c != sep) {
+            cur += c;
+            continue;
+        }
+        parts.push_back(cur);   // a piece is done
+        cur = "";
+    }
+    parts.push_back(cur);       // the last piece
+    return parts;
+}
+for (string p : split("a,,b", ','))
+    cout << "[" << p << "]";`, out: "[a][][b]" },
+      { h: "Words the easy way", p: "For words separated by spaces there is a ready-made helper. A `stringstream` lets you read from a string, one word at a time. `in >> word` skips all spaces, reads the next word, and counts as false when there is nothing left. So it fits right into a `while`.\n\nTo join pieces, put the separator **before** every piece except the first. Three pieces have only two gaps.", code: `stringstream in("  hi   you there ");
+string word, out;
+while (in >> word) {
+    if (!out.empty()) out += "-";
+    out += word;
+}
+cout << out;`, out: "hi-you-there" },
     ],
     questions: [
-      { t: "out", d: 1, q: "What does this print?", code: `s = "duckling"\nprint(s[0:4])`, o: ["duck", "duckl", "uckl", "duc"], why: "Indexes 0, 1, 2, 3. The stop index 4 is not included." },
-      { t: "num", d: 1, q: "s has 50 characters. How many characters are in s[3:10]?", a: 7, why: "Stop minus start: 10 - 3 = 7." },
-      { t: "mcq", d: 1, q: "What is the reliable way to build a long string out of many pieces?", o: ["Append to a list, join at the end", "Add each piece with += in the loop", "Put each new piece at the front", "Slice the string and add to the slice"], why: "The list grows cheaply and join copies everything once. The others may copy the whole string for each piece." },
-      { t: "out", d: 1, q: "What does this print?", code: `print("-".join(["a", "b", "c"]))`, o: ["a-b-c", "-a-b-c", "a-b-c-", "abc-"], why: "The separator goes between the pieces only. Three pieces, two gaps." },
-      { t: "out", d: 2, q: "What does this print?", code: `s = "pondwater"\nprint(s[4:] + s[:4])`, o: ["waterpond", "aterpondw", "pondwater", "waterpon"], why: "s[:4] is \"pond\" and s[4:] is the rest. The two halves swap places." },
-      { t: "bug", d: 2, q: "\"aab\" should become \"a2b1\". Which line is wrong?", code: `def compress(s):\n    out, run = [], 1\n    for i in range(1, len(s) + 1):\n        if i < len(s) and s[i] == s[i - 1]:\n            run += 1\n        else:\n            out.append(s[i - 1] + str(run))\n            run = 0\n    return "".join(out)`, line: 8, fix: `            run = 1`, check: `assert compress("aab") == "a2b1"\nassert compress("xyyy") == "x1y3"\nassert compress("") == ""`, why: "When a new run starts, its first letter has already been seen, so the count starts at 1." },
-      { t: "order", d: 2, q: "Rebuild: cut s into pieces of length k and put dashes between them.", lines: ["def chunks(s, k):", "    parts = []", "    for i in range(0, len(s), k):", "        parts.append(s[i:i + k])", "    return \"-\".join(parts)"], check: `assert chunks("abcde", 2) == "ab-cd-e"\nassert chunks("abc", 3) == "abc"`, why: "Step k at a time, slice, collect, join once. A slice that runs past the end simply comes out shorter." },
-      { t: "mcq", d: 2, q: "You build a 1,000-letter string one letter at a time, and each += copies everything. About how many letters are copied?", o: ["500,000", "1,000", "2,000", "10,000"], why: "1 + 2 + 3 + ... + 1,000 is about 1,000² / 2." },
-      { t: "out", d: 3, q: "What does this print?", code: `s = ",a,,b,"\nprint(len(s.split(",")))`, o: ["5", "2", "3", "4"], why: "Four commas make five pieces: \"\", \"a\", \"\", \"b\", \"\". Separators at the edges leave empty pieces too." },
-      { t: "mcq", d: 3, q: "s starts with n letters. What is the Big-O of this loop?", code: `count = 0\nwhile s != "":\n    if s[0] == "a":\n        count += 1\n    s = s[1:]`, o: ["O(n²)", "O(n)", "O(n log n)", "O(log n)"], why: "Every s[1:] copies all the letters that are left: n - 1, n - 2, and so on. Walking an index along s would be O(n)." },
+      { t: "out", d: 1, q: "What does this print?", code: `string s = "duckling";
+cout << s.substr(0, 4);`, o: ["duck", "duckl", "uckl", "duc"], why: "Four letters from index 0: places 0, 1, 2 and 3." },
+      { t: "num", d: 1, q: "s has 50 characters. How many characters are in s.substr(3, 10)?", a: 10, why: "The second number is a length, not an end. The piece covers indexes 3 to 12. If you said 7, you read it as start and stop." },
+      { t: "mcq", d: 1, q: "You build a long string from n letters. Which way is cheap?", o: ["out += c for each letter", "out = out + c for each letter", "out = c + out for each letter", "out = out.substr(0) + c for each letter"], why: "`+=` adds at the end of the same string, `O(1)` on average. The others build a whole new string for every letter." },
+      { t: "out", d: 1, q: "What does this print?", code: `string out;
+for (char c = 'a'; c <= 'c'; c++) {
+    if (!out.empty()) out += "-";
+    out += c;
+}
+cout << out;`, o: ["a-b-c", "-a-b-c", "a-b-c-", "abc-"], why: "The dash goes in front of every piece except the first. Three pieces, two gaps." },
+      { t: "out", d: 2, q: "What does this print?", code: `string s = "pondwater";
+cout << s.substr(4) + s.substr(0, 4);`, o: ["waterpond", "aterpondw", "pondwater", "waterpon"], why: "`s.substr(0, 4)` is \"pond\" and `s.substr(4)` is the rest. The two halves swap places." },
+      { t: "bug", d: 2, q: "\"aab\" should become \"a2b1\". Which line is wrong?", code: `string compress(const string& s) {
+    string out;
+    int n = s.size(), run = 1;
+    for (int i = 1; i <= n; i++) {
+        if (i < n && s[i] == s[i - 1]) { run++; continue; }
+        out += s[i - 1] + to_string(run);
+        run = 0;
+    }
+    return out;
+}`, line: 7, fix: `        run = 1;`, check: `assert(compress("aab") == "a2b1");
+assert(compress("xyyy") == "x1y3");
+assert(compress("") == "");`, why: "When a new run starts, its first letter has already been seen, so the count starts at 1." },
+      { t: "order", d: 2, q: "Rebuild: cut s into pieces of k letters and put dashes between them.", lines: ["string chunks(const string& s, int k) {", "    string out;", "    for (int i = 0; i < (int)s.size(); i += k) {", "        if (i > 0) out += \"-\";", "        out += s.substr(i, k);", "    }", "    return out;", "}"], check: `assert(chunks("abcde", 2) == "ab-cd-e");
+assert(chunks("abc", 3) == "abc");
+assert(chunks("", 3) == "");`, why: "Step k at a time, dash first, then the piece. At the end `substr` simply gives the letters that are left." },
+      { t: "mcq", d: 2, q: "You build a 1,000-letter string with `out = out + c`. About how many letters get copied in all?", o: ["500,000", "1,000", "2,000", "10,000"], why: "Each round copies everything so far: 1 + 2 + 3 + ... + 1,000 is about 1,000² / 2." },
+      { t: "out", d: 3, q: "What does this print?", code: `string s = "a";
+s += 'a' + 1;
+s += to_string(1 + 1);
+s += '0' + 3;
+cout << s;`, o: ["ab23", "a98251", "aa1203", "ab251"], why: "`'a' + 1` and `'0' + 3` are numbers, and `+=` takes a number as a letter code: 'b' and '3'. `to_string` is what writes a number out in digits." },
+      { t: "mcq", d: 3, q: "s starts with n letters. What is the Big-O of this loop?", code: `int hits = 0;
+while (!s.empty()) {
+    if (s[0] == 'a') hits++;
+    s = s.substr(1);
+}`, o: ["O(n²)", "O(n)", "O(n log n)", "O(log n)"], why: "Every `substr(1)` copies all the letters that are left: n - 1, n - 2, and so on. Walking an index along s would be O(n)." },
     ],
     code: { title: "Speaking Duck", level: "Easy",
       prompt: "To translate a word into Duck, move its **first letter to the end** and then add `\"ack\"`. So `pond` becomes `ondpack` and `bread` becomes `readback`.\n\nGiven a sentence `s` whose words are separated by single spaces, return the whole sentence in Duck, again with single spaces. There are only lowercase letters and spaces. An empty sentence stays empty.",
-      fn: "speakDuck", args: ["s"],
+      sig: "string speakDuck(const string& s)",
       tests: [{ args: ["feed the duck"], out: "eedfack hetack uckdack" }, { args: ["pond"], out: "ondpack" }, { args: ["a b"], out: "aack back" }, { args: [""], out: "" }, { args: ["bread"], out: "readback" }, { args: ["x"], out: "xack" }, { args: ["we all float down here"], out: "ewack llaack loatfack owndack erehack" }, { args: ["quack quack"], out: "uackqack uackqack" }],
-      hints: ["Split the sentence into words first and solve it for a single word.", "For one word: everything from index 1 on, then the letter at index 0, then \"ack\".", "If s is empty return it. Otherwise split at spaces, turn each w into w[1:] + w[0] + \"ack\", collect them in a list and join with spaces."],
-      sol: { py: `def speakDuck(s):\n    if s == "":\n        return ""\n    out = []\n    for w in s.split(" "):\n        out.append(w[1:] + w[0] + "ack")\n    return " ".join(out)`, js: `function speakDuck(s) {\n  if (s === "") return "";\n  const out = [];\n  for (const w of s.split(" ")) {\n    out.push(w.slice(1) + w[0] + "ack");\n  }\n  return out.join(" ");\n}` },
+      hints: ["Solve it for a single word first. Then find a way to get at the words one by one.", "For one word w: everything from index 1 on, then the letter w[0], then \"ack\". A stringstream hands you the words.", "While there is a next word w: if out is not empty, add a space. Then add w.substr(1), w[0] and \"ack\" to out with +=."],
+      sol: `string speakDuck(const string& s) {
+    stringstream in(s);
+    string w, out;
+    while (in >> w) {
+        if (!out.empty()) out += ' ';   // between words
+        out += w.substr(1);
+        out += w[0];
+        out += "ack";
+    }
+    return out;
+}`,
       cx: { t: "O(n)", s: "O(n)" } },
     side: [{ t: "Goat Latin", slug: "goat-latin", d: "Easy" }, { t: "Reverse Words in a String", slug: "reverse-words-in-a-string", d: "Medium" }, { t: "String Compression", slug: "string-compression", d: "Medium" }],
   },
-
   { n: 13,
     goal: "Turn any key into a pool number, so finding it takes one step.",
     bug: { name: "Linear Search Locust", blurb: "Reads the whole guest book from page one to find your name. Every single time." },
