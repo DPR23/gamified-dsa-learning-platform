@@ -36,7 +36,7 @@ __attribute__((import_module("quack"), import_name("index"), noreturn, cold)) vo
     const cc = async (args, name, src, out) => { const log = [], m = await boot(Clang, clang, "clang++", log); for (const [n, d] of files) if (/include\//.test(n)) put(m, n, d); put(m, "/quack.hpp", hpp); if (name !== "/quack.hpp") put(m, name, src); if (m.callMain([...args, "-o", out, name])) throw new Error(name + " does not compile:\n" + log.join("\n")); return m.FS.readFile(out); };
 
     step("header");
-    const pch = await cc([...player, ...dirs, "-fmodules-embed-all-files", "-emit-pch", "-x", "c++-header"], "/quack.hpp", hpp, "/quack.pch");
+    const pch = await cc([...player, ...dirs, "-fmodules-embed-all-files", "-fno-pch-timestamp", "-emit-pch", "-x", "c++-header"], "/quack.hpp", hpp, "/quack.pch");
     step("runtime");
     const obj = await cc([...base, ...dirs, "-O2", "-emit-obj", "-x", "c++"], "/runtime.cpp", runtime, "/runtime.o");
     const log = [], m = await boot(LLD, lld, "wasm-ld", log), L = "/lib/wasm32-wasi/"; for (const [n, d] of files) if (/^lib\/.*\.[ao]$/.test(n)) put(m, n, d); put(m, "/runtime.o", obj);
