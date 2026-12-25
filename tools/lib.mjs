@@ -35,7 +35,7 @@ export const open = async ({ w = 1280, h = 860, save = {}, hash = '#river', ctx,
   await p.route(/fonts\.g/, (r) => r.abort());
   if (save && !ctx) await p.addInitScript((s) => { try { if (!localStorage.getItem('quack-save-v1')) localStorage.setItem('quack-save-v1', s); } catch (e) {} }, JSON.stringify({ ...SAVE, ...save, set: { ...SAVE.set, ...(save.set || {}) } }));
   if (cpp && !ctx) await p.addInitScript(() => { try { localStorage.setItem('quack-cpp', '1'); } catch (e) {} }); /* the compiler download is agreed to */
-  if (speed !== 1) await p.addInitScript((k) => { const st = window.setTimeout; window.setTimeout = (f, t, ...a) => st(f, t > 100 && t < 3000 ? t / k : t, ...a); }, speed);
+  if (speed !== 1) await p.addInitScript((k) => { const st = window.setTimeout; window.setTimeout = (f, t, ...a) => st(f, t > 100 && t < 3000 && !/cpp\.js/.test(new Error().stack) ? t / k : t, ...a); }, speed); /* the compiler's own time limits stay as they are */
   if (init) await p.addInitScript(init);
   await p.goto(url + hash); await p.waitForFunction(() => window.Q && Q.S && !document.querySelector('#app-icons')); await p.evaluate(BOT);
   return p;

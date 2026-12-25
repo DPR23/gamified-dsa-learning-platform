@@ -150,7 +150,7 @@ kbd{flex:none;width:26px;height:26px;display:grid;place-items:center;border-radi
 
 #c-out{scroll-margin-bottom:24px}.p-coding .pbar{max-width:1280px;padding-inline:max(16px,3vw)}
 @media(min-width:900px){.p-coding .edw{min-height:max(260px,calc(100vh - 590px))}.p-coding .edt{min-height:max(260px,calc(100vh - 590px))}}
-code,pre,kbd,.edt,.edh,.v-code,.bl code{font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0}
+code,pre,kbd,.edt,.edh,.v-code,.bl code,.ord .pool button,.ord .built button{font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0}
 .gain{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}.gain b{font-size:16px;line-height:24px;min-height:32px;margin:0}.res .gain{justify-content:flex-start}
 .missed .v-code{padding:13px 16px;font-size:13.5px}
 .wbot{align-items:center}.askduck{margin-left:auto;width:64px;height:64px;padding:0;border:0;background:none;cursor:pointer;flex:none}.askduck svg{width:100%;height:100%;overflow:visible}.askduck:hover{transform:translateY(-3px)}
@@ -197,7 +197,7 @@ body:is(.p-learn,.p-drill,.p-arcade,.p-daily,.p-coding,.v-daily,.v-arcade,.v-nes
 .endcard.win .educk{width:168px}.endcard.win h2{font-size:clamp(31px,5.4vw,46px)}.endcard .gain b{font-size:18px;min-height:38px;padding:7px 16px}
 .jarbox{width:clamp(120px,19vh,176px);margin-top:clamp(-96px,-9.500vh,-60px)}.jarbox svg{width:100%;height:auto;overflow:visible}
 /* yellow on yellow is no button */
-.res.good .btn.main,.golden .btn.main,.key .btn.main{background:var(--ink);color:#fff;box-shadow:inset 0 -5px 0 #05252b}.res.good .btn.main:hover:not(:disabled),.golden .btn.main:hover:not(:disabled){background:#14505a}
+.golden .btn.main,.key .btn.main{background:var(--ink);color:#fff;box-shadow:inset 0 -5px 0 #05252b}.golden .btn.main:hover:not(:disabled){background:#14505a}
 
 /* a boss brings the deep with it */
 .p-battle.isboss{background:#0d3840;--w2:#0d3840}.isboss .stagebox{--w2:#0d3840!important}
@@ -246,7 +246,7 @@ body:is(.p-learn,.p-drill,.p-arcade,.p-daily,.p-coding,.v-daily,.v-arcade,.v-nes
 .p-battle:not(.isboss){background:var(--wash)}
 /* numbers that count: the display face draws its zero as a slot */
 .anum b{font:800 42px/1 var(--body);font-variant-numeric:tabular-nums}.anum span{white-space:nowrap}.anum em{white-space:nowrap;font-size:20px}.agoal{font-size:19px!important}
-.res:not(.good)>:is(h2,h3,b:first-child){font-family:var(--body);font-weight:800}
+.res.mid>:is(h2,h3,b:first-child){font-family:var(--body);font-weight:800}
 /* index labels stay clear of the window's frame */
 .slot.win::before{height:auto;bottom:21px}
 .badges{grid-template-columns:repeat(auto-fill,minmax(128px,1fr))}
@@ -321,13 +321,27 @@ body:is(.p-learn,.p-drill,.p-arcade,.p-daily,.p-coding,.v-daily,.v-arcade,.v-nes
 /* edge weights are the question: never smaller than the text around them, with a halo so a line can't cross them out */
 @media(max-width:760px){.v-graph .wgt text,.v-graph text.wgt{font-size:20px;paint-order:stroke;stroke:#fff;stroke-width:5px;stroke-linejoin:round}}
 @media(max-width:380px){.v-graph .wgt text,.v-graph text.wgt{font-size:22.5px}}
-.codebox>pre .ln{display:block}
-/* code to read, on phones: long lines wrap under their own indent (--in, in characters) instead of running off the edge, and never drop below 13px */
+:is(.codebox>pre,.sol pre) .ln{display:block;color:inherit;font-weight:inherit}
+/* code to read, on phones: long lines wrap under their own indent (--in, in characters) instead of running off the edge, and never drop below 13px.
+   The indent is padding and the spaces that spelled it collapse, or a long unbroken line would jump past them and leave an empty row. Strings keep every space.
+   Very deep indents stop where a dozen letters still fit beside them. */
 @media(max-width:760px){
-body .v-code .ln,body .codebox>pre .ln{display:block;min-width:0;white-space:pre-wrap;overflow-wrap:anywhere;padding:0 12px 0 calc(12px + (var(--in,0) + 2)*1ch);text-indent:calc((var(--in,0) + 2)*-1ch)}
+body .v-code .ln,body .codebox>pre .ln{display:block;min-width:0;min-height:1.5em;white-space:normal;overflow-wrap:anywhere;padding:0 12px 0 calc(12px + 2ch + min(var(--in,0)*1ch,max(12ch,100% - 17ch)));text-indent:-2ch}
 body .codebox>pre{padding:14px 0;font-size:clamp(13px,calc((100vw - 96px)/(var(--ch,40)*.602)),14.5px)}body .codebox>pre:not(:has(.ln)){padding-inline:14px;white-space:pre-wrap;overflow-wrap:anywhere}
 body .v-code.qcode{font-size:clamp(13px,calc((100vw - 96px)/(var(--ch,40)*.602)),14.5px)}
 .buglines{overflow-x:visible}body .buglines .bl{min-width:0;min-height:44px;gap:8px;padding:5px 8px;align-items:baseline}
-body .buglines .bl code{flex:1;min-width:0;font-size:clamp(13px,calc((100vw - 116px)/(var(--ch,40)*.602)),15px);white-space:pre-wrap;overflow-wrap:anywhere;padding-left:calc((var(--in,0) + 2)*1ch);text-indent:calc((var(--in,0) + 2)*-1ch)}
+body .buglines .bl code{flex:1;min-width:0;font-size:clamp(13px,calc((100vw - 116px)/(var(--ch,40)*.602)),15px);white-space:normal;overflow-wrap:anywhere;padding-left:calc(2ch + min(var(--in,0)*1ch,max(12ch,100% - 20ch)));text-indent:-2ch}
+.ord .pool button[style*="--in"],.built button[style*="--in"]{white-space:normal;padding-left:calc(12px + 2ch + min(var(--in)*1ch,max(12ch,100% - 17ch)));text-indent:-2ch}
+:is(.ln,.bl,.pool button,.built button) .ts{white-space:pre-wrap}
+.sol pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px}.sol pre .ln{min-height:1.5em;white-space:normal;padding-left:calc(2ch + min(var(--in,0)*1ch,max(12ch,100% - 17ch)));text-indent:-2ch}
 .buglines .bl i{flex:none;width:18px;text-align:right}
 }
+/* all tests pass: the same win as everywhere else */
+.res.good{position:relative;isolation:isolate;background:var(--paper);border:5px solid var(--duck);box-shadow:0 6px 0 var(--duck2)}
+.res.good::before{content:"";position:absolute;z-index:-1;inset:0;border-radius:inherit;background:repeating-conic-gradient(from 0deg at var(--rx,84px) var(--ry,50%),#fff0b0 0 9deg,transparent 9deg 18deg);-webkit-mask:radial-gradient(circle 420px at var(--rx,84px) var(--ry,50%),#000 12%,transparent);mask:radial-gradient(circle 420px at var(--rx,84px) var(--ry,50%),#000 12%,transparent)}
+.res.good::after{content:"";position:absolute;z-index:-1;inset:10px;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 230 190'%3E%3Crect x='196' y='30' width='15' height='7' rx='2' fill='%231f93a8' transform='rotate(-30 203 33)'/%3E%3Crect x='140' y='62' width='14' height='7' rx='2' fill='%23ff7a1a' transform='rotate(36 147 65)'/%3E%3Ccircle cx='112' cy='30' r='5' fill='%23e8386d'/%3E%3Crect x='186' y='108' width='15' height='7' rx='2' fill='%23e5a800' transform='rotate(-58 193 111)'/%3E%3Ccircle cx='136' cy='126' r='4.500' fill='%231f93a8'/%3E%3Cpath d='M56 78q9-9 18 0t18 0' fill='none' stroke='%231f8f5f' stroke-width='5' stroke-linecap='round'/%3E%3Ccircle cx='210' cy='162' r='5' fill='%23ff7a1a'/%3E%3C/svg%3E") right bottom/126px 104px no-repeat}
+.res.good .gain b{background:var(--duck)}
+@media(max-width:760px){.res.good{--rx:66px;--ry:62px}.res.good .rd{width:92px;flex:none}.res.good::after{background-position:right top}}
+/* seven symbol keys in a row stay 44px wide inside a lesson card */
+@media(max-width:760px){.lcard .edkeys:not(.dock){gap:4px;margin-inline:-8px}}
+code{-webkit-box-decoration-break:clone;box-decoration-break:clone}

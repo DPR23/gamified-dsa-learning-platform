@@ -523,7 +523,7 @@ assert(pack({}, 4) == 0);`, why: "Items outside, capacities inside and going dow
       prompt: "A raft sinks if it carries more than `limit` kilos. Each entry of `crates` is a pair `{weight, value}`, and each crate can be loaded once or left on the shore.\n\nReturn two numbers `{value, weight}`:\n\n- `value`: the largest total value the raft can carry\n- `weight`: the **smallest** total weight that gets this value\n\nWeights are at least 1, values are 0 or more, and all sums fit in an `int`. Up to 100 crates and a limit of up to 5,000, so trying every combination is impossible.",
       sig: "vector<int> loadRaft(vector<pair<int, int>>& crates, int limit)",
       tests: [{ args: [[[2, 3], [3, 4], [4, 5]], 5], out: [7, 5] }, { args: [[[1, 1], [3, 4], [4, 5], [5, 7]], 7], out: [9, 7] }, { args: [[[5, 10], [3, 10]], 6], out: [10, 3] }, { args: [[], 10], out: [0, 0] }, { args: [[[4, 9]], 3], out: [0, 0] }, { args: [[[4, 9]], 100], out: [9, 4] }, { args: [[[3, 5]], 6], out: [5, 3] }, { args: [[[10, 60], [20, 100], [30, 120]], 50], out: [220, 50] }, { args: [[[2, 0], [1, 0]], 5], out: [0, 0] }, { args: [[[6, 30], [3, 14], [4, 16], [2, 9]], 10], out: [46, 10] }, { args: [[[5, 5]], 0], out: [0, 0] }],
-      perf: { make: () => { const c = []; for (let i = 0; i < 100; i++) c.push([20 + (i * 37) % 180, 1 + (i * 53) % 500]); return [c, 5000]; }, note: "100 crates have 2^100 combinations. A table of 100 x 5,000 is quick.",
+      perf: { make: () => { const c = []; for (let i = 0; i < 100; i++) c.push([20 + (i * 37) % 180, 1 + (i * 53) % 500]); return [c, 5000]; }, out: [18794, 4984], note: "100 crates have 2^100 combinations. A table of 100 x 5,000 is quick.",
         slow: `void go(vector<pair<int, int>>& a, int i, int room, int val, int used, vector<int>& best) {
     if (i == (int)a.size()) {
         if (val > best[0] || (val == best[0] && used < best[1])) best = {val, used};
@@ -538,12 +538,13 @@ vector<int> loadRaft(vector<pair<int, int>>& crates, int limit) {
     return best;
 }` },
       hints: ["For each crate there are two options. What do you need to know about the crates loaded so far?", "dp[c] is the best value with at most c kilos. Go through the crates and update dp from high to low, so that no crate is used twice.", "dp[limit] is the best value. dp never falls as c grows, so the smallest c with dp[c] equal to dp[limit] is the weight you need."],
-      sol: `vector<int> loadRaft(vector<pair<int, int>>& crates, int limit) {
-    vector<int> dp(limit + 1);    // best with at most c kilos
+      sol: `vector<int> loadRaft(vector<pair<int, int>>& crates,
+                     int limit) {
+    vector<int> dp(limit + 1);  // at most c kilos
     for (auto [w, v] : crates)
         for (int c = limit; c >= w; c--)
             dp[c] = max(dp[c], dp[c - w] + v);
-    int weight = 0;               // first one that is enough
+    int weight = 0;            // first one that is enough
     while (dp[weight] < dp[limit]) weight++;
     return {dp[limit], weight};
 }`,
@@ -556,14 +557,14 @@ vector<int> loadRaft(vector<pair<int, int>>& crates, int limit) {
     bug: { name: "Corner-Cutting Cutworm", blurb: "Forgets that cells in the first row and column have only one way in." },
     lesson: [
       { h: "Where did you come from?", p: "The duck starts in the top left cell and wants to reach the bottom right one. It may only move **right** or **down**. How many routes are there?\n\nLook at one cell and ask how you can enter it: from above or from the left, nothing else. So\n\n`ways(r, c) = ways(r-1, c) + ways(r, c-1)`.\n\nIn the first row you can only come from the left, in the first column only from above. So each of those cells has exactly 1 way.", key: "A cell's answer comes from the cells you can enter it from." },
-      { h: "The table, and then one row", p: "Row by row from the top left, both neighbours are ready when you need them. One row is enough: before the update `row[c]` still holds the value from **above**, and `row[c - 1]` is already the new value on the **left**.\n\nThe counts grow fast: a 17 x 18 grid has more routes than an `int` can hold.", code: `long long countPaths(int rows, int cols) {
-    vector<long long> row(cols, 1);   // first row: 1 way each
+      { h: "The table, and then one row", p: "Row by row from the top left, both neighbours are ready when you need them. One row is enough: before the update `row[c]` still holds the value from **above**, and `row[c - 1]` is already the new value on the **left**.\n\nThe counts grow fast: an 18 x 18 grid has more routes than an `int` can hold.", code: `long long countPaths(int rows, int cols) {
+    vector<long long> row(cols, 1); // first row: 1 each
     for (int r = 1; r < rows; r++)
         for (int c = 1; c < cols; c++)
             row[c] += row[c - 1];     // above + left
     return row.back();
 }
-cout << countPaths(3, 3) << " " << countPaths(17, 18);`, out: "6 1166803110" },
+cout << countPaths(3, 3) << " " << countPaths(18, 18);`, out: "6 2333606220" },
       { h: "The cheapest route", p: "Now each cell has a cost, and you want the route with the smallest sum. The shape stays the same, only the way of combining changes: the cost of the cell plus the **smaller** of the two neighbours.\n\nA missing neighbour gets a huge value, so that `min` never chooses it. Take one like 1e9, a billion: with `INT_MAX` adding a cost would overflow. Only the start has no predecessor at all.", code: `int cheapest(const vector<vector<int>>& grid) {
     const int INF = 1e9;              // more than any route
     vector<int> best(grid[0].size(), INF);
@@ -614,7 +615,7 @@ assert(cheapest({{1, 9}, {1, 1}}) == 3);`, why: "The first column has no left ne
       prompt: "The duck drifts through a grid from the top left to the bottom right cell. The current only lets it move **right** or **down**.\n\nEach cell holds the number of crumbs the duck eats there. A cell with `-1` holds a hawk: the duck cannot enter it.\n\nReturn the largest number of crumbs the duck can eat on its way, start and goal included. If no route leads to the goal, return -1.\n\nStart and goal are never hawks. The grid has at least one cell and at most 300 x 300. All sums fit in an `int`.",
       sig: "int mostCrumbs(vector<vector<int>>& grid)",
       tests: [{ args: [[[1, 2, 3], [4, -1, 1], [2, 5, 1]]], out: 13 }, { args: [[[0, -1], [-1, 0]]], out: -1 }, { args: [[[0, 0], [0, 0]]], out: 0 }, { args: [[[5]]], out: 5 }, { args: [[[1, 2, 3, 4]]], out: 10 }, { args: [[[1], [-1], [1]]], out: -1 }, { args: [[[1, -1, 9], [1, 1, -1], [9, 1, 1]]], out: 13 }, { args: [[[1, 9, -1, 9], [1, -1, 9, 9], [1, 1, 1, 1]]], out: 6 }, { args: [[[3, 1, 1], [1, 7, 1], [1, 1, 3]]], out: 15 }],
-      perf: { make: () => { const g = []; for (let r = 0; r < 300; r++) { const row = []; for (let c = 0; c < 300; c++) row.push((r * 31 + c * 17) % 23 === 0 && r + c > 0 && r + c < 598 ? -1 : (r * 7 + c * 13) % 50); g.push(row); } return [g]; }, note: "300 x 300 cells. The number of routes has more than 170 digits.",
+      perf: { make: () => { const g = []; for (let r = 0; r < 300; r++) { const row = []; for (let c = 0; c < 300; c++) row.push((r * 31 + c * 17) % 23 === 0 && r + c > 0 && r + c < 598 ? -1 : (r * 7 + c * 13) % 50); g.push(row); } return [g]; }, out: 18335, note: "300 x 300 cells. The number of routes has more than 170 digits.",
         slow: `int go(vector<vector<int>>& g, int r, int c) {
     if (r < 0 || c < 0 || g[r][c] == -1) return -1;
     if (r == 0 && c == 0) return g[0][0];
@@ -646,118 +647,105 @@ int mostCrumbs(vector<vector<int>>& grid) {
     goal: "Compare two strings with a table over their beginnings.",
     bug: { name: "Typo Termite", blurb: "Compares letter by letter in place. One missing letter, and everything after it looks wrong." },
     lesson: [
-      { h: "Two beginnings, one cell", p: "`river` and `rivet` look alike, `river` and `iver` too, although no position matches. Comparing place by place breaks as soon as one letter is missing.\n\nSo compare **prefixes**. Let `dp[i][j]` be the answer for the first i letters of a and the first j letters of b. Row 0 and column 0 stand for the empty string, which makes the base cases easy.\n\nThere are (m + 1) · (n + 1) cells, so these DPs take O(m · n).", key: "Two strings: dp[i][j] over the first i and the first j letters." },
-      { h: "Longest common subsequence", p: "A **subsequence** keeps the order but may skip letters. For the longest one that both strings share (LCS), look at the two last letters.\n\n- Equal: they go together, `1 + dp[i-1][j-1]`\n- Different: at least one of them is not used. Drop either one and take the better result", code: { py: `def lcs(a, b):
-    m, n = len(a), len(b)
-    dp = [[0] * (n + 1) for _ in range(m + 1)]
-    for i in range(1, m + 1):
-        for j in range(1, n + 1):
-            if a[i - 1] == b[j - 1]:
-                dp[i][j] = dp[i - 1][j - 1] + 1
-            else:
-                dp[i][j] = max(dp[i - 1][j], dp[i][j - 1])
-    return dp[m][n]`, js: `function lcs(a, b) {
-  const m = a.length, n = b.length;
-  const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
-  for (let i = 1; i <= m; i++) {
-    for (let j = 1; j <= n; j++) {
-      dp[i][j] = a[i - 1] === b[j - 1]
-        ? dp[i - 1][j - 1] + 1
-        : Math.max(dp[i - 1][j], dp[i][j - 1]);
-    }
-  }
-  return dp[m][n];
-}` } },
-      { h: "Edit distance", p: "How many single-letter changes turn a into b? Allowed are insert, delete and replace. If the last letters are equal, nothing needs to be done for them. Otherwise take the best of three:\n\n- delete from a: `dp[i-1][j] + 1`\n- insert into a: `dp[i][j-1] + 1`\n- replace: `dp[i-1][j-1] + 1`\n\nTo turn i letters into nothing you need i deletions, so `dp[i][0] = i`. In the same way `dp[0][j] = j`.", code: { py: `def edit(a, b):
-    m, n = len(a), len(b)
-    dp = [[i + j for j in range(n + 1)] for i in range(m + 1)]
-    for i in range(1, m + 1):
-        for j in range(1, n + 1):
-            if a[i - 1] == b[j - 1]:
-                dp[i][j] = dp[i - 1][j - 1]
-            else:
-                dp[i][j] = 1 + min(dp[i - 1][j], dp[i][j - 1],
-                                   dp[i - 1][j - 1])
-    return dp[m][n]`, js: `function edit(a, b) {
-  const m = a.length, n = b.length;
-  const dp = Array.from({ length: m + 1 }, (_, i) =>
-    Array.from({ length: n + 1 }, (_, j) => i + j));
-  for (let i = 1; i <= m; i++) {
-    for (let j = 1; j <= n; j++) {
-      dp[i][j] = a[i - 1] === b[j - 1]
-        ? dp[i - 1][j - 1]
-        : 1 + Math.min(dp[i - 1][j], dp[i][j - 1], dp[i - 1][j - 1]);
-    }
-  }
-  return dp[m][n];
-}` } },
+      { h: "Two beginnings, one cell", p: "`river` and `rivet` look alike, `river` and `iver` too, although no position matches. Comparing place by place breaks as soon as one letter is missing.\n\nSo compare **prefixes**. Let `dp[i][j]` be the answer for the first i letters of a and the first j letters of b. Row 0 and column 0 stand for the empty string, which makes the base cases easy. The last letter of the first i letters is `a[i - 1]`.\n\nThere are (m + 1) · (n + 1) cells, so these DPs take O(m · n).", key: "Two strings: dp[i][j] over the first i and the first j letters." },
+      { h: "Longest common subsequence", p: "A **subsequence** keeps the order but may skip letters. For the longest one that both strings share (LCS), look at the two last letters.\n\n- Equal: they go together, `1 + dp[i-1][j-1]`\n- Different: at least one of them is not used. Drop either one and take the better result", code: `int lcs(const string& a, const string& b) {
+    int m = a.size(), n = b.size();
+    vector<vector<int>> dp(m + 1, vector<int>(n + 1));
+    for (int i = 1; i <= m; i++)
+        for (int j = 1; j <= n; j++)
+            if (a[i - 1] == b[j - 1])
+                dp[i][j] = dp[i - 1][j - 1] + 1;
+            else
+                dp[i][j] = max(dp[i - 1][j], dp[i][j - 1]);
+    return dp[m][n];
+}
+cout << lcs("river", "iver") << " " << lcs("duck", "dock");`, out: "4 3" },
+      { h: "Edit distance", p: "How many single-letter changes turn a into b? Allowed are insert, delete and replace. If the last letters are equal, nothing needs to be done for them. Otherwise take the best of three:\n\n- delete from a: `dp[i-1][j] + 1`\n- insert into a: `dp[i][j-1] + 1`\n- replace: `dp[i-1][j-1] + 1`\n\nTo turn i letters into nothing you need i deletions, so `dp[i][0] = i`. In the same way `dp[0][j] = j`. With braces, `min({x, y, z})` takes more than two values.", code: `int edit(const string& a, const string& b) {
+    int m = a.size(), n = b.size();
+    vector<vector<int>> dp(m + 1, vector<int>(n + 1));
+    for (int i = 0; i <= m; i++)
+        for (int j = 0; j <= n; j++)
+            if (i == 0 || j == 0)
+                dp[i][j] = i + j;     // one text is empty
+            else if (a[i - 1] == b[j - 1])
+                dp[i][j] = dp[i - 1][j - 1];
+            else
+                dp[i][j] = 1 + min({dp[i - 1][j],
+                                    dp[i][j - 1],
+                                    dp[i - 1][j - 1]});
+    return dp[m][n];
+}
+cout << edit("duck", "truck");`, out: "2" },
       { h: "One table, many problems", p: "- Only insert and delete allowed: distance = m + n - 2 · LCS\n- Shortest string that contains both: length m + n - LCS\n- Longest palindromic subsequence of s: LCS of s and s reversed\n- Common **substring**, without gaps: a mismatch resets the cell to 0, and the answer is the largest cell\n\nEverything else stays the same: two indices, look at the last letters, take the best option.", key: "Ask what happens to the last two letters. The rest is a smaller cell." },
-      { h: "The answer itself, not only its length", p: "To get the common letters, walk back from the bottom right corner. If the letters are equal, write one down and go diagonally. If not, go to the neighbour with the larger value. Reverse the result at the end.\n\nFor the length alone two rows are enough, which brings memory down to O(n). For walking back you need the whole table. That is a typical question in interviews: \"Can you save memory, and what do you lose?\"" },
+      { h: "The answer itself, not only its length", p: "To get the common letters, walk back from the bottom right corner. If the letters are equal, write one down and go diagonally. If not, go to the neighbour with the larger value. `reverse` the result at the end.\n\nFor the length alone two rows are enough, which brings memory down to O(n). For walking back you need the whole table. That is a typical question in interviews: \"Can you save memory, and what do you lose?\"" },
     ],
     questions: [
       { t: "mcq", d: 1, q: "In the LCS table, what does dp[i][j] stand for?", o: ["The LCS of the first i and first j letters", "The LCS that starts at letters i and j", "Whether letter i equals letter j", "The number of letters after i and j"], why: "It is about two prefixes. The bottom right cell then holds the answer for both full strings." },
       { t: "num", d: 1, q: "How long is the longest common subsequence of `DUCKS` and `DOCKS`?", a: 4, why: "D, C, K, S appear in both in this order. Only the vowel differs." },
-      { t: "mcq", d: 1, q: "Edit distance: what is dp[i][0], turning i letters into the empty string?", o: ["i", "0", "1", "Infinity"], why: "Every letter must be deleted, which takes i steps." },
+      { t: "mcq", d: 1, q: "Edit distance: what is dp[i][0], turning i letters into the empty string?", o: ["i", "0", "1", "A huge number"], why: "Every letter must be deleted, which takes i steps." },
       { t: "mcq", d: 1, q: "Which one is a subsequence of `river`?", o: ["rvr", "vir", "revi", "rrv"], why: "r, v, r appear in this order with letters skipped in between. In vir the i would have to come after the v." },
-      { t: "out", d: 2, q: "What does this print?", code: `def f(a, b):
-    if not a or not b:
-        return 0
-    if a[0] == b[0]:
-        return 1 + f(a[1:], b[1:])
-    return max(f(a[1:], b), f(a, b[1:]))
-print(f("paddle", "puddles"))`, o: ["5", "4", "6", "3"], why: "It is the LCS from the front: p, d, d, l, e. The a, the u and the s have no partner." },
-      { t: "bug", d: 2, q: "Should return the length of the LCS. Which line is wrong?", code: `def lcs(a, b):
-    dp = [[0] * (len(b) + 1) for _ in range(len(a) + 1)]
-    for i in range(1, len(a) + 1):
-        for j in range(1, len(b) + 1):
-            if a[i - 1] == b[j - 1]:
-                dp[i][j] = dp[i - 1][j] + 1
-            else:
-                dp[i][j] = max(dp[i - 1][j], dp[i][j - 1])
-    return dp[-1][-1]`, line: 6, fix: `                dp[i][j] = dp[i - 1][j - 1] + 1`, check: `assert lcs("aa", "a") == 1
-assert lcs("abc", "ac") == 2
-assert lcs("", "x") == 0`, why: "Both letters are used up, so both prefixes must get shorter. Otherwise one letter of b is matched twice." },
-      { t: "order", d: 2, q: "Rebuild the recursive edit distance.", lines: ["def edit(a, b):", "    if not a or not b:", "        return len(a) + len(b)", "    if a[0] == b[0]:", "        return edit(a[1:], b[1:])", "    x, y, z = edit(a[1:], b), edit(a, b[1:]), edit(a[1:], b[1:])", "    return 1 + min(x, y, z)"], check: `assert edit("duck", "truck") == 2
-assert edit("", "ab") == 2
-assert edit("abc", "abc") == 0
-assert edit("sit", "kit") == 1`, why: "The empty string comes first, since a[0] would fail there. Equal letters are free, otherwise try delete, insert and replace." },
+      { t: "out", d: 2, q: "`substr(1)` is the string without its first letter. What does this print?", code: `int f(const string& a, const string& b) {
+    if (a.empty() || b.empty()) return 0;
+    string x = a.substr(1), y = b.substr(1);
+    if (a[0] == b[0]) return 1 + f(x, y);
+    return max(f(x, b), f(a, y));
+}
+cout << f("paddle", "puddles");`, o: ["5", "4", "6", "3"], why: "It is the LCS from the front: p, d, d, l, e. The a, the u and the s have no partner." },
+      { t: "bug", d: 2, q: "Should return the length of the LCS. Which line is wrong?", code: `int lcs(const string& a, const string& b) {
+    int m = a.size(), n = b.size();
+    vector<vector<int>> dp(m + 1, vector<int>(n + 1));
+    for (int i = 1; i <= m; i++)
+        for (int j = 1; j <= n; j++)
+            if (a[i - 1] == b[j - 1])
+                dp[i][j] = dp[i - 1][j] + 1;
+            else
+                dp[i][j] = max(dp[i - 1][j], dp[i][j - 1]);
+    return dp[m][n];
+}`, line: 7, fix: `                dp[i][j] = dp[i - 1][j - 1] + 1;`, check: `assert(lcs("aa", "a") == 1);
+assert(lcs("abc", "ac") == 2);
+assert(lcs("", "x") == 0);`, why: "Both letters are used up, so both prefixes must get shorter. Otherwise one letter of b is matched twice." },
+      { t: "order", d: 2, q: "Rebuild the recursive edit distance.", lines: ["int edit(string a, string b) {", "    if (a.empty() || b.empty())", "        return a.size() + b.size();", "    string x = a.substr(1), y = b.substr(1);", "    if (a[0] == b[0])", "        return edit(x, y);", "    return 1 + min({edit(x, b), edit(a, y), edit(x, y)});", "}"], check: `assert(edit("duck", "truck") == 2);
+assert(edit("", "ab") == 2);
+assert(edit("abc", "abc") == 0);
+assert(edit("sit", "kit") == 1);`, why: "The empty string comes first, since there is no first letter to cut off or compare. Equal letters are free, otherwise try delete, insert and replace." },
       { t: "num", d: 2, q: "How many inserts, deletes and replacements turn `pond` into `sound` at least?", a: 2, why: "Replace p with s and insert u: pond, sond, sound." },
-      { t: "mcq", d: 3, q: "How long is the shortest string that contains both a and b as subsequences?", o: ["len(a) + len(b) - LCS", "len(a) + len(b) - 2 · LCS", "max(len(a), len(b))", "len(a) + len(b)"], why: "Shared letters are written once and not twice. The version with 2 · LCS counts the inserts and deletes between a and b." },
+      { t: "mcq", d: 3, q: "Text a has m letters and b has n. How long is the shortest string that contains both as subsequences?", o: ["m + n - LCS", "m + n - 2 · LCS", "max(m, n)", "m + n"], why: "Shared letters are written once and not twice. The version with 2 · LCS counts the inserts and deletes between a and b." },
       { t: "mcq", d: 3, q: "You want the longest common substring, without gaps. What changes in the LCS table?", o: ["A mismatch sets the cell to 0", "A mismatch copies the diagonal cell", "A match takes the largest of three cells", "The first row starts at 0, 1, 2, ..."], why: "A gap ends the run, so the count starts again. The answer is then the largest cell, not the last one." },
     ],
     code: { title: "Fix the Song", level: "Medium",
-      prompt: "A parrot sang the duck's song and got it wrong. You repair the text `bad` so that it becomes `good`. There are three tools, each with its own price:\n\n- add one letter anywhere for `add` crumbs\n- drop one letter for `drop` crumbs\n- swap one letter for another one for `swap` crumbs\n\nReturn the smallest total price. Careful: if a swap is dear, dropping and adding may be cheaper.\n\nBoth texts can be empty and have up to 500 letters. All prices are 0 or more.",
-      fn: "fixSong", args: ["bad", "good", "add", "drop", "swap"],
+      prompt: "A parrot sang the duck's song and got it wrong. You repair the text `bad` so that it becomes `good`. There are three tools, each with its own price:\n\n- add one letter anywhere for `add` crumbs\n- drop one letter for `drop` crumbs\n- swap one letter for another one for `swap` crumbs\n\nReturn the smallest total price. Careful: if a swap is dear, dropping and adding may be cheaper.\n\nBoth texts can be empty and have up to 500 letters. All prices are 0 or more, and all sums fit in an `int`.",
+      sig: "int fixSong(string bad, string good, int add, int drop, int swap)",
       tests: [{ args: ["quakc", "quack", 1, 1, 1], out: 2 }, { args: ["duck", "truck", 1, 1, 1], out: 2 }, { args: ["a", "b", 1, 1, 5], out: 2 }, { args: ["", "abc", 4, 1, 1], out: 12 }, { args: ["abc", "", 4, 2, 1], out: 6 }, { args: ["", "", 3, 3, 3], out: 0 }, { args: ["same", "same", 9, 9, 9], out: 0 }, { args: ["kitten", "sitting", 1, 1, 1], out: 3 }, { args: ["kitten", "sitting", 2, 3, 10], out: 12 }, { args: ["ab", "ba", 1, 10, 3], out: 6 }, { args: ["aaa", "a", 5, 0, 1], out: 0 }],
-      perf: { make: () => { let a = "", b = ""; for (let i = 0; i < 500; i++) { a += "duckpond"[(i * 7) % 8]; b += "duckpond"[(i * i + 3) % 8]; } return [a, b, 2, 3, 4]; }, note: "Two texts of 500 letters. Without a memo there are more ways to edit them than atoms in the river." },
-      hints: ["Let dp[i][j] be the price of turning the first i letters of bad into the first j letters of good. What are dp[i][0] and dp[0][j]?", "Look at the last letters. If they are equal, they cost nothing. Which three options are left otherwise?", "Otherwise dp[i][j] is the smallest of dp[i-1][j] + drop, dp[i][j-1] + add and dp[i-1][j-1] + swap. The answer is dp[m][n]."],
-      sol: { py: `def fixSong(bad, good, add, drop, swap):
-    n = len(good)
-    above = [j * add for j in range(n + 1)]      # from the empty text
-    for i, x in enumerate(bad, 1):
-        row = [i * drop]                         # to the empty text
-        for j, y in enumerate(good, 1):
-            if x == y:
-                row.append(above[j - 1])
-            else:
-                row.append(min(above[j] + drop,
-                               row[j - 1] + add,
-                               above[j - 1] + swap))
-        above = row
-    return above[n]`, js: `function fixSong(bad, good, add, drop, swap) {
-  const n = good.length;
-  let above = Array.from({ length: n + 1 }, (_, j) => j * add);  // from the empty text
-  for (let i = 1; i <= bad.length; i++) {
-    const row = [i * drop];                      // to the empty text
-    for (let j = 1; j <= n; j++) {
-      row.push(bad[i - 1] === good[j - 1]
-        ? above[j - 1]
-        : Math.min(above[j] + drop, row[j - 1] + add, above[j - 1] + swap));
-    }
-    above = row;
-  }
-  return above[n];
+      perf: { make: () => { let a = "", b = ""; for (let i = 0; i < 500; i++) { a += "duckpond"[(i * 7) % 8]; b += "duckpond"[(i * i + 3) % 8]; } return [a, b, 2, 3, 4]; }, out: 1191, note: "Two texts of 500 letters. Without a memo there are more ways to edit them than atoms in the river.",
+        slow: `int fixSong(string bad, string good, int add, int drop, int swap) {
+    if (bad.empty()) return good.size() * add;
+    if (good.empty()) return bad.size() * drop;
+    string x = bad.substr(1), y = good.substr(1);
+    if (bad[0] == good[0]) return fixSong(x, y, add, drop, swap);
+    return min({fixSong(x, good, add, drop, swap) + drop,
+                fixSong(bad, y, add, drop, swap) + add,
+                fixSong(x, y, add, drop, swap) + swap});
 }` },
+      hints: ["Let dp[i][j] be the price of turning the first i letters of bad into the first j letters of good. What are dp[i][0] and dp[0][j]?", "Look at the last letters. If they are equal, they cost nothing. Which three options are left otherwise?", "Otherwise dp[i][j] is the smallest of dp[i-1][j] + drop, dp[i][j-1] + add and dp[i-1][j-1] + swap. The answer is dp[m][n]."],
+      sol: `int fixSong(string bad, string good,
+            int add, int drop, int swap) {
+    int m = bad.size(), n = good.size();
+    vector<int> above(n + 1);         // from the empty text
+    for (int j = 1; j <= n; j++) above[j] = j * add;
+    for (int i = 1; i <= m; i++) {
+        vector<int> row(n + 1);
+        row[0] = i * drop;            // to the empty text
+        for (int j = 1; j <= n; j++)
+            if (bad[i - 1] == good[j - 1])
+                row[j] = above[j - 1];
+            else
+                row[j] = min({above[j] + drop,
+                              row[j - 1] + add,
+                              above[j - 1] + swap});
+        above = row;
+    }
+    return above[n];
+}`,
       cx: { t: "O(m · n)", s: "O(n)" } },
     side: [{ t: "Longest Common Subsequence", slug: "longest-common-subsequence", d: "Medium" }, { t: "Edit Distance", slug: "edit-distance", d: "Medium" }, { t: "Delete Operation for Two Strings", slug: "delete-operation-for-two-strings", d: "Medium" }],
   },
@@ -766,105 +754,101 @@ assert edit("sit", "kit") == 1`, why: "The empty string comes first, since a[0] 
     goal: "Find the longest climb hidden in a list, first in n², then in n log n.",
     bug: { name: "Not-Quite-Strict Silverfish", blurb: "Writes <= where the task said strictly rising, and counts every flat step as a climb." },
     lesson: [
-      { h: "A climb with gaps", p: "In `[4, 10, 4, 3, 8, 9]` the longest strictly increasing **subsequence** (LIS) is 4, 8, 9, or 3, 8, 9. The numbers keep their order but need not be neighbours.\n\nWhich sentence describes the state? \"Best so far\" does not help, because you cannot tell what may follow without knowing the last number. So use \"ends here\":\n\n`dp[i]` is the length of the longest climb that **ends at item i**.", key: "If the next step depends on the last item, let the state end at that item." },
-      { h: "The n² solution", p: "Which climbs can item i extend? All that end at an earlier, smaller item. Take the longest one and add 1. Every item is at least a climb of length 1.\n\nThe answer is the maximum of all entries, not the last one: the best climb may end in the middle.", code: { py: `def lis(nums):
-    dp = [1] * len(nums)
-    for i in range(len(nums)):
-        for j in range(i):
-            if nums[j] < nums[i]:
-                dp[i] = max(dp[i], dp[j] + 1)
-    return max(dp, default=0)`, js: `function lis(nums) {
-  const dp = new Array(nums.length).fill(1);
-  for (let i = 0; i < nums.length; i++) {
-    for (let j = 0; j < i; j++) {
-      if (nums[j] < nums[i]) dp[i] = Math.max(dp[i], dp[j] + 1);
+      { h: "A climb with gaps", p: "In `4 10 4 3 8 9` the longest strictly increasing **subsequence** (LIS) is 4, 8, 9, or 3, 8, 9. The numbers keep their order but need not be neighbours.\n\nWhich sentence describes the state? \"Best so far\" does not help, because you cannot tell what may follow without knowing the last number. So use \"ends here\":\n\n`dp[i]` is the length of the longest climb that **ends at item i**.", key: "If the next step depends on the last item, let the state end at that item." },
+      { h: "The n² solution", p: "Which climbs can item i extend? All that end at an earlier, smaller item. Take the longest one and add 1. Every item is at least a climb of length 1.\n\nThe answer is the maximum of all entries, not the last one: the best climb may end in the middle.", code: `int lis(const vector<int>& a) {
+    int n = a.size(), best = 0;
+    vector<int> dp(n, 1);
+    for (int i = 0; i < n; i++) {
+        for (int j = 0; j < i; j++)
+            if (a[j] < a[i]) dp[i] = max(dp[i], dp[j] + 1);
+        best = max(best, dp[i]);
     }
-  }
-  return Math.max(0, ...dp);
-}` } },
-      { h: "Keep only the best tails", p: "Among all climbs of the same length only one matters: the one with the **smallest last number**, since it is the easiest to extend. Let `tails[k]` be the smallest last number of a climb with length k + 1.\n\nThis list is always sorted. So for each x a binary search finds the first tail that is >= x, and x replaces it. If there is none, x extends the longest climb.", code: { py: `from bisect import bisect_left
-
-def lis(nums):
-    tails = []
-    for x in nums:
-        i = bisect_left(tails, x)
-        if i == len(tails):
-            tails.append(x)      # longest climb grows
-        else:
-            tails[i] = x         # a better, smaller tail
-    return len(tails)`, js: `function lis(nums) {
-  const tails = [];
-  for (const x of nums) {
-    let lo = 0, hi = tails.length;
-    while (lo < hi) {
-      const mid = (lo + hi) >> 1;
-      if (tails[mid] < x) lo = mid + 1; else hi = mid;
+    return best;
+}
+cout << lis({4, 10, 4, 3, 8, 9});`, out: "3" },
+      { h: "Keep only the best tails", p: "Among all climbs of the same length only one matters: the one with the **smallest last number**, since it is the easiest to extend. Let `tails[k]` be the smallest last number of a climb with length k + 1.\n\nThis list is always sorted. So for each x `lower_bound` finds the first tail that is >= x, and x replaces it. If there is none, x extends the longest climb.", code: `int lis(const vector<int>& a) {
+    vector<int> tails;
+    for (int x : a) {
+        auto it =
+            lower_bound(tails.begin(), tails.end(), x);
+        if (it == tails.end())
+            tails.push_back(x);   // longest climb grows
+        else
+            *it = x;              // a better, smaller tail
     }
-    tails[lo] = x;               // replaces a tail or extends
-  }
-  return tails.length;
-}` } },
-      { h: "Two things to be careful about", p: "**tails is not the climb itself.** For `[2, 5, 9, 3]` it ends as `[2, 3, 9]`, and that is not even a subsequence. Only its **length** is right. To get the real climb, store for each item which one came before it.\n\n**Strict or not?** If equal numbers may follow each other, use `bisect_right`: x then replaces the first tail that is **greater** than x, and equal values are allowed to line up.", key: "Strictly rising: bisect_left. Equal allowed: bisect_right." },
+    return tails.size();
+}
+cout << lis({4, 10, 4, 3, 8, 9});`, out: "3" },
+      { h: "Two things to be careful about", p: "**tails is not the climb itself.** For `2 5 9 3` it ends as `2 3 9`, and that is not even a subsequence. Only its **length** is right. To get the real climb, store for each item which one came before it.\n\n**Strict or not?** If equal numbers may follow each other, use `upper_bound`: x then replaces the first tail that is **greater** than x, and equal values are allowed to line up.", key: "Strictly rising: lower_bound. Equal allowed: upper_bound." },
       { h: "Two numbers per item", p: "Boxes with width and height fit into each other only if **both** are smaller. Sort by width, then find the LIS of the heights: now the order in the list takes care of the width.\n\nOne trap: two boxes of equal width must not be nested. So sort equal widths by height **descending**. Then two of them can never follow each other in a strictly rising climb.\n\nThe same idea finds the most bridges that do not cross, or the longest chain of pairs." },
     ],
     questions: [
-      { t: "num", d: 1, q: "How long is the longest strictly increasing subsequence of [7, 2, 8, 1, 3, 9]?", a: 3, why: "For example 7, 8, 9 or 2, 3, 9. No four numbers rise in this order." },
+      { t: "num", d: 1, q: "How long is the longest strictly increasing subsequence of 7, 2, 8, 1, 3, 9?", a: 3, why: "For example 7, 8, 9 or 2, 3, 9. No four numbers rise in this order." },
       { t: "mcq", d: 1, q: "In the n² solution, what does dp[i] stand for?", o: ["The longest climb that ends at item i", "The longest climb in the first i items", "The number of items smaller than item i", "The longest climb that starts at item i"], why: "The loop looks back at earlier, smaller items and extends their climbs with item i." },
       { t: "mcq", d: 1, q: "Where is the final answer in the dp array of the n² solution?", o: ["It is the largest entry", "It is the last entry", "It is the first entry", "It is the sum of the entries"], why: "The best climb may end at any item. If the last number is tiny, its entry is just 1." },
       { t: "mcq", d: 1, q: "What does tails[k] hold in the fast version?", o: ["The smallest end of a climb of length k + 1", "The largest end of a climb of length k + 1", "Item k of the longest climb", "The length of the climb that ends at k"], why: "A smaller end is easier to extend, so it is the only climb of that length worth remembering." },
-      { t: "out", d: 2, q: "What does this print?", code: `from bisect import bisect_left
-t = []
-for x in [6, 2, 5, 9, 3]:
-    i = bisect_left(t, x)
-    t[i:i + 1] = [x]
-print(t)`, o: ["[2, 3, 9]", "[2, 5, 9]", "[2, 3, 5, 9]", "[6, 9]"], why: "2 replaces 6, 5 and 9 extend, and 3 replaces 5. The length 3 is right, but 2, 3, 9 is not a climb of the list." },
-      { t: "bug", d: 2, q: "Length of the longest strictly increasing subsequence. Which line is wrong?", code: `def lis(a):
-    dp = [1] * len(a)
-    for i in range(len(a)):
-        for j in range(i):
-            if a[j] <= a[i]:
-                dp[i] = max(dp[i], dp[j] + 1)
-    return max(dp, default=0)`, line: 5, fix: `            if a[j] < a[i]:`, check: `assert lis([2, 2, 2]) == 1
-assert lis([1, 3, 3, 4]) == 3
-assert lis([]) == 0`, why: "Strictly rising means that equal numbers must not follow each other. <= solves the version where they may." },
-      { t: "order", d: 2, q: "Rebuild: the longest subsequence in which each value is exactly 1 more than the one before.", lines: ["def chain(a):", "    best = {}", "    for x in a:", "        best[x] = best.get(x - 1, 0) + 1", "    return max(best.values(), default=0)"], check: `assert chain([1, 5, 2, 6, 3, 7]) == 3
-assert chain([4, 3, 2]) == 1
-assert chain([]) == 0
-assert chain([5, 6, 9, 7]) == 3`, why: "best[x] is the longest chain that ends with the value x. Only chains that end with x - 1 can be extended." },
-      { t: "num", d: 2, q: "Now equal numbers may follow each other. How long is the longest non-falling subsequence of [2, 2, 1, 2, 3, 3]?", a: 5, why: "2, 2, 2, 3, 3. Strictly rising it would be only 3: 1, 2, 3." },
+      { t: "out", d: 2, q: "What does this print?", code: `vector<int> t;
+for (int x : {6, 2, 5, 9, 3}) {
+    auto it = lower_bound(t.begin(), t.end(), x);
+    if (it == t.end()) t.push_back(x);
+    else *it = x;
+}
+for (int x : t) cout << x << " ";`, o: ["2 3 9", "2 5 9", "2 3 5 9", "6 9"], why: "2 replaces 6, 5 and 9 extend, and 3 replaces 5. The length 3 is right, but 2, 3, 9 is not a climb of the list." },
+      { t: "bug", d: 2, q: "Length of the longest strictly increasing subsequence. Which line is wrong?", code: `int lis(const vector<int>& a) {
+    int n = a.size(), best = 0;
+    vector<int> dp(n, 1);
+    for (int i = 0; i < n; i++) {
+        for (int j = 0; j < i; j++)
+            if (a[j] <= a[i]) dp[i] = max(dp[i], dp[j] + 1);
+        best = max(best, dp[i]);
+    }
+    return best;
+}`, line: 6, fix: `            if (a[j] < a[i]) dp[i] = max(dp[i], dp[j] + 1);`, check: `assert(lis({2, 2, 2}) == 1);
+assert(lis({1, 3, 3, 4}) == 3);
+assert(lis({}) == 0);`, why: "Strictly rising means that equal numbers must not follow each other. <= solves the version where they may." },
+      { t: "order", d: 2, q: "Rebuild: the longest subsequence in which each value is exactly 1 more than the one before.", lines: ["int chain(const vector<int>& a) {", "    unordered_map<int, int> ends; int best = 0;", "    for (int x : a) {", "        ends[x] = ends[x - 1] + 1;", "        best = max(best, ends[x]); }", "    return best;", "}"], check: `assert(chain({1, 5, 2, 6, 3, 7}) == 3);
+assert(chain({4, 3, 2}) == 1);
+assert(chain({}) == 0);
+assert(chain({5, 6, 9, 7}) == 3);`, why: "ends[x] is the longest chain that ends with the value x. Only chains that end with x - 1 can be extended, and a missing key counts as 0." },
+      { t: "num", d: 2, q: "Now equal numbers may follow each other. How long is the longest non-falling subsequence of 2, 2, 1, 2, 3, 3?", a: 5, why: "2, 2, 2, 3, 3. Strictly rising it would be only 3: 1, 2, 3." },
       { t: "mcq", d: 3, q: "Boxes nest only if width and height are both smaller. You sort by width and take the LIS of the heights. How do you sort equal widths?", o: ["By height, tallest first", "By height, smallest first", "In any order, they are equal", "Only the first of them is kept"], why: "Tallest first means that boxes of equal width never form a rising pair. Smallest first would nest them by mistake." },
       { t: "mcq", d: 3, q: "Why is the list tails always sorted, so that binary search works?", o: ["A longer climb contains a shorter one with a smaller end", "The input is sorted before the loop starts", "The binary search sorts the list as it goes", "Each new number is added at the end"], why: "Cut the last item off a climb of length k + 1 and you have one of length k that ends lower. So tails rise with the length." },
     ],
     code: { title: "Bridges That Never Cross", level: "Hard",
-      prompt: "The beavers want to build bridges over the river. Each entry of `plans` is a pair `[left, right]`: a bridge from position `left` on the left bank to position `right` on the right bank.\n\nTwo bridges may be built together only if they do not cross and do not share an end. In other words, one of them must be further along on **both** banks.\n\nReturn the largest number of bridges that can be built together.\n\nThe plans come in no particular order. Up to 40,000 plans, so comparing every pair is too slow.",
-      fn: "mostBridges", args: ["plans"],
+      prompt: "The beavers want to build bridges over the river. Each entry of `plans` is a pair `{left, right}`: a bridge from position `left` on the left bank to position `right` on the right bank.\n\nTwo bridges may be built together only if they do not cross and do not share an end. In other words, one of them must be further along on **both** banks.\n\nReturn the largest number of bridges that can be built together.\n\nThe plans come in no particular order. Up to 200,000 plans, so comparing every pair is too slow.",
+      sig: "int mostBridges(vector<pair<int, int>>& plans)",
       tests: [{ args: [[[1, 2], [2, 4], [3, 1], [4, 3], [5, 5]]], out: 3 }, { args: [[[1, 5], [2, 4], [3, 3]]], out: 1 }, { args: [[[4, 4], [1, 1], [3, 3], [2, 2]]], out: 4 }, { args: [[]], out: 0 }, { args: [[[7, 7]]], out: 1 }, { args: [[[1, 1], [1, 2], [1, 3]]], out: 1 }, { args: [[[1, 3], [2, 3], [3, 3]]], out: 1 }, { args: [[[1, 1], [1, 2], [2, 2], [2, 3], [3, 3]]], out: 3 }, { args: [[[-3, 10], [0, -5], [2, 0], [8, 11], [5, 1]]], out: 4 }, { args: [[[2, 3], [2, 3], [5, 4]]], out: 2 }],
-      perf: { make: () => { const a = []; for (let i = 0; i < 40000; i++) a.push([(i * 7919) % 30011, (i * 104729 + ((i * i) % 97)) % 50021]); return [a]; }, note: "40,000 plans. An n² solution needs 800 million comparisons." },
-      hints: ["Sort the plans by their left end. What must then be true for the right ends of the bridges you keep?", "It is the longest strictly increasing subsequence of the right ends. Two plans with the same left end must not both be counted: how do you sort them?", "Sort by left ascending, and equal lefts by right descending. Then run the fast LIS with tails and binary search over the right ends."],
-      sol: { py: `def mostBridges(plans):
-    # equal lefts: larger right first, so they never form a rising pair
-    order = sorted(plans, key=lambda p: (p[0], -p[1]))
-    tails = []
-    for _, right in order:
-        i = bisect.bisect_left(tails, right)
-        if i == len(tails):
-            tails.append(right)
-        else:
-            tails[i] = right
-    return len(tails)`, js: `function mostBridges(plans) {
-  // equal lefts: larger right first, so they never form a rising pair
-  const order = [...plans].sort((a, b) => a[0] - b[0] || b[1] - a[1]);
-  const tails = [];
-  for (const [, right] of order) {
-    let lo = 0, hi = tails.length;
-    while (lo < hi) {
-      const mid = (lo + hi) >> 1;
-      if (tails[mid] < right) lo = mid + 1; else hi = mid;
+      perf: { make: () => { const a = []; for (let i = 0; i < 200000; i++) a.push([(i * 7919) % 150011, (i * 104729 + ((i * i) % 97)) % 500069]); return [a]; }, out: 695, note: "200,000 plans. An n² solution needs 20 billion comparisons.",
+        slow: `int mostBridges(vector<pair<int, int>>& plans) {
+    sort(plans.begin(), plans.end());
+    int n = plans.size(), best = 0;
+    vector<int> dp(n, 1);
+    for (int i = 0; i < n; i++) {
+        for (int j = 0; j < i; j++)
+            if (plans[j].first < plans[i].first && plans[j].second < plans[i].second)
+                dp[i] = max(dp[i], dp[j] + 1);
+        best = max(best, dp[i]);
     }
-    tails[lo] = right;
-  }
-  return tails.length;
+    return best;
 }` },
+      hints: ["Sort the plans by their left end. What must then be true for the right ends of the bridges you keep?", "It is the longest strictly increasing subsequence of the right ends. Two plans with the same left end must not both be counted: how do you sort them?", "Sort by left ascending, and equal lefts by right descending. Then run the fast LIS with tails and `lower_bound` over the right ends."],
+      sol: `int mostBridges(vector<pair<int, int>>& plans) {
+    // equal lefts: larger right first, never a rising pair
+    auto before = [](const auto& a, const auto& b) {
+        if (a.first != b.first) return a.first < b.first;
+        return a.second > b.second;
+    };
+    sort(plans.begin(), plans.end(), before);
+    vector<int> tails;
+    for (auto& plan : plans) {
+        int x = plan.second;
+        auto it =
+            lower_bound(tails.begin(), tails.end(), x);
+        if (it == tails.end()) tails.push_back(x);
+        else *it = x;
+    }
+    return tails.size();
+}`,
       cx: { t: "O(n log n)", s: "O(n)" } },
     side: [{ t: "Longest Increasing Subsequence", slug: "longest-increasing-subsequence", d: "Medium" }, { t: "Russian Doll Envelopes", slug: "russian-doll-envelopes", d: "Hard" }, { t: "Number of Longest Increasing Subsequence", slug: "number-of-longest-increasing-subsequence", d: "Medium" }],
   },
@@ -873,100 +857,118 @@ assert chain([5, 6, 9, 7]) == 3`, why: "best[x] is the longest chain that ends w
     goal: "Name the state, beat the clock, and leave the river as its captain.",
     bug: { name: "Deathwatch", blurb: "It ticks in the walls of every slow solution. Exponential code never hears the last tick." },
     lesson: [
-      { h: "Field notes: greedy, bits or DP?", p: "- **Greedy**: a sort and one natural choice, and an exchange argument that holds. Try to break it with three small numbers first\n- **DP**: \"how many ways\", \"the best total\", \"is it possible\", with choices that influence each other\n- **Bits**: pairs that cancel out, sets of at most about 20 items\n\nThe limits give hints. n up to 20 suggests 2^n, a few hundred suggests n³, a few thousand n², and 10^5 or more n log n or n.", key: "Read the limits first. They tell you how much time you may spend." },
+      { h: "Field notes: greedy, bits or DP?", p: "- **Greedy**: a sort and one natural choice, and an exchange argument that holds. Try to break it with three small numbers first\n- **DP**: \"how many ways\", \"the best total\", \"is it possible\", with choices that influence each other\n- **Bits**: pairs that cancel out, sets of at most about 20 items\n\nThe limits give hints. n up to 20 suggests 2^n, a few hundred suggests n³, a few thousand n², and 10^5 or more n log n or n. C++ does roughly 10^8 simple steps in a second.", key: "Read the limits first. They tell you how much time you may spend." },
       { h: "Field notes: which state?", p: "- A line, take or leave: `dp[i]`, best so far\n- The next step depends on the last item: `dp[i]` ends at i, take the maximum\n- An amount or a capacity: `dp[c]`. Items once: high to low. Unlimited: low to high\n- A grid: `dp[r][c]` from above and from the left\n- Two strings: `dp[i][j]` over prefixes\n- An interval of a list: `dp[i][j]`, try every split or every last move\n- A small set: a bitmask, often with the current position", key: "The state holds exactly what the future needs to know about the past." },
-      { h: "Field notes: when you are stuck", p: "Write the brute-force recursion first. Its arguments **are** the state. Throw out every argument that does not change the future. Add a memo, count states times work, and compare with the limits.\n\nIf a rule spoils the recurrence, add it to the state: a cooldown, the number of moves left, whether you own something right now.\n\nAnd check the empty input, `dp[0]`, and the order in which you fill the table. That is where most points are lost." },
-      { h: "Field notes: what lies beyond", p: "A hundred hours cover the tools you will use most. These wait further out, and you already own the parts they are made of:\n\n- **Segment tree**, **Fenwick tree**: range sums while the numbers keep changing, O(log n) each\n- **Euclid's algorithm** for the greatest common divisor, the **sieve** for all primes up to n\n- **Strongly connected components**: groups in a directed graph in which everyone can reach everyone\n- **NP-hard** problems, such as the shortest round trip through many towns: nobody knows a fast exact method that works for every input. People prune, or accept an answer that is good enough", key: "New algorithms are mostly old ideas in a new order." },
+      { h: "Field notes: when you are stuck", p: "Write the brute-force recursion first. Its arguments **are** the state. Throw out every argument that does not change the future. Add a memo, count states times work, and compare with the limits.\n\nIf a rule spoils the recurrence, add it to the state: a cooldown, the number of moves left, whether you own something right now.\n\nAnd check the empty input, `dp[0]`, the order in which you fill the table, and whether a sum can outgrow an `int`. That is where most points are lost." },
+      { h: "Field notes: what lies beyond", p: "A hundred hours cover the tools you will use most. These wait further out, and you already own the parts they are made of:\n\n- **Segment tree**, **Fenwick tree**: range sums while the numbers keep changing, O(log n) each\n- **Euclid's algorithm** for the greatest common divisor (C++ has it as `gcd`), the **sieve** for all primes up to n\n- **Strongly connected components**: groups in a directed graph in which everyone can reach everyone\n- **NP-hard** problems, such as the shortest round trip through many towns: nobody knows a fast exact method that works for every input. People prune, or accept an answer that is good enough", key: "New algorithms are mostly old ideas in a new order." },
     ],
     questions: [
       { t: "mcq", d: 1, q: "Your recursion solves the same subproblems again and again. What is the first thing to try?", o: ["Store the results in a memo", "Rewrite it with a stack", "Sort the input before you start", "Add a second base case"], why: "Each subproblem is then solved once. A stack of your own changes the memory, not the number of calls." },
-      { t: "num", d: 1, q: "What is 13 & 6?", a: 4, why: "1101 and 0110 share only the bit worth 4: 0100." },
+      { t: "num", d: 1, q: "What is `13 & 6`?", a: 4, why: "1101 and 0110 share only the bit worth 4: 0100." },
       { t: "mcq", d: 1, q: "Best total value, a weight limit, every item at most once. Which problem is this?", o: ["0/1 knapsack", "Coin change", "Edit distance", "Interval scheduling"], why: "Take or leave with a capacity. In coin change every coin may be used as often as you like." },
-      { t: "mcq", d: 1, q: "What is x ^ x for any integer x?", o: ["0", "x", "1", "2 · x"], why: "XOR gives 1 where two bits differ, and a number never differs from itself." },
+      { t: "mcq", d: 1, q: "What is `x ^ x` for any int x?", o: ["0", "x", "1", "2 · x"], why: "XOR gives 1 where two bits differ, and a number never differs from itself." },
       { t: "mcq", d: 1, q: "What do you sort by to fit the most non-overlapping bookings into one day?", o: ["The end time", "The start time", "The duration", "The price"], why: "The booking that ends first leaves the most room. This is one of the cases where greedy can be proved." },
-      { t: "bug", d: 2, q: "Can s be split into words from the list? Which line is wrong?", code: `def can_split(s, words):
-    dp = [True] + [False] * len(s)
-    for i in range(1, len(s) + 1):
-        for w in words:
-            if s[:i].endswith(w) and dp[i - 1]:
-                dp[i] = True
-    return dp[-1]`, line: 5, fix: `            if s[:i].endswith(w) and dp[i - len(w)]:`, check: `assert can_split("duckpond", ["duck", "pond"]) is True
-assert can_split("aab", ["a", "ab"]) is True
-assert can_split("duckpon", ["duck", "pond"]) is False`, why: "If w is the last word, everything before it has i - len(w) letters. dp[i - 1] is only right for words of one letter." },
-      { t: "bug", d: 2, q: "Length of the longest strictly increasing subsequence of a non-empty list. Which line is wrong?", code: `def lis(a):
-    dp = []
-    for i, x in enumerate(a):
-        prev = [dp[j] for j in range(i) if a[j] < x]
-        dp.append(1 + max(prev, default=0))
-    return dp[-1]`, line: 6, fix: `    return max(dp)`, check: `assert lis([1, 2, 9, 3, 4, 0]) == 4
-assert lis([3]) == 1
-assert lis([1, 2, 3]) == 3`, why: "dp[i] is the best climb that ends at item i. The longest one can end anywhere, so take the maximum." },
-      { t: "out", d: 2, q: "What does this print?", code: `b = [0]
-for i in range(1, 13):
-    b.append(b[i >> 1] + (i & 1))
-print(b[7], b[8], b[11])`, o: ["3 1 3", "3 3 3", "4 1 2", "3 1 4"], why: "b[i] counts the 1 bits of i: those of i without the last bit, plus the last bit. 7 = 111, 8 = 1000, 11 = 1011." },
-      { t: "order", d: 2, q: "Rebuild the count of coin piles, where the order of the coins does not matter.", lines: ["def piles(coins, total):", "    dp = [1] + [0] * total", "    for c in coins:", "        for a in range(c, total + 1):", "            dp[a] += dp[a - c]", "    return dp[total]"], check: `assert piles([1, 2, 5], 5) == 4
-assert piles([2], 3) == 0
-assert piles([3], 0) == 1`, why: "Coins outside, amounts inside and going up: each coin may be used many times, but every pile is built in only one order." },
+      { t: "bug", d: 2, q: "Can s be split into words from the list? dp[i] is about the first i letters. Which line is wrong?", code: `bool split(const string& s, const vector<string>& words) {
+    int n = s.size();
+    vector<bool> dp(n + 1);
+    dp[0] = true;
+    for (int i = 1; i <= n; i++)
+        for (auto& w : words)
+            if (s.substr(0, i).ends_with(w) && dp[i - 1])
+                dp[i] = true;
+    return dp[n];
+}`, line: 7, fix: `            if (s.substr(0, i).ends_with(w) && dp[i - w.size()])`, check: `assert(split("duckpond", {"duck", "pond"}));
+assert(split("aab", {"a", "ab"}));
+assert(!split("duckpon", {"duck", "pond"}));`, why: "If w is the last word, everything before it has i - w.size() letters. dp[i - 1] is only right for words of one letter." },
+      { t: "bug", d: 2, q: "Length of the longest strictly increasing subsequence of a non-empty list. Which line is wrong?", code: `int lis(const vector<int>& a) {
+    int n = a.size();
+    vector<int> dp(n, 1);
+    for (int i = 0; i < n; i++)
+        for (int j = 0; j < i; j++)
+            if (a[j] < a[i]) dp[i] = max(dp[i], dp[j] + 1);
+    return dp.back();
+}`, line: 7, fix: `    return *max_element(dp.begin(), dp.end());`, check: `assert(lis({1, 2, 9, 3, 4, 0}) == 4);
+assert(lis({3}) == 1);
+assert(lis({1, 2, 3}) == 3);`, why: "dp[i] is the best climb that ends at item i. The longest one can end anywhere, so take the maximum." },
+      { t: "out", d: 2, q: "What does this print?", code: `vector<int> b(13);
+for (int i = 1; i <= 12; i++)
+    b[i] = b[i >> 1] + (i & 1);
+cout << b[7] << " " << b[8] << " " << b[11];`, o: ["3 1 3", "3 3 3", "4 1 2", "3 1 4"], why: "b[i] counts the 1 bits of i: those of i without the last bit, plus the last bit. 7 = 111, 8 = 1000, 11 = 1011." },
+      { t: "order", d: 2, q: "Rebuild the count of coin piles, where the order of the coins does not matter.", lines: ["long long piles(const vector<int>& coins, int total) {", "    vector<long long> dp(total + 1);", "    dp[0] = 1;", "    for (int c : coins)", "        for (int a = c; a <= total; a++)", "            dp[a] += dp[a - c];", "    return dp[total];", "}"], check: `assert(piles({1, 2, 5}, 5) == 4);
+assert(piles({2}, 3) == 0);
+assert(piles({3}, 0) == 1);`, why: "Coins outside, amounts inside and going up: each coin may be used many times, but every pile is built in only one order." },
       { t: "multi", d: 2, q: "Which DPs need only a fixed number of variables, however long the input is? Pick all.", o: ["Climbing stairs with 1 or 2 steps", "House robber on a straight street", "Fewest coins for a given amount", "Edit distance of two words"], n: 2, why: "The first two look back at most two places. Coins may look back by any coin size, and edit distance needs at least one whole row." },
       { t: "num", d: 2, q: "Four houses in a circle hold 6, 1, 3 and 9, in this order. What is the most you can take without two neighbours?", a: 10, why: "9 is next to 3 and to 6. The pairs that work are 6 + 3 = 9 and 1 + 9 = 10." },
-      { t: "out", d: 3, q: "The first number is a count of routes. What does this print?", code: `from functools import cache
-@cache
-def f(i, j):
-    if i == 0 or j == 0:
-        return 1
-    return f(i - 1, j) + f(i, j - 1)
-print(f(3, 2), f.cache_info().misses)`, o: ["10 11", "10 12", "10 19", "6 11"], why: "There are 4 · 3 = 12 pairs (i, j), but (0, 0) is never asked for. Without the memo it would be 19 calls." },
+      { t: "out", d: 3, q: "The first number is a count of routes. What does this print?", code: `map<pair<int, int>, int> memo;
+int f(int i, int j) {
+    if (i == 0 || j == 0) return 1;
+    int& known = memo[{i, j}];    // a new entry holds 0
+    if (known == 0) known = f(i - 1, j) + f(i, j - 1);
+    return known;
+}
+int routes = f(3, 2);
+cout << routes << " " << memo.size();`, o: ["10 6", "10 12", "10 19", "6 6"], why: "Only pairs with i and j above 0 get an entry: 3 · 2 = 6. The base cases return before that. Without the memo it would be 19 calls." },
       { t: "mcq", d: 3, q: "Visit 15 towns, each exactly once, for the lowest total cost. Which state is enough?", o: ["The set of visited towns and the current one", "The number of visited towns and the current one", "The set of visited towns only", "The current town only"], why: "The future depends on which towns are left and where you stand, not on the order so far. As a bitmask that is 2¹⁵ · 15 states." },
       { t: "mcq", d: 3, q: "Balloons in a row: popping one pays left · it · right, with its neighbours at that moment. Which choice splits a range into two independent parts?", o: ["Which balloon of the range pops last", "Which balloon of the range pops first", "Which balloon has the largest number", "Which half of the range pays more"], why: "The last one stands between the fixed borders, so both sides are finished without touching each other. After the first pop, the two sides still become neighbours." },
       { t: "mcq", d: 3, q: "A task says n ≤ 20 and asks for the best way to pick a group. Which solution do these limits hint at?", o: ["O(2ⁿ · n), a loop over all subsets", "O(n!), a loop over all orders", "O(n log n), a sort and one pass", "O(log n), a binary search"], why: "2²⁰ · 20 is about 20 million steps, which is fine. 20! has 19 digits, and for n log n the limit could be far higher." },
-      { t: "num", d: 3, q: "Best totals when you own a share, have just sold, or wait. After a sale you must wait a day. What does this print?", code: `own, sold, wait = -99, 0, 0
-for p in [1, 4, 2, 7]:
-    own, sold, wait = (max(own, wait - p),
-                       own + p,
-                       max(wait, sold))
-print(max(sold, wait))`, a: 6, run: true, why: "Buy at 1 and sell at 7. Selling at 4 brings 3, but the rest day falls on the 2, so the second purchase would have to be at 7." },
+      { t: "num", d: 3, q: "Best totals when you own a share, have just sold, or wait. After a sale you must wait a day. What does this print?", code: `int own = -99, sold = 0, wait = 0;
+for (int p : {1, 4, 2, 7}) {
+    int newOwn = max(own, wait - p);
+    int newWait = max(wait, sold);
+    sold = own + p;
+    own = newOwn;
+    wait = newWait;
+}
+cout << max(sold, wait);`, a: 6, run: true, why: "Buy at 1 and sell at 7. Selling at 4 brings 3, but the rest day falls on the 2, so the second purchase would have to be at 7." },
     ],
     code: { title: "Race Against the Clock", level: "Hard",
-      prompt: "The last clock of the river is ticking, and the duck cannot fight every bug. `bugs` is a list of `[start, end, points]`: fighting this bug takes from minute `start` to minute `end`, with `start < end`, and brings `points`.\n\nThe duck fights one bug at a time and only to the end. The next fight may begin in the same minute in which the last one ends. And it has breath for **at most** `k` fights.\n\nReturn the largest total of points. The bugs come in no particular order.\n\nPoints are at least 1, `k` is at least 1. Up to 5,000 bugs and `k` up to 20: trying every selection takes longer than the clock allows.",
-      fn: "bestRun", args: ["bugs", "k"],
+      prompt: "The last clock of the river is ticking, and the duck cannot fight every bug. Each entry of `bugs` is `{start, end, points}`: fighting this bug takes from minute `start` to minute `end`, with `start < end`, and brings `points`.\n\nThe duck fights one bug at a time and only to the end. The next fight may begin in the same minute in which the last one ends. And it has breath for **at most** `k` fights.\n\nReturn the largest total of points. The bugs come in no particular order.\n\nPoints are at least 1, `k` is at least 1, and all totals fit in an `int`. Up to 50,000 bugs and `k` up to 20: comparing all pairs of bugs takes longer than the clock allows, and a recursion that goes one call deeper for every bug overflows the call stack.",
+      sig: "int bestRun(vector<vector<int>>& bugs, int k)",
       tests: [{ args: [[[1, 2, 4], [3, 4, 3], [2, 3, 1]], 2], out: 7 }, { args: [[[1, 5, 10], [1, 2, 4], [2, 4, 4], [4, 5, 4]], 3], out: 12 }, { args: [[[1, 5, 10], [1, 2, 4], [2, 4, 4], [4, 5, 4]], 2], out: 10 }, { args: [[], 3], out: 0 }, { args: [[[0, 9, 5]], 20], out: 5 }, { args: [[[1, 3, 5], [2, 4, 6], [3, 5, 5]], 2], out: 10 }, { args: [[[1, 3, 5], [2, 4, 6], [3, 5, 5]], 1], out: 6 }, { args: [[[5, 6, 1], [4, 5, 1], [3, 4, 1], [2, 3, 1], [1, 2, 1]], 3], out: 3 }, { args: [[[1, 10, 100], [2, 3, 30], [4, 5, 30], [6, 7, 30]], 3], out: 100 }, { args: [[[1, 10, 100], [2, 3, 40], [4, 5, 40], [6, 7, 40]], 3], out: 120 }, { args: [[[1, 4, 7], [1, 4, 9], [4, 8, 2], [4, 6, 3]], 5], out: 12 }],
-      perf: { make: () => { const b = []; for (let i = 0; i < 5000; i++) { const s = (i * 7919) % 20011; b.push([s, s + 5 + (i * 31) % 1500, 1 + (i * 53) % 900]); } return [b, 20]; }, note: "5,000 bugs and 20 fights. Exponential code never hears the last tick." },
-      hints: ["For each bug: fight it or skip it. What does the future need to know about the past?", "Sort the bugs by their end. If you fight bug i, a binary search finds how many bugs end at or before its start. Only those can come before it.", "best[j][i]: the most points with at most j fights among the first i bugs. It is the larger of best[j][i-1] (skip) and best[j-1][p] + points (fight), where p is the number from the binary search."],
-      sol: { py: `def bestRun(bugs, k):
-    bugs = sorted(bugs, key=lambda b: b[1])
-    ends = [end for _, end, _ in bugs]
-    # before[i]: how many bugs end at or before the start of bug i
-    before = [bisect.bisect_right(ends, start) for start, _, _ in bugs]
-    points = [p for _, _, p in bugs]
-    best = [0] * (len(bugs) + 1)              # with 0 fights
-    for _ in range(min(k, len(bugs))):
-        new = [0]
-        for i, p in enumerate(points):
-            fight = best[before[i]] + p
-            new.append(fight if fight > new[i] else new[i])
-        best = new                            # one more fight allowed
-    return best[-1]`, js: `function bestRun(bugs, k) {
-  const list = [...bugs].sort((a, b) => a[1] - b[1]);
-  // before[i]: how many bugs end at or before the start of bug i
-  const before = list.map(([start]) => {
-    let lo = 0, hi = list.length;
-    while (lo < hi) {
-      const mid = (lo + hi) >> 1;
-      if (list[mid][1] <= start) lo = mid + 1; else hi = mid;
+      perf: { make: () => { const b = []; for (let i = 0; i < 50000; i++) { const s = (i * 7919) % 200003; b.push([s, s + 5 + (i * 31) % 15000, 1 + (i * 53) % 9001]); } return [b, 20]; }, out: 179959, note: "50,000 bugs and 20 fights. Exponential code never hears the last tick.",
+        slow: `int bestRun(vector<vector<int>>& bugs, int k) {
+    sort(bugs.begin(), bugs.end(), [](auto& a, auto& b) { return a[1] < b[1]; });
+    int n = bugs.size(), best = 0;
+    vector<int> last(n);          // best total that ends with bug i
+    for (int j = 1; j <= k; j++) {
+        vector<int> now(n);
+        for (int i = 0; i < n; i++) {
+            int from = 0;
+            for (int m = 0; m < i; m++)
+                if (bugs[m][1] <= bugs[i][0]) from = max(from, last[m]);
+            now[i] = from + bugs[i][2];
+            best = max(best, now[i]);
+        }
+        last = now;
     }
-    return lo;
-  });
-  let best = new Array(list.length + 1).fill(0);  // with 0 fights
-  for (let j = 0; j < Math.min(k, list.length); j++) {
-    const next = [0];
-    list.forEach(([, , p], i) => {
-      next.push(Math.max(next[i], best[before[i]] + p));
-    });
-    best = next;                              // one more fight allowed
-  }
-  return best[list.length];
+    return best;
 }` },
+      hints: ["For each bug: fight it or skip it. What does the future need to know about the past?", "Sort the bugs by their end. If you fight bug i, `upper_bound` on the ends finds how many bugs end at or before its start. Only those can come before it.", "best[j][i]: the most points with at most j fights among the first i bugs. It is the larger of best[j][i-1] (skip) and best[j-1][p] + points (fight), where p is the number from the binary search."],
+      sol: `int bestRun(vector<vector<int>>& bugs, int k) {
+    auto byEnd = [](const auto& a, const auto& b) {
+        return a[1] < b[1];
+    };
+    sort(bugs.begin(), bugs.end(), byEnd);
+    int n = bugs.size();
+    vector<int> ends(n), before(n);
+    for (int i = 0; i < n; i++) ends[i] = bugs[i][1];
+    for (int i = 0; i < n; i++) {
+        int start = bugs[i][0];   // how many end by then?
+        auto it =
+            upper_bound(ends.begin(), ends.end(), start);
+        before[i] = it - ends.begin();
+    }
+    vector<int> best(n + 1);      // with 0 fights
+    for (int j = 1; j <= k; j++) {
+        vector<int> now(n + 1);
+        for (int i = 0; i < n; i++) {
+            int fight = best[before[i]] + bugs[i][2];
+            now[i + 1] = max(now[i], fight);
+        }
+        best = now;               // one more fight allowed
+    }
+    return best[n];
+}`,
       cx: { t: "O(n log n + n · k)", s: "O(n)" } },
     side: [{ t: "Best Time to Buy and Sell Stock with Cooldown", slug: "best-time-to-buy-and-sell-stock-with-cooldown", d: "Medium" }, { t: "Word Break", slug: "word-break", d: "Medium" }, { t: "Burst Balloons", slug: "burst-balloons", d: "Hard" }],
   },

@@ -1,8 +1,6 @@
-# fetched by tools/get-python.sh
-/py/
+# built by tools/get-cpp.sh
+/cpp/dist/
 /dist/
 node_modules/
 .env*
 .DS_Store
-# built by tools/get-cpp.sh
-/cpp/dist/

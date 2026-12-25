@@ -138,7 +138,10 @@
   };
   /* a code box; `out` is what the code prints. Content that is still in the old two-language shape has no C++ yet, so there is nothing to show. */
   Q.wide = (code) => Math.max(24, ...String(code).split("\n").map((l) => l.length)); /* longest line: css/code.css fits the letters to it on phones */
-  Q.codeBlock = (code, out) => (typeof code !== "string" ? "" : `<div class="codebox" style="--ch:${Q.wide(code)}"><pre>${Q.hl(code)}</pre>${out ? `<div class="prints"><b>Prints</b><pre>${esc(out)}</pre></div>` : ""}</div>`);
+  /* one block per line; --in is its own indent, so a line that wraps on a phone hangs under itself */
+  Q.indent = (l) => /^ */.exec(l)[0].length;
+  Q.lines = (code) => { const raw = String(code).split("\n"); return Q.hl(code).split("\n").map((l, i) => `<span class="ln" style="--in:${Q.indent(raw[i] || "")}">${l || " "}</span>`).join(""); };
+  Q.codeBlock = (code, out) => (typeof code !== "string" ? "" : `<div class="codebox" style="--ch:${Q.wide(code)}"><pre>${Q.lines(code)}</pre>${out ? `<div class="prints"><b>Prints</b><pre>${esc(out)}</pre></div>` : ""}</div>`);
 
   /* ---------- C++: values as the player would write them ---------- */
   const cut = (s) => { const out = []; let d = 0, cur = ""; for (const ch of s) { if ("<(".includes(ch)) d++; if (">)".includes(ch)) d--; if (ch === "," && !d) { out.push(cur); cur = ""; } else cur += ch; } if (cur.trim()) out.push(cur); return out.map((x) => x.trim()); };

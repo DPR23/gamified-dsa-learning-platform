@@ -63,8 +63,11 @@
 #e-row[hidden]{display:none}
 .dcard.golden{display:flex;gap:18px;align-items:center;grid-column:1/-1;background:var(--duck);box-shadow:0 6px 0 var(--duck2)}.golden .gb{position:static;width:104px;flex:none}.golden .gb .spr{display:block}.golden>div:not(.gb){flex:1;display:grid;gap:4px}
 
-/* arcade: the duck rides the draining clock */
-.atrack{position:relative;padding-top:44px}.arider{position:absolute;top:0;width:58px;margin-left:-40px;transition:left .1s linear}.arider svg{display:block;width:100%;height:auto;overflow:visible}
+/* arcade: you and the ghost of your best run (or the level's bug, the first time), side by side */
+.arace{position:relative;height:116px;margin-bottom:10px;border-radius:20px;overflow:hidden;background:repeating-linear-gradient(90deg,rgba(255,255,255,.16) 0 26px,transparent 26px 78px) 0 50%/100% 4px no-repeat,linear-gradient(var(--w1),var(--w2))}
+.aswim{position:absolute;bottom:3px;left:50%;width:58px;transform:translateX(-50%);transition:left .6s ease-out}.aswim svg{display:block;width:100%;height:auto;overflow:visible}
+.aswim.riv{bottom:62px;width:52px}.aswim.riv:not(.ghost) svg{transform:scaleX(-1)}.aswim.ghost{opacity:.75;filter:grayscale(1) brightness(1.7)}
+@media (prefers-reduced-motion:reduce){.aswim{transition:none}}html.calm .aswim{transition:none}
 .anum #a-mult{display:inline-block}.agoal{font-weight:700;font-size:15px;color:var(--ink2)}.agoal.won{color:#0f6b43}
 /* narrow screens: a short sign that leaves the bug's face clear. Tapping it brings up the whole sentence. */
 @media (max-width:999px){.foeside .intent{max-width:none;cursor:pointer;padding:6px 11px;gap:7px}.foeside .intent span:not(.i){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.foeside .intent b{font-size:15px;line-height:1.2}.foeside .intent em{margin-top:0;line-height:1.25}.foeside{gap:7px}}
@@ -97,3 +100,4 @@
 @keyframes steam{0%{opacity:.95;transform:none}100%{opacity:0;transform:translateY(-38px) scale(1.5)}}
 @keyframes ready{to{transform:translateX(-50%) scale(1.09)}}
 @keyframes glint{from{filter:sepia(1) saturate(3.2) hue-rotate(-8deg) brightness(1.05) drop-shadow(0 0 5px #ffe27a)}to{filter:sepia(1) saturate(3.6) hue-rotate(-8deg) brightness(1.22) drop-shadow(0 0 13px #ffe27a)}}
+.missed .mr{display:flex;gap:8px;align-items:flex-start;font-weight:700;color:#17714a}.missed .mr svg{width:20px;height:20px;flex:none;margin-top:3px}

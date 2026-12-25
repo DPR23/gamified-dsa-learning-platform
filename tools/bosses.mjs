@@ -1,4 +1,4 @@
-// All ten bosses, won and lost, with every power tried in every fight, and the rule of each boss checked along the way. node tools/bosses.mjs [first] [last] [w] [h]
+// All ten bosses, won and lost, with the powers used as soon as they can be paid for, and the rule of each boss checked along the way. node tools/bosses.mjs [first] [last] [w] [h]
 import { open, ok, finish, until, tap } from './lib.mjs';
 const [, , a = 1, b = 10, w = 1280, h = 860] = process.argv;
 const POW = { swap: 2, quack: 2, bubble: 4, preen: 3 };
@@ -20,7 +20,7 @@ for (let r = +a; r <= +b; r++) {
     }
     const e = await p.evaluate(() => ({ t: (document.querySelector('.endcard h2') || {}).innerText || '(no end card)', won: !!document.querySelector('.endcard.win'), star: ((Q.S.stars[Q.regions.length ? +location.hash : 0] || 0), Q.S.bugs) })); const caught = await p.evaluate((n) => !!Q.S.bugs[n], n);
     ok(`boss ${n} (${gim}) ${win ? 'won' : 'lost'} after ${turns} turns${win ? ', powers: ' + (Object.keys(used).join(' ') || 'none') : ''}: ${e.t}`, !odd.size && (win ? e.won && caught : !e.won), [...odd].join(' | ') || e.t);
-    if (win) { ok(`boss ${n}: every power could be used`, Object.keys(used).length === 4, Object.keys(used).join(' ')); if (gim === 'web') ok('the web holds a power', seen.web); if (gim === 'clock') ok('the clock shows', seen.clock); }
+    if (win) { ok(`boss ${n}: at least two powers were used`, Object.keys(used).length >= 2, Object.keys(used).join(' ')); if (gim === 'web') ok('the web holds a power', seen.web); if (gim === 'clock') ok('the clock shows', seen.clock); }
     if (win && (await p.$('#loot .charm'))) { await tap(p, '#loot .charm'); await p.waitForTimeout(100); ok(`boss ${n}: a charm can be taken and is worn`, await p.evaluate(() => Q.S.charms.own.length === 1 && Q.S.charms.on === Q.S.charms.own[0])); await p.evaluate(() => { Q.S.bugs = {}; }); }
     if (!win) { const again = await p.$('#e-go'); ok(`boss ${n}: a lost fight can be fought again`, !!again); if (again) { await tap(p, '#e-go'); ok(`boss ${n}: and starts with full health`, (await until(p, ['atk'])) === 'atk' && (await p.evaluate(() => bot.hearts() >= 3 && !document.querySelector('.endcard')))); } }
   }

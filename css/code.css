@@ -35,6 +35,6 @@
 .edkeys.dock{position:fixed;left:0;right:0;z-index:40;padding:6px 8px 9px;background:var(--foam2)}
 @media(max-width:760px),(pointer:coarse){#c-keys,[data-p=keys],.edkeys{display:grid}.edtip{display:none}
 .ed{--lh:24px}.edh,.edt,.edm{font-size:16px}/* smaller, and iPhones zoom in on every tap */}
-@media(max-width:760px){.cxget.slim:not(.going,.prep,.ready) .cxraft{height:auto;aspect-ratio:3/2}/* the whole raft, flag included */.ed{max-height:none}.edn{min-width:38px}.edn i{padding:0 7px 0 8px}.edh,.edt{padding-inline:10px}.edm u{left:calc(10px + var(--c)*1ch)}.trace{font-size:12.5px;padding:9px 11px}}
-/* on phones, code to read shrinks until its longest line fits, but never below 11.5px */
-@media(max-width:600px){.codebox>pre{font-size:clamp(11.5px,calc((100vw - 108px)/(var(--ch,40)*.602)),14.5px);padding:14px 14px}.v-code.qcode{font-size:clamp(11.5px,calc((100vw - 100px)/(var(--ch,40)*.602)),14.5px)}.qcode .ln{padding:0 14px}.buglines .bl code,.buglines .fix code{font-size:clamp(11.5px,calc((100vw - 116px)/(var(--ch,40)*.602)),15px)}.bl{padding:4px 8px;gap:8px}}
+@media(max-width:760px){.cxget.slim:not(.going,.prep,.ready) .cxraft{height:auto;aspect-ratio:3/2}/* the whole raft, flag included */.ed{max-height:none}.edn{min-width:38px}.edn i{padding:0 7px 0 8px}.edh,.edt{padding-inline:10px}.edm u{left:calc(10px + var(--c)*1ch)}.trace{font-size:13px;padding:9px 11px}}
+/* on phones, code to read shrinks until its longest line fits, but never below 13px (the rest of these rules are in style.css) */
+@media(max-width:600px){.buglines .fix code{font-size:clamp(13px,calc((100vw - 116px)/(var(--ch,40)*.602)),15px)}}

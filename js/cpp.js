@@ -5,7 +5,7 @@
    borrows its memory, its table and its functions. See tools() below. The files come from cpp/dist/ (tools/get-cpp.sh). */
 (function () {
   const Q = (window.Q = window.Q || {});
-  const CDN = "https://cdn.jsdelivr.net/npm/browsercc@0.1.1/dist/";
+  const CDN = ["https://cdn.jsdelivr.net/npm/browsercc@0.1.1/dist/", "https://unpkg.com/browsercc@0.1.1/dist/"];
   const SIZES = { "clang.wasm": 42553880, "lld.wasm": 23202572, "sysroot.tar": 28620800 }, DISK = location.protocol === "file:";
   const HERE = new URL("../", (document.currentScript || {}).src || document.baseURI).href;
 
@@ -104,7 +104,7 @@
     const tell = (n) => { done += n; if (done - told > 2e5 || done >= total) { told = done; postMessage({ state: { phase: "download", done: Math.min(done, total), total } }); } };
     /* the pieces of one file, one after the other, from the browser's own store or from the network */
     const open = (urls) => { let i = 0, r = null; return new ReadableStream({ async pull(c) { for (;;) {
-      if (!r) { if (i === urls.length) return c.close(); const u = urls[i++]; let a = store && (await store.match(u)); if (!a) { a = await fetch(u); if (!a.ok) throw new Error(`${u.split("/").pop()} could not be loaded (${a.status})`); if (store) saves.push(store.put(u, a.clone()).catch(() => { kept = false; })); } r = a.body.getReader(); }
+      if (!r) { if (i === urls.length) return c.close(); const more = [].concat(urls[i++]), u = more[0]; let a = store && (await store.match(u)); if (!a) { for (const v of more) { a = await fetch(v).catch(() => null); if (a && a.ok) break; } if (!a || !a.ok) throw new Error(`${u.split("/").pop()} could not be loaded${a ? ` (${a.status})` : ". Is there an internet connection?"}`); if (store) saves.push(store.put(u, a.clone()).catch(() => { kept = false; })); } r = a.body.getReader(); }
       const x = await r.read(); if (x.done) { r = null; continue; } tell(x.value.length); c.enqueue(x.value); return; } } }); };
     const bytes = async (s) => new Uint8Array(await new Response(s).arrayBuffer());
     const compiled = async (s) => (WebAssembly.compileStreaming ? WebAssembly.compileStreaming(new Response(s, { headers: { "content-type": "application/wasm" } })) : WebAssembly.compile(await bytes(s)));
@@ -120,12 +120,12 @@
     };
     /* no cpp/dist: take the npm package apart right here. Slow the first time; what comes out is kept, if the browser lets us */
     const make = async (sent) => {
-      const name = "quack-cpp-own-" + sent.version; await shelf(name); const js = async (n) => glue(self.cppGlue(new TextDecoder().decode(await bytes(open([sent.cdn + n])))));
+      const name = "quack-cpp-own-" + sent.version; await shelf(name); const at = (n) => [sent.cdn.map((c) => c + n)], js = async (n) => glue(self.cppGlue(new TextDecoder().decode(await bytes(open(at(n))))));
       const old = store && (await store.match("https://quack/args")); done = told = 0; total = sent.sizes["clang.wasm"] + (old ? 0 : sent.sizes["lld.wasm"] + sent.sizes["sysroot.tar"]);
-      Clang = await js("clang.js"); const LLD = old ? null : await js("lld.js"); const [m, lld, tar] = await Promise.all([bytes(open([sent.cdn + "clang.wasm"])).then((b) => { const c = self.cppShare(b); pages = c.pages; return WebAssembly.compile(c.wasm); }), old ? null : compiled(open([sent.cdn + "lld.wasm"])), old ? null : bytes(open([sent.cdn + "sysroot.tar"]))]); clang = m;
-      if (old) { args = await old.json(); pch = await bytes((await store.match("https://quack/header")).body); return WebAssembly.compile(await bytes((await store.match("https://quack/runtime")).body)); }
+      Clang = await js("clang.js"); const LLD = old ? null : await js("lld.js"); const [m, lld, tar] = await Promise.all([bytes(open(at("clang.wasm"))).then((b) => { const c = self.cppShare(b); pages = c.pages; return WebAssembly.compile(c.wasm); }), old ? null : compiled(open(at("lld.wasm"))), old ? null : bytes(open(at("sysroot.tar")))]); clang = m;
+      if (old) { tidy(name).catch(() => {}); args = await old.json(); pch = await bytes((await store.match("https://quack/header")).body); return WebAssembly.compile(await bytes((await store.match("https://quack/runtime")).body)); }
       const b = await self.cppBuild({ Clang, LLD, clang, pages, lld, tar, hpp: sent.hpp, runtime: sent.runtime, step: (k) => postMessage({ state: { phase: "prepare", done: k === "header" ? 0 : 1, total: 2 } }) }); pch = b.pch; args = b.args;
-      if (store) { for (const [k, v] of [["header", pch], ["runtime", b.runtime], ["args", JSON.stringify(args)]]) saves.push(store.put("https://quack/" + k, new Response(v)).catch(() => { kept = false; })); for (const n of ["lld.wasm", "lld.js", "sysroot.tar"]) saves.push(Promise.all(saves).then(() => store.delete(sent.cdn + n))); }
+      if (store) { for (const [k, v] of [["header", pch], ["runtime", b.runtime], ["args", JSON.stringify(args)]]) saves.push(store.put("https://quack/" + k, new Response(v)).catch(() => { kept = false; })); for (const n of ["lld.wasm", "lld.js", "sysroot.tar"]) saves.push(Promise.all(saves).then(() => store.delete(at(n)[0][0]))); }
       tidy(name).catch(() => {}); return WebAssembly.compile(b.runtime);
     };
     const own = ["__assert_fail", "abort", "exit", "_Exit", "__cxa_pure_virtual"]; /* the runner answers these itself */
@@ -215,7 +215,7 @@
       if (stop) stop = explain(stop, prog, sp);
       return { emit, out: out.length >= CAP ? out.slice(0, CAP) + "\n… (there was more)" : out, stop, ms, mb: x ? Math.round(x.memory.buffer.byteLength / 1048576) : 0 };
     };
-    let last = null, job = 0, ticked = false;
+    let last = null, job = 0, ticked = false, sure = false;
     /* a worker's own stack is small (500 KB in Chrome). Where the browser can run WebAssembly on a stack of its own, that one is about twice as large */
     const roomy = typeof WebAssembly.promising === "function" ? WebAssembly.promising : null;
     const mine = (f) => f === "your code" || f === "snippet";
@@ -229,16 +229,16 @@
     };
     /* Deep recursion: code the browser has not optimised yet needs up to four times more stack per call. So an overflow is only
        believed after some more tries, while the browser warms up. Every try starts from a clean slate, so nothing is counted twice */
-    const deep = async (mod, prog, stdin) => { const until = performance.now() + 400; for (let n = 0; ; n++) { const r = await runOne(mod, prog, stdin); if (!r.stop || !r.stop.deep || r.ms > 100 || n > 60 || performance.now() > until) return r; if (n % 10 === 9) await new Promise((ok) => setTimeout(ok, 5)); } };
+    const deep = async (mod, prog, stdin) => { const until = performance.now() + 400; for (let n = 0; ; n++) { const r = await runOne(mod, prog, stdin); if (!r.stop || !r.stop.deep) return r; if (sure || r.ms > 100 || n > 60 || performance.now() > until) { sure = true; return r; } if (n % 10 === 9) await new Promise((ok) => setTimeout(ok, 5)); } };
     onmessage = async ({ data: m }) => { try { if (m.runtime) { runtime = m.runtime; return; }
-      job = m.id; ticked = false; const mod = new WebAssembly.Module(m.prog.bytes), E = new TextEncoder(); for (const [k, s] of m.inputs.entries()) { postMessage({ id: m.id, begin: k }); postMessage({ id: m.id, k, r: await deep(mod, m.prog, E.encode(s)) }); } postMessage({ id: m.id, end: 1 });
+      job = m.id; ticked = sure = false; const mod = new WebAssembly.Module(m.prog.bytes), E = new TextEncoder(); for (const [k, s] of m.inputs.entries()) { postMessage({ id: m.id, begin: k }); postMessage({ id: m.id, k, r: await deep(mod, m.prog, E.encode(s)) }); } postMessage({ id: m.id, end: 1 });
     } catch (e) { postMessage({ id: m.id, fatal: String((e && e.message) || e) }); } };
   };
   const UBSAN = ["add_overflow", "sub_overflow", "mul_overflow", "negate_overflow", "divrem_overflow", "shift_out_of_bounds", "out_of_bounds", "builtin_unreachable", "missing_return", "type_mismatch_v1", "load_invalid_value"];
   const spawn = (main, more = "") => new Worker(URL.createObjectURL(new Blob([`const UBSAN = ${JSON.stringify(UBSAN)};\nconst tools = ${tools};\n${more}\n(${main})();`], { type: "text/javascript" })));
 
   /* ================= the page's side ================= */
-  const LIMIT = { tests: 3000, perf: 2500, compile: 40000 };
+  const LIMIT = { tests: 3000, perf: 2500, compile: 90000 };
   let cw = null, booting = null, runtime = null, rw = null, seq = 0, turn = 0, job = null; const listeners = new Set(), waiting = new Map();
   const say = (s) => { for (const f of listeners) try { f(s); } catch (e) {} };
   const tell = (f, s) => { if (f) try { f(s); } catch (e) {} };
@@ -262,10 +262,11 @@
   };
 
   /* runs the program once per input, each time from a clean slate. rows[k] is missing for what never finished */
-  const runAll = (prog, inputs, ms) => new Promise((ok) => {
+  const runAll = (prog, inputs, ms, atOnce) => new Promise((ok) => {
+    if (job) { const end = job; killRunner(); end(stopped); }
     const w = runner(), id = ++seq, rows = []; let cur = 0, t, sofar = "";
     const end = (r) => { clearTimeout(t); if (job === end) job = null; w.onmessage = w.onerror = null; ok({ rows, ...r }); }, late = () => { killRunner(); runner(); end({ tle: true, at: cur, sofar }); };
-    job = end; t = setTimeout(late, ms + 4000); /* starting up and reading the input is not the player's time */
+    job = end; t = setTimeout(late, atOnce ? ms : ms + 4000); /* starting up and reading the input is not the player's time: the clock starts when their function is called */
     let ticking = false; const tick = () => { if (!ticking) { ticking = true; clearTimeout(t); t = setTimeout(late, ms); } };
     w.onmessage = ({ data: m }) => { if (m.id !== id) return; if (m.tick) tick(); else if ("sofar" in m) sofar = m.sofar; else if ("begin" in m) { cur = m.begin; sofar = ""; } else if (m.r) rows[m.k] = m.r; else end(m.fatal ? { fatal: m.fatal } : {}); };
     w.onerror = (e) => { if (e.preventDefault) e.preventDefault(); killRunner(); end({ fatal: e.message || "The program stopped the runner." }); };
@@ -347,7 +348,7 @@
     const out = []; for (const l of log.split("\n")) { const m = /^(.*?):(\d+):(\d+): (fatal error|error|warning|note): (.*)$/.exec(l) || /^()()()(fatal error|error|warning): (.*)$/.exec(l); if (!m) continue;
       const d = { file: m[1], line: +m[2] || null, col: +m[3] || null, sev: m[4].replace("fatal ", ""), msg: m[5], notes: [] }; if (d.sev === "note") { if (out.length) out[out.length - 1].notes.push(d); } else if (!/^too many errors/.test(d.msg)) out.push(d); }
     return out.filter((d) => !QUIET.test(d.msg)).map((d) => { const w = [d, ...d.notes].find((x) => mine(x.file) && (x === d || /instantiation|requested here|to match this/.test(x.msg))), at = w || { line: null, col: null };
-      const msg = d.msg.replace(/ \[-W[^\]]*\]$/, ""); return { line: at.line, col: at.col, sev: d.sev, plain: plain({ msg, line: at.line }), msg: short(msg), own: !!w, file: d.file }; });
+      const msg = d.msg.replace(/ \[-W[^\]]*\]$/, ""); return { line: at.line, col: at.col, sev: d.sev, plain: plain({ msg, line: at.line }), msg: short(msg), own: !!w }; }).filter((d) => d.own || d.sev === "error");
   };
   const mine = (f) => f === "your code" || f === "snippet";
   const KNOWN = /^(algorithm|array|bit|bitset|cassert|cctype|cfloat|chrono|climits|cmath|cstdarg|cstddef|cstdint|cstdio|cstdlib|cstring|ctime|deque|functional|initializer_list|iomanip|ios|iosfwd|iostream|istream|iterator|limits|list|map|memory|new|numeric|optional|ostream|queue|set|sstream|stack|string|string_view|tuple|type_traits|unordered_map|unordered_set|utility|vector|bits\/stdc\+\+\.h|(assert|ctype|float|limits|math|stdarg|stddef|stdint|stdio|stdlib|string|time)\.h)$/;
@@ -374,7 +375,7 @@
       if (!o.ok && !o.diags.some((d) => d.sev === "error")) o.fatal = r.log.trim().split("\n")[0] || "The compiler stopped without saying why.";
       if (o.ok) { old.set(src, o); if (old.size > 8) old.delete(old.keys().next().value); } return o;
     },
-    async run(prog, stdin = "", { ms = LIMIT.tests } = {}) { const r = await runAll(prog, [stdin], ms), x = r.rows[0]; if (r.tle) return { emit: [], out: r.sofar, stop: { kind: "tle", msg: `Still running after ${ms / 1000} seconds. Is there a loop that never ends?`, line: null }, ms }; if (!x) return { emit: [], out: "", stop: { kind: "crash", msg: r.fatal || "The program did not start.", line: null }, ms: 0, ...(r.stopped ? stopped : {}) }; return { ...x, emit: x.emit.map((s) => JSON.parse(s)) }; },
+    async run(prog, stdin = "", { ms = LIMIT.tests } = {}) { const r = await runAll(prog, [stdin], ms, true), x = r.rows[0]; if (r.tle) return { emit: [], out: r.sofar, stop: { kind: "tle", msg: `Still running after ${ms / 1000} seconds. Is there a loop that never ends?`, line: null }, ms }; if (!x) return { emit: [], out: "", stop: { kind: "crash", msg: r.fatal || "The program did not start.", line: null }, ms: 0, ...(r.stopped ? stopped : {}) }; return { ...x, emit: x.emit.map((s) => JSON.parse(s)) }; },
   };
   const demangle = (n) => { const m = /^_Z(N?)K?((?:\d+\w+)+)/.exec(n); if (!m) return n; const parts = []; let s = m[2]; for (let k; (k = /^(\d+)/.exec(s)); ) { parts.push(s.substr(k[1].length, +k[1])); s = s.slice(k[1].length + +k[1]); if (!m[1]) break; } return parts.join("::") || n; };
 
@@ -396,14 +397,14 @@
       if (!Q.cpp.ready) try { await Q.cpp.boot(onState); } catch (e) { return bad({ fatal: e.message || String(e) }); } if (my !== turn) return bad(stopped);
       tell(onState, { phase: "compile" }); const p = await Q.cpp.compile(H.program(c, src)); if (my !== turn) return bad(stopped);
       const diags = forGame(p.diags, c, src); if (!p.ok) { const e = diags.find((d) => d.sev === "error"); return bad({ fatal: p.fatal || fault(e), line: e ? e.line : null, diags }); }
-      if (/\bint\s+main\s*\(/.test(src)) diags.push({ line: src.slice(0, src.search(/\bint\s+main\s*\(/)).split("\n").length, col: 1, sev: "warning", plain: "You don't need a main here: the game calls your function itself.", msg: "", own: true });
+      const words = src.replace(/\/\/.*|\/\*[^]*?\*\//g, (m) => m.replace(/[^\n]/g, " ")), main = words.search(/\bint\s+main\s*\(/); if (main >= 0) diags.push({ line: src.slice(0, main).split("\n").length, col: 1, sev: "warning", plain: "You don't need a main here: the game calls your function itself.", msg: "", own: true });
       tell(onState, { phase: "run" }); const tests = c.tests, r = await runAll(p.prog, tests.map((t) => H.input([t])), LIMIT.tests); if (my !== turn || r.stopped) return bad(stopped); if (r.fatal) return bad({ fatal: r.fatal, diags });
       const row = (x, t, want) => { let out, ms = x ? x.ms : 0, err = x && x.stop ? x.stop.msg : null; if (x && !err) { const l = x.emit[0]; if (l === undefined) err = "The program ended before it gave an answer. Is there an exit() in it?"; else { const j = JSON.parse(l); out = j.out; ms = j.ms; } } return { out, want, args: t.args, ops: t.ops, err, line: x && x.stop ? x.stop.line : null, ms, log: x ? x.out : "" }; };
       const rows = tests.map((t, i) => { const x = r.rows[i], o = { i, hidden: i >= 3, tle: !!r.tle && i === r.at, ...row(x, t, t.out) }; if (o.tle) o.log = r.sofar; if (!x) o.err = o.tle ? `Still running after ${LIMIT.tests / 1000} seconds. Is there a loop that never ends?` : "Not run, because an earlier test never finished."; o.ok = !o.err && H.same(o.out, t.out, c.cmp);
         if (!o.ok && !o.err) for (const k in MARKS) if (JSON.stringify(o.out).includes(k)) o.err = `The answer contains ${k}. That is the mark the game puts on ${MARKS[k]}.`; return o; });
       let pass = rows.every((x) => x.ok);
       if (pass && c.perf) { tell(onState, { phase: "perf" }); const made = c.perf.make(), t = c.kind === "class" ? made : { args: made }, q = await runAll(p.prog, [H.input([t])], LIMIT.perf); if (my !== turn || q.stopped) return bad(stopped);
-        const o = { i: rows.length, perf: true, note: c.perf.note, hidden: true, tle: !!q.tle, ...row(q.rows[0], {}, c.perf.out) }; if (q.fatal) o.err = q.fatal; else if (q.tle) { o.err = "Right, but too slow for the large input."; o.ms = LIMIT.perf; } o.ok = !o.err && H.perfOk(c.perf, o.out, c.cmp); if (!o.ok && !o.err) o.err = "Wrong answer on the large input."; if (JSON.stringify(o.out || "").length > 200) o.out = undefined; rows.push(o); pass = o.ok; }
+        const o = { i: rows.length, perf: true, note: c.perf.note, hidden: true, tle: !!q.tle, ...row(q.rows[0], {}, c.perf.out) }; if (q.fatal) o.err = q.fatal; else if (q.rows[0] && q.rows[0].stop && q.rows[0].stop.deep) o.err = "The call stack overflowed. The recursion goes too deep for this input: use a loop or your own stack."; else if (q.tle) { o.err = "Right, but too slow for the large input."; o.ms = LIMIT.perf; } o.ok = !o.err && H.perfOk(c.perf, o.out, c.cmp); if (!o.ok && !o.err) o.err = "Wrong answer on the large input."; if (JSON.stringify(o.out || "").length > 200) o.out = undefined; rows.push(o); pass = o.ok; }
       return { pass, rows, fatal: null, diags, tle: rows.some((x) => x.tle) };
     } catch (e) { return bad({ fatal: String((e && e.message) || e) }); }
   };

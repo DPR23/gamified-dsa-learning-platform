@@ -252,6 +252,7 @@ cout << calc({"5", "+", "2", "*", "3"});`, out: "11" },
       { t: "mcq", d: 1, q: "Which postfix form means `(1 + 2) * 5` ?", o: ["1 2 + 5 *", "1 2 5 + *", "1 + 2 5 *", "1 2 5 * +"], why: "Add 1 and 2 first, then multiply by 5. `1 2 5 + *` would add 2 and 5 first." },
       { t: "out", d: 2, q: "What does this print?", code: `stack<int> st;
 for (string t : {"9", "4", "-", "2", "3", "*", "+"}) {
+    // is it a digit?
     if (isdigit(t[0])) { st.push(stoi(t)); continue; }
     int b = st.top(); st.pop();
     int a = st.top(); st.pop();

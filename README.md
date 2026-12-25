@@ -15,7 +15,7 @@ There is also a daily review of missed questions, a 60-second arcade, a scratch 
 
 ## Play
 
-You need node, npm and Python 3. Fetch the compiler once (it is not in this repository, because it is about 27 MB of other people's software), then serve the folder:
+Fetching the compiler needs node and npm; any static web server will do for the rest. Fetch the compiler once (it is not in this repository, because it is about 27 MB of other people's software), then serve the folder:
 
 ```bash
 tools/get-cpp.sh
