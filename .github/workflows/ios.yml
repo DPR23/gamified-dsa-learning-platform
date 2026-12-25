@@ -1,0 +1,50 @@
+# Builds the iPhone and iPad app on a Mac, runs it in the simulator, and keeps the pictures for the store listing.
+name: iPhone app
+on:
+  pull_request:
+    paths: [ios/**, js/**, css/**, data/**, cpp/**, fonts/**, tools/**, '*.html', .github/workflows/ios.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Put the game into the app
+        run: ios/setup.sh --no-open
+      - name: Which Xcode and simulators are here
+        run: |
+          xcodebuild -version
+          xcrun simctl list devices available | grep -E "^--|iPhone|iPad" | head -40
+      - name: Build the app as it goes to the store (unsigned)
+        run: |
+          set -o pipefail
+          xcodebuild -project ios/QuackTheCode.xcodeproj -scheme QuackTheCode -configuration Release -destination 'generic/platform=iOS' -derivedDataPath ios/build/device CODE_SIGNING_ALLOWED=NO build | tail -40
+          app=ios/build/device/Build/Products/Release-iphoneos/QuackTheCode.app
+          ls "$app"; ls "$app/www" | head -20; plutil -p "$app/Info.plist"; du -sh "$app"
+          test -f "$app/PrivacyInfo.xcprivacy"; test -f "$app/www/cpp/dist/clang.wasm"
+      - name: Run it on an iPhone and an iPad
+        run: |
+          set -o pipefail; status=0
+          pick() { xcrun simctl list devices available | grep -E "$1" | head -1 | grep -oE '[0-9A-F-]{36}'; }
+          phone="$(pick 'iPhone [0-9]+ Pro Max')"; pad="$(pick 'iPad Pro 13|iPad Air 13')"
+          for one in "iphone $phone" "ipad $pad"; do set -- $one
+            xcrun simctl boot "$2" || true; xcrun simctl bootstatus "$2" -b >/dev/null
+            xcrun simctl status_bar "$2" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
+            xcodebuild -project ios/QuackTheCode.xcodeproj -scheme QuackTheCode -destination "id=$2" -derivedDataPath ios/build/sim -resultBundlePath "ios/build/$1.xcresult" test | grep -vE '^\s+(export|cd|builtin)|^$' | tail -60 || status=1
+            mkdir -p "ios/build/pictures/$1"; xcrun xcresulttool export attachments --path "ios/build/$1.xcresult" --output-path "ios/build/pictures/$1" || true
+            xcrun simctl shutdown "$2" || true
+          done; exit $status
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: pictures
+          path: ios/build/pictures

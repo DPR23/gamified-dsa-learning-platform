@@ -7,7 +7,7 @@
 
   /* ---------- the compiler: ask once, show what it is doing, keep it warm ---------- */
   const CKEY = "quack-cpp"; /* the player said yes to the download. Kept in this browser and not in the save, because the download is per browser too */
-  let yes = false; try { yes = localStorage.getItem(CKEY) === "1"; } catch (e) {}
+  let yes = !!Q.native; /* the app carries the compiler, so there is nothing to ask */ try { yes = yes || localStorage.getItem(CKEY) === "1"; } catch (e) {}
   const cx = (Q.cx = { st: "ask", done: 0, total: 0, why: "" }), panels = new Set();
   const isReady = () => !!(Q.cpp && Q.cpp.ready), mb = () => Math.max(1, Math.round((Q.cpp && Q.cpp.mb) || 30));
   const tell = (st) => { cx.st = st; panels.forEach((p) => (p.host.isConnected ? p.draw() : panels.delete(p))); };
@@ -26,8 +26,8 @@
     const get = () => { later = false; cx.boot().catch(() => {}); o.yes && o.yes(); }, btn = () => `<button class="btn main" type="button" data-cx="get">Get the C++ compiler, about ${mb()} MB</button>`;
     const TXT = {
       ask: () => ["C++ needs a compiler", `<p>It turns what you write into a program, right here in your browser. That takes a download of about ${mb()} MB first. You can read and type while it loads.</p><div class="row">${btn()}<button class="btn" type="button" data-cx="later">Not now</button></div>`],
-      going: () => ["Getting the compiler", ""], prep: () => ["Unpacking the compiler", ""], ready: () => ["The compiler is ready", ""],
-      stuck: () => ["The compiler didn't load", `<p>${navigator.onLine === false ? "You seem to be offline." : "The download was cut off or blocked."} Your code and your stars are safe. Try again, or go on and come back to this later.</p>${cx.why ? `<details class="cxmore"><summary>What went wrong</summary><pre class="cxterm">${esc(cx.why)}</pre></details>` : ""}<div class="row"><button class="btn main" type="button" data-cx="get">Try again</button>${o.skip ? `<button class="btn" type="button" data-cx="skip">${esc(o.skip.label)}</button>` : ""}</div>`],
+      going: () => [Q.native ? "Starting the compiler" : "Getting the compiler", ""], prep: () => ["Unpacking the compiler", ""], ready: () => ["The compiler is ready", ""],
+      stuck: () => ["The compiler didn't load", `<p>${Q.native ? "It may have run out of memory." : navigator.onLine === false ? "You seem to be offline." : "The download was cut off or blocked."} Your code and your stars are safe. Try again, or go on and come back to this later.</p>${cx.why ? `<details class="cxmore"><summary>What went wrong</summary><pre class="cxterm">${esc(cx.why)}</pre></details>` : ""}<div class="row"><button class="btn main" type="button" data-cx="get">Try again</button>${o.skip ? `<button class="btn" type="button" data-cx="skip">${esc(o.skip.label)}</button>` : ""}</div>`],
     };
     const draw = () => {
       const st = isReady() ? "ready" : cx.st === "stuck" ? "stuck" : yes && cx.st !== "ask" ? cx.st : "ask"; if (st === "ready" && !shown) return;
@@ -39,7 +39,7 @@
       }
       const box = $(".cxget", host), bar = $(".cxbar", host); if (!bar) return; const p = st === "going" ? (cx.total ? Math.min(1, cx.done / cx.total) : 0) : 1;
       box.style.setProperty("--p", p.toFixed(3)); box.classList.toggle("nosize", st === "going" && !cx.total); if (st === "going" && !cx.total) bar.removeAttribute("aria-valuenow"); else bar.setAttribute("aria-valuenow", Math.round(p * 100));
-      $(".cxnum", host).innerHTML = st === "ready" ? (Q.cpp.keeps ? "Your browser keeps it for next time." : "") : st !== "going" ? "" : cx.total ? `<b>${(cx.done / 1e6).toFixed(0)}</b> of ${(cx.total / 1e6).toFixed(0)} MB` : cx.done ? `<b>${(cx.done / 1e6).toFixed(0)}</b> MB so far` : "";
+      $(".cxnum", host).innerHTML = st === "ready" ? (Q.cpp.keeps && !Q.native ? "Your browser keeps it for next time." : "") : st !== "going" || Q.native ? "" : cx.total ? `<b>${(cx.done / 1e6).toFixed(0)}</b> of ${(cx.total / 1e6).toFixed(0)} MB` : cx.done ? `<b>${(cx.done / 1e6).toFixed(0)}</b> MB so far` : "";
     };
     const me = { host, draw, open: () => { later = false; shown = null; draw(); } }; panels.add(me); draw(); return me;
   };

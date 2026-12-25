@@ -2,9 +2,9 @@
 import { createRequire } from 'module'; import path from 'path'; import fs from 'fs'; import { fileURLToPath } from 'url';
 const require = createRequire('/usr/lib/node_modules/'); let pw; try { pw = require('playwright'); } catch { pw = (await import('playwright')).default; }
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), out = path.resolve(process.argv[2] || path.join(root, 'thumb.png'));
-/* the game's own fonts, from the same address index.html uses */
-const fonts = fs.readFileSync(path.join(root, 'index.html'), 'utf8').match(/https:\/\/fonts\.googleapis\.com\/[^"]+/)[0];
-const page = `<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="${fonts}"><style>
+/* the game's own fonts, put inside the page */
+const fonts = fs.readFileSync(path.join(root, 'css/fonts.css'), 'utf8').replace(/url\(\.\.\/(fonts\/[^)]+)\)/g, (m, f) => `url(data:font/woff2;base64,${fs.readFileSync(path.join(root, f)).toString('base64')})`);
+const page = `<!doctype html><meta charset="utf-8"><style>${fonts}
 body{margin:0;width:1200px;height:630px;overflow:hidden;position:relative;color:#0b3a41}
 #art svg{display:block;width:1200px;height:630px}
 #words{position:absolute;left:46px;top:46px}
@@ -17,7 +17,7 @@ const loaded = await p.evaluate(async () => {
   document.querySelector('#art').innerHTML = Q.art.cover(); document.querySelector('#art svg').setAttribute('preserveAspectRatio', 'xMidYMid slice');
   const f = await Promise.all(['400 128px "Bagel Fat One"', '800 31px Figtree'].map((x) => document.fonts.load(x, 'Quack 100 C++').catch(() => []))); return f.every((x) => x.length);
 });
-if (!loaded) bad = bad || 'the fonts did not load (is the network up?)';
+if (!loaded) bad = bad || 'the fonts did not load';
 if (!bad) { await p.waitForTimeout(300); await p.screenshot({ path: out }); }
 await br.close();
 if (bad) { console.error('No cover drawn:', bad); process.exit(1); }
