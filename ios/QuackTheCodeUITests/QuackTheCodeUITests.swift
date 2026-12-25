@@ -43,10 +43,13 @@ final class QuackTheCodeUITests: XCTestCase {
         let run = app.webViews.buttons["Run"].firstMatch
         XCTAssertTrue(run.waitForExistence(timeout: 60), "the scratch pad did not open")
         let old = Set(words(app))
+        print("STATE Run at \(run.frame), can be tapped: \(run.isHittable)")
         run.tap()
+        print("STATE right after the tap: Run at \(run.frame), sheets \(app.sheets.count), alerts \(app.alerts.count), other windows \(app.windows.count)")
+        shoot("5-right-after-the-tap")
         let endings = ["It printed", "It ran and printed nothing", "It didn't run", "It crashed", "A check failed", "It never finished", "It doesn't compile yet", "Stopped", "The compiler didn't load"]
         let start = Date()
-        var now: [String] = [], news = "", ending: String?, began = false, idle = false
+        var now: [String] = [], news = "", ending: String?, began = false, idle = false, again = false, missed = false
         while ending == nil, !idle, Date().timeIntervalSince(start) < 480 {
             sleep(2)
             now = words(app)
@@ -56,12 +59,19 @@ final class QuackTheCodeUITests: XCTestCase {
             ending = now.first { word in endings.contains { word.hasPrefix($0) } }
             let waiting = now.contains("Nothing has run yet")
             if !now.isEmpty, !waiting { began = true }
-            idle = waiting && (began || after > 20)
+            if waiting, !began, after > 15, !again {
+                again = true
+                missed = true
+                print("STATE nothing after \(after) s, second tap. Run at \(run.frame)")
+                run.tap()
+            }
+            idle = waiting && (began || after > 40)
         }
         let printed = now.contains { $0.contains("hello, duck") }
         sleep(3) // the game scrolls to the output, and the note about the compiler goes away
         shoot(printed ? "5-scratch-pad" : "5-scratch-pad-failed")
         XCTAssertFalse(idle, began ? "the page started again in the middle of a run" : "the tap on Run did nothing")
+        XCTAssertFalse(missed, "the first tap on Run was lost, the second one worked")
         XCTAssertNotNil(ending, "the game went silent: no output and no message")
         XCTAssertTrue(printed, "the C++ program printed nothing. The game said: \(news)")
         print("STATE printed after \(Int(Date().timeIntervalSince(start))) s")
