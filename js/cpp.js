@@ -149,7 +149,7 @@
     onmessage = ({ data: m }) => { queue = queue.then(async () => { try {
       if (m.boot) { const r = await (m.boot.cdn ? make(m.boot) : load(m.boot)); await settle(r); postMessage({ id: m.id, runtime: r }); await compile(WARM).catch(() => {}); }
       else { const o = await compile(m.src, m.extra || []); postMessage({ id: m.id, ...o }, o.prog ? [o.prog.bytes.buffer] : []); }
-    } catch (e) { postMessage({ id: m.id, fatal: String((e && e.message) || e) }); } }); };
+    } catch (e) { const s = String((e && e.message) || e); postMessage({ id: m.id, fatal: m.boot ? s : /call stack|recursion/i.test(s) ? "This program is nested too deeply for the compiler in the game." : `The compiler gave up on this program (${s}).` }); } }); };
   };
 
   /* ================= the runner's worker ================= */
@@ -221,7 +221,7 @@
     const mine = (f) => f === "your code" || f === "snippet";
     const explain = (e, prog, sp) => {
       const s = String(e.message || ""); let msg = e.msg, line = null, deep = false;
-      if (!msg) { const over = e instanceof RangeError || /recursion|call stack/i.test(s) || sp < 0; deep = over; msg = over ? "The call stack overflowed. Is there a base case?" : /unreachable/.test(s) ? "The program reached a place it never should." : /divide by zero/.test(s) ? "Division by zero." : /signature|null function|indirect call|table index/i.test(s) ? "A function pointer was called that points nowhere." : /bounds/.test(s) ? "The program used memory that is not its own: a pointer that was never set, or whose object was deleted." : s; }
+      if (!msg) { const over = e instanceof RangeError || /recursion|call stack/i.test(s) || sp < 0; deep = over && sp >= 0; msg = deep ? "The call stack overflowed. Is there a base case?" : over ? "The call stack overflowed. Is there a very large array inside a function, or a recursion without a base case?" : /unreachable/.test(s) ? "The program reached a place it never should." : /divide by zero/.test(s) ? "Division by zero." : /signature|null function|indirect call|table index/i.test(s) ? "A function pointer was called that points nowhere." : /bounds/.test(s) ? "The program used memory that is not its own: a pointer that was never set, or whose object was deleted." : s; }
       if (e.at && mine(e.at.file)) line = e.at.line;
       if (!line) try { if (!last || last.bytes !== prog.bytes) last = { bytes: prog.bytes, find: lines(prog.bytes, prog.code) };
         for (const m of String(e.stack || "").matchAll(/wasm-function\[(\d+)\]:0x([0-9a-f]+)/g)) { if (!prog.funcs[+m[1]]) continue; const hit = last.find(parseInt(m[2], 16)).find((x) => mine(x.file) && x.line); if (hit) { line = hit.line; break; } } } catch (x) {}
@@ -279,6 +279,7 @@
   const PLAIN = [
     [/^expected ';' in 'for'/, () => "A for loop needs two semicolons: for (start; condition; step)."],
     [/^expected ';'/, (m, d) => `A semicolon is missing${d.line ? ` at the end of line ${d.line}` : ""}.`],
+    [/^(?:use of undeclared identifier|unknown type name|no (?:type|template|member) named) '(?:std::)?(mt19937(?:_64)?|minstd_rand0?|random_device|default_random_engine|(?:uniform_int|uniform_real|normal|bernoulli|discrete)_distribution|s?regex(?:_\w+)?|[cs]match|j?thread|mutex|lock_guard|unique_lock|scoped_lock|condition_variable|async|future|promise|views|ranges|filesystem)'/, (m) => `${m[1]} is real C++, but the game does not include it.`],
     [/^use of undeclared identifier '(.+?)'(?:; did you mean '(.+?)'\?)?/, (m) => (m[2] ? `${m[1]} is not known here. Did you mean ${m[2]}?` : /^(throw|try|catch)$/.test(m[1]) ? "" : `${m[1]} is not known here. Is it spelled right and declared before this line?`)],
     [/^(?:unknown type name|no (?:type|template) named) '(.+?)'/, (m) => `${m[1]} is not a type C++ knows. Check the spelling.`],
     [/^no (?:member|template) named '(.+?)' in the global namespace/, (m) => `${m[1]} is not known here.`],
@@ -326,7 +327,8 @@
     [/^(?:call to (?:implicitly-)?deleted.*(?:unordered_|hash)|implicit instantiation of undefined template 'std::hash|.*__check_hash_requirements|.*the specified hash does not meet)/, () => "An unordered_map or unordered_set has no hash for this key type. Use map or set, or make the key a number or a string."],
     [/^call to (?:implicitly-)?deleted/, () => "This would copy something that cannot be copied."],
     [/^declaration of variable '(.+?)' with deduced type/, (m) => `auto needs a starting value to know the type of ${m[1]}.`],
-    [/^constexpr|^static assertion failed/, () => "The standard library does not accept these types here."],
+    [/^constexpr variable '(.+?)' must be initialized by a constant/, (m) => `${m[1]} is constexpr, so its value must be known before the program runs. Use const or a plain variable.`],
+    [/^static assertion failed/, (m, d) => (d.here ? "This static_assert is false." : "The standard library does not accept these types here.")],
     /* warnings */
     [/^variable '(.+?)' is (?:uninitialized|used uninitialized)/, (m) => `${m[1]} is used before it has a value.`],
     [/^using the result of an assignment as a condition/, () => "= stores a value. To compare, use ==."],
@@ -348,7 +350,7 @@
     const out = []; for (const l of log.split("\n")) { const m = /^(.*?):(\d+):(\d+): (fatal error|error|warning|note): (.*)$/.exec(l) || /^()()()(fatal error|error|warning): (.*)$/.exec(l); if (!m) continue;
       const d = { file: m[1], line: +m[2] || null, col: +m[3] || null, sev: m[4].replace("fatal ", ""), msg: m[5], notes: [] }; if (d.sev === "note") { if (out.length) out[out.length - 1].notes.push(d); } else if (!/^too many errors/.test(d.msg)) out.push(d); }
     return out.filter((d) => !QUIET.test(d.msg)).map((d) => { const w = [d, ...d.notes].find((x) => mine(x.file) && (x === d || /instantiation|requested here|to match this/.test(x.msg))), at = w || { line: null, col: null };
-      const msg = d.msg.replace(/ \[-W[^\]]*\]$/, ""); return { line: at.line, col: at.col, sev: d.sev, plain: plain({ msg, line: at.line }), msg: short(msg), own: !!w }; }).filter((d) => d.own || d.sev === "error");
+      const msg = d.msg.replace(/ \[-W[^\]]*\]$/, ""); return { line: at.line, col: at.col, sev: d.sev, plain: plain({ msg, line: at.line, here: mine(d.file) }), msg: short(msg), own: !!w }; }).filter((d) => d.own || d.sev === "error");
   };
   const mine = (f) => f === "your code" || f === "snippet";
   const KNOWN = /^(algorithm|array|bit|bitset|cassert|cctype|cfloat|chrono|climits|cmath|cstdarg|cstddef|cstdint|cstdio|cstdlib|cstring|ctime|deque|functional|initializer_list|iomanip|ios|iosfwd|iostream|istream|iterator|limits|list|map|memory|new|numeric|optional|ostream|queue|set|sstream|stack|string|string_view|tuple|type_traits|unordered_map|unordered_set|utility|vector|bits\/stdc\+\+\.h|(assert|ctype|float|limits|math|stdarg|stddef|stdint|stdio|stdlib|string|time)\.h)$/;

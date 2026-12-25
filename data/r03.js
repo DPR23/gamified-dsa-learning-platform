@@ -896,7 +896,7 @@ for (int x : {5, 1, 4}) {
     total += x;
     cout << total << " ";
 }`, o: ["5 6 10", "0 5 6", "5 1 4", "10 5 4"], why: "A running total: each entry includes its own item. This version has no leading 0." },
-      { t: "bug", d: 2, q: "Shortest stretch with sum at least t. All numbers are positive, and so is t. Which line is wrong?", code: `int shortest(const vector<int>& a, int t) {
+      { t: "bug", d: 2, q: "Shortest stretch with sum at least t. All numbers are positive, and so is t. `INT_MAX` is the largest `int`. Which line is wrong?", code: `int shortest(const vector<int>& a, int t) {
     int left = 0, cur = 0, best = INT_MAX;
     for (int r = 0; r < (int)a.size(); r++) {
         cur += a[r];

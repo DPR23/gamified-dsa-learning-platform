@@ -45,7 +45,7 @@ The browser build is 32-bit and has no exceptions, threads or files.
 | `js/core.js` | saving, sound, text and the editor |
 | `js/cpp.js`, `js/harness.js`, `cpp/` | the compiler, the code runner and the test harness |
 | `js/art.js` | every drawing, as SVG |
-| `SPEC.md` | the format of a level |
+| `SPEC.md`, `docs/ARCHITECTURE.md` | the format of a level, and how the game is built |
 | `tools/` | checks and helpers |
 
 ## Checks
