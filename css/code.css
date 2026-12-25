@@ -1,0 +1,40 @@
+/* Code panels, the editor and test results. Loaded after style.css; the compiler screens (.cx*) are styled there. */
+.sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+.nb{white-space:nowrap}
+
+/* C++ colours on the dark panels */
+.tk{color:#ffb86b}.ty{color:#74e0d2}.tf{color:#a9d8ff}.ts{color:#bfe88a}.tn{color:#ffd86b}.tp{color:#ff9d8a}.tc{color:#9dbfbd;font-style:italic}
+
+/* code boxes, and what they print */
+.prints{border-top:2px solid rgba(255,255,255,.12);padding:12px 18px 14px;display:grid;gap:2px}.prints b{font:700 13px/1.4 var(--body);color:#a9cdca}.codebox .prints pre{padding:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.runit{justify-self:start}#l-code{display:grid;gap:12px}
+.trace{font-size:14px;line-height:1.65;background:#0d3840;color:#e9f6f4;border-radius:12px;padding:10px 14px;overflow-x:auto;max-width:100%;flex:1 1 100%}.trace>span{display:inline-block;min-width:100%}.trace>.bad{background:rgba(255,120,100,.3);border-radius:6px;box-shadow:0 0 0 3px rgba(255,120,100,.3)}
+.tr>div{min-width:0;flex:1}.tr .cxline{margin:10px 0 0}.tr .trace+p{margin-top:8px}
+
+/* the editor: gutter, marks and coloured text under a transparent textarea. The box scrolls, the text never does. */
+.ed{--lh:22px;display:grid;grid-template-columns:auto minmax(max-content,1fr);overflow:auto;max-height:max(420px,62vh);scroll-padding:40px;overscroll-behavior-x:contain}
+.edn{position:sticky;left:0;z-index:2;padding:14px 0;min-width:50px;white-space:normal}.edn i{display:block;height:var(--lh);line-height:var(--lh);padding:0 10px 0 12px;font-style:normal;text-align:right}
+.edn .err{background:#ff8f80;color:#3a0b06;font-weight:600}.edn .warn{background:#6b5a1c;color:#ffe9a8}
+.edw,.p-coding .edw{position:relative;overflow:visible;max-height:none;min-height:240px;min-width:0}
+.edh,.edt{font:15px/var(--lh) var(--mono);padding:14px}.edh{position:relative;inset:auto;min-width:100%;width:max-content;min-height:100%}.edh span{font-style:normal}.edh,.edt,.edm,.trace,.cxterm,.edkeys button{font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0}
+.edt,.p-coding .edt{position:absolute;inset:0;width:100%;height:100%;min-height:0;overflow:hidden;white-space:pre}
+.edm{position:absolute;inset:14px 0 auto;pointer-events:none;font:15px/var(--lh) var(--mono)}.edm i{position:absolute;left:0;right:0;top:calc(var(--l)*var(--lh));height:var(--lh);background:rgba(255,120,100,.2)}.edm .warn{background:rgba(255,210,31,.1)}
+.edm u{position:absolute;left:calc(14px + var(--c)*1ch);width:calc(var(--w)*1ch);bottom:1px;height:4px;background:linear-gradient(45deg,transparent 40%,#ff8f80 40% 60%,transparent 60%) 0 0/6px 4px,linear-gradient(-45deg,transparent 40%,#ff8f80 40% 60%,transparent 60%) 3px 0/6px 4px}.edm .warn u{background:none;border-bottom:2px dotted #ffd86b;height:0}
+.edtip,.lcard .edtip{font-size:13.5px;color:var(--ink2);margin-top:7px;max-width:none}.wtop .btn{flex:none;white-space:nowrap}.lcard .edkeys button,.sheet .edkeys button{background:var(--foam);box-shadow:0 3px 0 var(--foam2)}[data-p=out]{scroll-margin:80px 0 100px}
+.cppnote{font-size:14px;color:var(--ink2);line-height:1.35}.cppnote b{color:var(--ink);margin-right:4px}.oldnote{background:#fff;border-radius:14px;padding:10px 14px;font-size:15px}
+.work,.cxrun,.cxrun>*,.padcode>*,.padside>*{min-width:0}.res .row{margin-top:4px}
+#c-out .cxdiags{padding:0}#c-keys,[data-p=keys]{display:none}
+#c-cx:empty,#pad-cx:empty,[data-p]:empty{display:none}.cxrun .edw{min-height:120px}.v-pad .cxrun .edw{min-height:300px}
+.chipsrow{display:flex;flex-wrap:wrap;gap:8px}
+
+/* the way to the scratch pad */
+.padlink{display:flex;align-items:center;gap:14px;padding:13px 18px;border-radius:20px;background:#fff;text-decoration:none;box-shadow:inset 0 -5px 0 var(--foam2)}.padlink:hover{background:#fbffff}.padlink .i{width:26px;height:26px;color:var(--teal)}.padlink span:not(.i){flex:1;color:var(--ink2);line-height:1.35}.padlink b{display:block;color:var(--ink)}.lcardx .padlink{background:var(--foam);margin-top:4px}
+
+/* the characters phone keyboards hide: seven across, two rows, on top of the keyboard while it is up */
+.edkeys{display:none;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}.edkeys button[aria-label]{font:700 14px var(--body)}
+.edkeys.dock{position:fixed;left:0;right:0;z-index:40;padding:6px 8px 9px;background:var(--foam2)}
+@media(max-width:760px),(pointer:coarse){#c-keys,[data-p=keys],.edkeys{display:grid}.edtip{display:none}
+.ed{--lh:24px}.edh,.edt,.edm{font-size:16px}/* smaller, and iPhones zoom in on every tap */}
+@media(max-width:760px){.cxget.slim:not(.going,.prep,.ready) .cxraft{height:auto;aspect-ratio:3/2}/* the whole raft, flag included */.ed{max-height:none}.edn{min-width:38px}.edn i{padding:0 7px 0 8px}.edh,.edt{padding-inline:10px}.edm u{left:calc(10px + var(--c)*1ch)}.trace{font-size:12.5px;padding:9px 11px}}
+/* on phones, code to read shrinks until its longest line fits, but never below 11.5px */
+@media(max-width:600px){.codebox>pre{font-size:clamp(11.5px,calc((100vw - 108px)/(var(--ch,40)*.602)),14.5px);padding:14px 14px}.v-code.qcode{font-size:clamp(11.5px,calc((100vw - 100px)/(var(--ch,40)*.602)),14.5px)}.qcode .ln{padding:0 14px}.buglines .bl code,.buglines .fix code{font-size:clamp(11.5px,calc((100vw - 116px)/(var(--ch,40)*.602)),15px)}.bl{padding:4px 8px;gap:8px}}

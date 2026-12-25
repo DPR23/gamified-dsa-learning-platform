@@ -10,7 +10,7 @@
       "-mconstructor-aliases", "-target-cpu", "generic", "-fvisibility=hidden", "-resource-dir", "lib/clang/20", "-std=c++20", "-fdeprecated-macro", "-fgnuc-version=4.2.1", "-fno-implicit-modules", "-fskip-odr-check-in-gmf"];
     const dirs = ["/include/wasm32-wasi/c++/v1", "/include/c++/v1", "lib/clang/20/include", "/include/wasm32-wasi", "/include"].flatMap((d) => ["-internal-isystem", d]);
     const san = "array-bounds,bool,enum,integer-divide-by-zero,null,return,shift-base,shift-exponent,signed-integer-overflow,unreachable";
-    const player = [...base, "-O1", "-debug-info-kind=line-tables-only", "-dwarf-version=4", "-debugger-tuning=gdb", "-fsanitize=" + san, "-fsanitize-merge=" + san, "-fno-sanitize-memory-param-retval", "-D_LIBCPP_HARDENING_MODE=_LIBCPP_HARDENING_MODE_EXTENSIVE"];
+    const player = [...base, "-O1", "-fno-finite-loops", "-debug-info-kind=line-tables-only", "-dwarf-version=4", "-debugger-tuning=gdb", "-fsanitize=" + san, "-fsanitize-merge=" + san, "-fno-sanitize-memory-param-retval", "-D_LIBCPP_HARDENING_MODE=_LIBCPP_HARDENING_MODE_EXTENSIVE"];
 
     const files = new Map(), text = new TextDecoder(), str = (a, n) => text.decode(tar.subarray(a, a + n)).split("\0")[0];
     for (let at = 0; at + 512 <= tar.length && tar[at]; ) { const name = str(at, 100), size = parseInt(str(at + 124, 12).trim(), 8) || 0; if (!name.endsWith("/")) files.set(name, tar.subarray(at + 512, at + 512 + size)); at += 512 + Math.ceil(size / 512) * 512; }
@@ -42,7 +42,9 @@ __attribute__((import_module("quack"), import_name("index"), noreturn, cold)) vo
     const log = [], m = await boot(LLD, lld, "wasm-ld", log), L = "/lib/wasm32-wasi/"; for (const [n, d] of files) if (/^lib\/.*\.[ao]$/.test(n)) put(m, n, d); put(m, "/runtime.o", obj);
     if (m.callMain(["-m", "wasm32", L + "crt1-reactor.o", "/runtime.o", "--whole-archive", L + "libc++.a", L + "libc++abi.a", L + "libc.a", "--no-whole-archive", "lib/clang/20/lib/wasm32-unknown-wasi/libclang_rt.builtins.a", "--entry=_initialize", "--export-all", "--export-table", "--growable-table", "--export=__stack_pointer",
       "--stack-first", "-z", "stack-size=8388608", "--max-memory=536870912", "--strip-all", "-o", "/runtime.wasm"])) throw new Error("the runtime does not link:\n" + log.join("\n"));
-    return { pch, runtime: m.FS.readFile("/runtime.wasm"), args: [...player, "-ferror-limit", "20"] };
+    return { pch, runtime: m.FS.readFile("/runtime.wasm"), args: [...player, "-ferror-limit", "20", "-Wall", "-Wextra", "-Wsign-compare", "-Wconditional-uninitialized", "-fno-caret-diagnostics"] };
   };
-  if (typeof module !== "undefined") module.exports = { cppBuild }; else (root.Q = root.Q || {}).cppBuild = cppBuild;
+  /* Clang's JavaScript half is an ES module; the worker wants a plain script */
+  const glue = (s) => s.replace(/import\.meta\.url/g, "self.location.href").replace(/await import\("module"\)/g, "null").replace(/export default Module;?\s*$/, "self.Clang = Module;");
+  if (typeof module !== "undefined") module.exports = { cppBuild, glue }; else Object.assign((root.Q = root.Q || {}), { cppBuild, cppGlue: glue });
 })(typeof window !== "undefined" ? window : globalThis);

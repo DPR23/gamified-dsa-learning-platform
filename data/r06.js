@@ -68,7 +68,7 @@ cout << ways(6);`, a: 6, run: true, why: "It counts the ways to climb 6 steps by
     goal: "See the calls pile up and come back, and know what that pile costs.",
     bug: { name: "Diving Beetle", blurb: "Dives a million calls down without looking up. Segmentation fault: out of air." },
     lesson: [
-      { h: "A pile of unfinished work", p: "When `f(3)` calls `f(2)`, it is not finished. It waits, with its own variables, until the answer comes back. Each waiting call is a **frame** on the **call stack**.\n\n`f(3)` waits for `f(2)`, which waits for `f(1)`. The newest call finishes first and hands its result to the one below. Last in, first out: the same stack you know from the Falls.\n\nParameters live in the frame as well. Only a `&` parameter is shared: it stands for one variable of the caller.", key: "Every unfinished call keeps its own frame with its own variables." },
+      { h: "A pile of unfinished work", p: "When `f(3)` calls `f(2)`, it is not finished. It waits, with its own variables, until the answer comes back. Each waiting call is a **frame** on the **call stack**.\n\n`f(3)` waits for `f(2)`, which waits for `f(1)`. The newest call finishes first and hands its result to the one below. Last in, first out: the same stack you know from the Falls.\n\nParameters live in the frame as well. Only what a `&` parameter stands for, or a pointer points to, is shared by all calls.", key: "Every unfinished call keeps its own frame with its own variables." },
       { h: "Before the call, after the call", p: "Code **before** the recursive call runs on the way down. Code **after** it runs on the way back up, in the opposite order. Moving one line across the call can turn the output around.", code: `void dive(int n) {
     if (n == 0) return;
     cout << "down" << n << " ";   // on the way down
@@ -126,10 +126,10 @@ f(3);`, o: ["1 2 3 1", "3 2 1 1", "1 2 1 3", "1 1 2 3"], why: "f(3) first runs a
     ],
     code: { title: "Weight of the Nest", level: "Easy",
       prompt: "The moths build nests inside nests, and they write each one down as text. `[` opens a nest and `]` closes it. The items in between are separated by commas. An item is either a number from **0 to 9** or a further nest. There are no spaces.\n\nA number counts **once for every nest around it**: directly in the outermost nest it counts once, one level deeper twice, and so on. Return the total.\n\nExample: `\"[4,[1,[2]],3]\"` gives 4 * 1 + 1 * 2 + 2 * 3 + 3 * 1 = 15.\n\nNests may be empty. Try it with recursion: one call reads one nest.",
-      sig: "int nestWeight(string nest)",
+      sig: "int nestWeight(const string& nest)",
       tests: [{ args: ["[4,[1,[2]],3]"], out: 15 }, { args: ["[1,2,3]"], out: 6 }, { args: ["[[1,1],2,[1,1]]"], out: 10 }, { args: ["[]"], out: 0 }, { args: ["[[[]],[]]"], out: 0 }, { args: ["[[[[5]]]]"], out: 20 }, { args: ["[9,[9,[9]]]"], out: 54 }, { args: ["[0,[0]]"], out: 0 }, { args: ["[[7],[[7]],7]"], out: 42 }, { args: ["[1,[4,[6]]]"], out: 27 }],
       hints: ["What does an inner call need to know that the outer one does not? Pass the depth along.", "All calls read the same text, so they must share one position: pass it as `int& i`. The depth is different for each call: pass it as a plain `int`.", "weigh(s, i, depth): skip the `[`. Until you see `]`: a `[` means add weigh(s, i, depth + 1), a digit adds digit * depth, a comma is skipped. At the end skip the `]`."],
-      sol: `// reads the nest that begins at s[i] and leaves i behind it
+      sol: `// reads the nest that begins at s[i], leaves i behind it
 int weigh(const string& s, int& i, int depth) {
     int total = 0;
     i++;                                  // skip '['
@@ -146,7 +146,7 @@ int weigh(const string& s, int& i, int depth) {
     return total;
 }
 
-int nestWeight(string nest) {
+int nestWeight(const string& nest) {
     int i = 0;
     return weigh(nest, i, 1);
 }`,
@@ -325,7 +325,7 @@ long long countEchoes(int n) {
     bug: { name: "Alias Aphid", blurb: "Saves the address of one path 32 times, then the path is emptied. Every answer turns out blank." },
     lesson: [
       { h: "Take it or leave it", p: "Three items lie on the shore: a, b, c. How many different bags can you pack? Decide item by item. Each one is either in or out, so every item doubles the number of bags: 2 * 2 * 2 = 8.\n\nThe set of all these bags is called the **power set**. For n items it has 2^n members, from the empty bag to the full one.", key: "n yes-or-no decisions make 2^n subsets." },
-      { h: "Choose, explore, undo", p: "Walk through the decisions with recursion. One vector, `path`, holds the current bag. Put an item in, explore everything that follows, then take it **out** again and explore the other branch. This walk with undo is called **backtracking**.\n\n`go` is a lambda. `[&]` lets it use `a`, `path` and `res` directly. To call itself it needs a type with a name: `function<void(int)>`, a function that takes an int and returns nothing. `auto` does not work here.", code: `vector<vector<int>> subsets(const vector<int>& a) {
+      { h: "Choose, explore, undo", p: "Walk through the decisions with recursion. One vector, `path`, holds the current bag. Put an item in, explore everything that follows, then take it **out** again and explore the other branch. This walk with undo is called **backtracking**.\n\n`go` is a lambda. `[&]` lets it use `a`, `path` and `res` directly. To call itself it needs a type with a name: `function<void(int)>`, a function that takes an int and returns nothing. `auto` does not work here. `function` costs a little at every call; a normal function with `&` parameters is faster.", code: `vector<vector<int>> subsets(const vector<int>& a) {
     vector<vector<int>> res;
     vector<int> path;
     function<void(int)> go = [&](int i) {
@@ -347,7 +347,7 @@ cout << subsets({1, 2, 3}).size();`, out: "8", key: "Choose, explore, undo. Afte
     vector<vector<int>> res;
     vector<int> path;
     function<void(int)> go = [&](int start) {
-        res.push_back(path);          // every point counts
+        res.push_back(path);         // every point counts
         for (int i = start; i < (int)a.size(); i++) {
             path.push_back(a[i]);
             go(i + 1);                // only later items
@@ -398,10 +398,11 @@ assert(subsets("abcd").size() == 16);`, why: "Begin with the empty set. Every su
     ],
     code: { title: "Packing Light", level: "Medium",
       prompt: "The duck packs for the cave. `w` holds the weights of its things, all **different** and all at least 1. It can carry at most `limit`.\n\nReturn every selection whose total weight is **at most** `limit`, including the empty one. The order of the selections, and the order inside each one, does not matter.\n\nExample: `{2, 3, 6}` with `limit = 6` gives `{}`, `{2}`, `{3}`, `{6}` and `{2, 3}`.\n\nUp to 30 things. If a selection is already too heavy, adding more cannot help.",
-      sig: "vector<vector<int>> packLight(vector<int>& w, int limit)", cmp: "sets",
+      sig: "vector<vector<int>> packLight(const vector<int>& w, int limit)", cmp: "sets",
       tests: [{ args: [[2, 3, 6], 6], out: [[], [2], [3], [6], [2, 3]] }, { args: [[1, 2], 10], out: [[], [1], [2], [1, 2]] }, { args: [[5, 7], 4], out: [[]] }, { args: [[], 3], out: [[]] }, { args: [[4], 4], out: [[], [4]] }, { args: [[1, 2, 3], 0], out: [[]] }, { args: [[4, 1, 3, 2], 4], out: [[], [4], [1], [3], [2], [1, 3], [1, 2]] }, { args: [[1, 2, 4], 7], out: [[], [1], [2], [4], [1, 2], [1, 4], [2, 4], [1, 2, 4]] }, { args: [[10, 20, 30], 30], out: [[], [10], [20], [30], [10, 20]] }],
       perf: { make: () => { const a = []; for (let i = 0; i < 30; i++) a.push(100 + i); return [a, 250]; }, hash: "16j71f80ilo", note: "30 things, but at most two fit. Building all billion selections first will not work.",
-        slow: `vector<vector<int>> packLight(vector<int>& w, int limit) {
+        slow: `vector<vector<int>> packLight(const vector<int>& w,
+                              int limit) {
     int n = w.size();
     vector<vector<int>> res;
     vector<int> path;
@@ -421,12 +422,14 @@ assert(subsets("abcd").size() == 16);`, why: "Begin with the empty set. Every su
     return res;
 }` },
       hints: ["Use the loop version of subsets: every point of the walk is a selection.", "Keep track of the weight that is still free. When is it pointless to go deeper?", "go(start, left): save the path. For i from start on: if w[i] <= left, push it, call go(i + 1, left - w[i]), then pop it."],
-      sol: `vector<vector<int>> packLight(vector<int>& w, int limit) {
+      sol: `vector<vector<int>> packLight(const vector<int>& w,
+                              int limit) {
     int n = w.size();
     vector<vector<int>> res;
     vector<int> path;
     // left: how much the duck can still carry
-    function<void(int, int)> go = [&](int start, int left) {
+    function<void(int, int)> go;
+    go = [&](int start, int left) {
         res.push_back(path);
         for (int i = start; i < n; i++) {
             if (w[i] > left) continue;    // too heavy
@@ -527,10 +530,10 @@ assert(perms("").size() == 1);`, why: "A single letter has exactly one order. p 
     ],
     code: { title: "Duck Parade", level: "Medium",
       prompt: "Ducks in coloured scarves swim in a line. `scarves` is a string with one lowercase letter per duck. Ducks with the same letter look exactly alike.\n\nReturn every parade that **looks different**, as a vector of strings in alphabetical order.\n\nExample: `\"aba\"` gives `{\"aab\", \"aba\", \"baa\"}`.\n\nThe string has 1 to 12 letters, and there are never more than 5,000 different parades. Building all orders and removing repeats later is too slow.\n\n`next_permutation` could do it. Write the search yourself first: that is what an interview asks for.",
-      sig: "vector<string> duckParades(string scarves)",
+      sig: "vector<string> duckParades(const string& scarves)",
       tests: [{ args: ["aba"], out: ["aab", "aba", "baa"] }, { args: ["abc"], out: ["abc", "acb", "bac", "bca", "cab", "cba"] }, { args: ["zz"], out: ["zz"] }, { args: ["q"], out: ["q"] }, { args: ["ba"], out: ["ab", "ba"] }, { args: ["noon"], out: ["nnoo", "nono", "noon", "onno", "onon", "oonn"] }, { args: ["aaaab"], out: ["aaaab", "aaaba", "aabaa", "abaaa", "baaaa"] }, { args: ["ccba"], out: ["abcc", "acbc", "accb", "bacc", "bcac", "bcca", "cabc", "cacb", "cbac", "cbca", "ccab", "ccba"] }],
       perf: { make: () => ["aaaaaaaaaaab"], hash: "1zdq9uupjiv", note: "12 ducks, only 12 different parades. But 479 million orders if you treat equal ducks as different.",
-        slow: `vector<string> duckParades(string s) {
+        slow: `vector<string> duckParades(const string& s) {
     set<string> found;
     string path;
     vector<bool> used(s.size(), false);
@@ -552,7 +555,7 @@ assert(perms("").size() == 1);`, why: "A single letter has exactly one order. p 
     return {found.begin(), found.end()};
 }` },
       hints: ["At each place, the same letter should be tried only once.", "Count the letters. Loop over the letters from a to z and use one that has copies left.", "go(): if path is full, save it. Otherwise for each letter with left[k] > 0: reduce the count, push the letter, call go(), pop the letter, restore the count."],
-      sol: `vector<string> duckParades(string scarves) {
+      sol: `vector<string> duckParades(const string& scarves) {
     vector<int> left(26, 0);       // copies on the shore
     for (char ch : scarves) left[ch - 'a']++;
     vector<string> res;
@@ -562,7 +565,7 @@ assert(perms("").size() == 1);`, why: "A single letter has exactly one order. p 
             res.push_back(path);
             return;
         }
-        for (int k = 0; k < 26; k++) {   // each letter once
+        for (int k = 0; k < 26; k++) {  // each letter once
             if (left[k] == 0) continue;
             left[k]--;
             path.push_back('a' + k);
@@ -596,7 +599,7 @@ assert(perms("").size() == 1);`, why: "A single letter has exactly one order. p 
         for (int i = start; i < (int)a.size(); i++) {
             if (a[i] > left) break;  // prune
             path.push_back(a[i]);
-            go(i, left - a[i]);      // i: reuse is allowed
+            go(i, left - a[i]);      // i: reuse allowed
             path.pop_back();
         }
     };
@@ -680,7 +683,8 @@ cout << sums(1, 7);`, a: 5, run: true, why: "7, 6 + 1, 5 + 2, 4 + 3 and 4 + 2 + 
     int n = packs.size();
     vector<vector<int>> res;
     vector<int> path;
-    function<void(int, int)> go = [&](int start, int left) {
+    function<void(int, int)> go;
+    go = [&](int start, int left) {
         if (left == 0) {
             res.push_back(path);
             return;
@@ -689,7 +693,7 @@ cout << sums(1, 7);`, a: 5, run: true, why: "7, 6 + 1, 5 + 2, 4 + 3 and 4 + 2 + 
             // same value at the same level: a repeat
             if (i > start && packs[i] == packs[i - 1])
                 continue;
-            if (packs[i] > left) break;   // the rest is bigger
+            if (packs[i] > left) break;  // the rest is bigger
             path.push_back(packs[i]);
             go(i + 1, left - packs[i]);
             path.pop_back();
@@ -782,10 +786,10 @@ assert(!safe({3}, 1, 2));`, why: "Equal distance in rows and columns means same 
     ],
     code: { title: "Queens on Lily Pads", level: "Hard",
       prompt: "`n` queens want to rest on a pond of `n x n` lily pads so that no two attack each other: no shared row, column or diagonal. Some pads are **rotten** and cannot carry a queen. (Queens still attack across rotten pads.)\n\n`rotten` is a list of `{row, column}` pairs, counted from 0. Return in how many ways the queens can be placed.\n\n`1 <= n <= 10`.\n\nExample: for `n = 4` there are 2 ways. If pad `{0, 1}` is rotten, only 1 is left.",
-      sig: "int padQueens(int n, vector<vector<int>>& rotten)",
+      sig: "int padQueens(int n, const vector<vector<int>>& rotten)",
       tests: [{ args: [4, []], out: 2 }, { args: [4, [[0, 1]]], out: 1 }, { args: [1, []], out: 1 }, { args: [1, [[0, 0]]], out: 0 }, { args: [2, []], out: 0 }, { args: [3, []], out: 0 }, { args: [5, []], out: 10 }, { args: [6, []], out: 4 }, { args: [4, [[0, 0], [3, 3], [1, 1]]], out: 2 }, { args: [5, [[0, 0], [0, 1], [0, 2], [0, 3], [0, 4]]], out: 0 }, { args: [8, []], out: 92 }],
       perf: { make: () => [10, [[4, 4]]], out: 680, note: "A 10 x 10 pond. Trying all 10 billion ways to fill the rows will not finish. Cut early.",
-        slow: `int padQueens(int n, vector<vector<int>>& rotten) {
+        slow: `int padQueens(int n, const vector<vector<int>>& rotten) {
     vector<int> q(n);
     function<int(int)> go = [&](int r) {
         int found = 0;
@@ -796,22 +800,23 @@ assert(!safe({3}, 1, 2));`, why: "Equal distance in rows and columns means same 
         for (int i = 0; i < n; i++)
             for (int j = 0; j < i; j++)
                 if (q[i] == q[j] || abs(q[i] - q[j]) == i - j) return 0;
-        for (auto& p : rotten)
+        for (const auto& p : rotten)
             if (q[p[0]] == p[1]) return 0;
         return 1;
     };
     return go(0);
 }` },
       hints: ["Go row by row: exactly one queen per row. Which facts about earlier queens do you need?", "Three tables of marks: columns, r - c + n and r + c. And one more table for the rotten pads.", "go(r): if r == n return 1. For each column c that is not rotten and not marked: set the three marks, add go(r + 1) to the count, clear the marks."],
-      sol: `int padQueens(int n, vector<vector<int>>& rotten) {
+      sol: `int padQueens(int n, const vector<vector<int>>& rotten) {
     vector<vector<bool>> bad(n, vector<bool>(n, false));
-    for (auto& pad : rotten) bad[pad[0]][pad[1]] = true;
+    for (const auto& pad : rotten)
+        bad[pad[0]][pad[1]] = true;
     vector<bool> col(n), down(2 * n), up(2 * n);
     function<int(int)> go = [&](int r) {
         if (r == n) return 1;
         int found = 0;
         for (int c = 0; c < n; c++) {
-            int d = r - c + n, u = r + c;  // never below 0
+            int d = r - c + n, u = r + c;  // never < 0
             if (bad[r][c] || col[c]) continue;
             if (down[d] || up[u]) continue;
             col[c] = down[d] = up[u] = true;
@@ -830,15 +835,17 @@ assert(!safe({3}, 1, 2));`, why: "Equal distance in rows and columns means same 
     goal: "Walk a grid in all directions: mark your path going in, clear it coming back.",
     bug: { name: "Amnesiac Ant", blurb: "Never marks where it has been, so it walks round the same four squares for ever." },
     lesson: [
-      { h: "A grid is a tree of choices", p: "You stand in a dark maze. At each square you may go up, down, left or right. Pick one, walk on, and if it leads nowhere, come back and try the next.\n\nThat is backtracking on a grid. Before you enter a square, check in this order:\n\n- is it **inside** the grid?\n- is it a wall?\n- am I already on it?\n\nThe order matters. Reading `g[-1]` gives no error message. It is undefined behaviour: a crash if you are lucky, a wrong answer if you are not.", key: "Check the borders first. Only then may you look at the square." },
+      { h: "A grid is a tree of choices", p: "You stand in a dark maze. At each square you may go up, down, left or right. Pick one, walk on, and if it leads nowhere, come back and try the next.\n\nThat is backtracking on a grid. Before you enter a square, check in this order:\n\n- is it **inside** the grid?\n- is it a wall?\n- am I already on it?\n\nThe order matters. Plain C++ gives no error message for `g[-1]`. It is undefined behaviour: a crash if you are lucky, a wrong answer if you are not.", key: "Check the borders first. Only then may you look at the square." },
       { h: "Can I get out?", p: "To find out whether the exit can be reached, mark each square when you enter it and **leave** the mark. If a square did not lead to the exit once, it never will. So each square is visited at most once: O(rows * columns).\n\nHere the mark is a `#` in the grid itself: a visited square turns into wall. That needs no extra memory, but it changes the caller's grid. If it must stay intact, use a `vector<vector<bool>>` for the marks.", code: `bool canEscape(vector<string>& g, int r, int c) {
     int R = g.size(), C = g[0].size();
     if (r < 0 || c < 0 || r >= R || c >= C) return false;
-    if (g[r][c] == '#') return false;  // wall or been here
+    if (g[r][c] == '#') return false;  // wall, been here
     if (g[r][c] == 'E') return true;
     g[r][c] = '#';                      // the mark stays
-    return canEscape(g, r + 1, c) || canEscape(g, r - 1, c)
-        || canEscape(g, r, c + 1) || canEscape(g, r, c - 1);
+    return canEscape(g, r + 1, c)
+        || canEscape(g, r - 1, c)
+        || canEscape(g, r, c + 1)
+        || canEscape(g, r, c - 1);
 }
 vector<string> g = {"..#", "#..", "..E"};
 cout << canEscape(g, 0, 0);`, out: "1" },
@@ -896,10 +903,11 @@ assert(area(g, 0, 2) == 1);`, why: "Borders first, then the square, then the mar
     ],
     code: { title: "Words in a Round Cave", level: "Medium",
       prompt: "Letters are carved into the wall of a **round** cave. `grid` is a list of strings of equal length, one per row. Because the wall goes all the way round, the last column is next to the first one.\n\nCan you spell `word` by stepping from letter to neighbouring letter: up, down, left or right, where left and right may wrap around? Top and bottom rows are **not** connected. Each square may be used at most once.\n\nReturn `true` or `false`. The word has at least 1 letter, the grid at most 6 rows and 6 columns.",
-      sig: "bool roundCaveWord(vector<string>& grid, string word)",
+      sig: "bool roundCaveWord(vector<string>& grid, const string& word)",
       tests: [{ args: [["abc", "xyz"], "cab"], out: true }, { args: [["abc", "xyz"], "axyb"], out: true }, { args: [["abc", "xyz"], "aba"], out: false }, { args: [["q"], "q"], out: true }, { args: [["q"], "qq"], out: false }, { args: [["ab", "ba"], "abab"], out: true }, { args: [["a", "b", "c"], "ca"], out: false }, { args: [["duck", "swim"], "kduw"], out: true }, { args: [["duck", "swim"], "duckmiws"], out: true }, { args: [["aaa", "aab"], "aaaaab"], out: true }, { args: [["aaa", "aab"], "aaaaaab"], out: false }, { args: [["xaxx", "xbcx", "xxdx"], "abcd"], out: true }],
       hints: ["Start a search at every square. What must be true of a square to continue the word there?", "Mark the square before you try its neighbours and clear the mark afterwards. For the wrapping use `% C`. Careful: in C++ `-1 % C` is never positive, so the left neighbour is `(c - 1 + C) % C`.", "go(r, c, k): false if r is outside, the square is used or the letter is not word[k]. true if k is the last letter. Mark it, try (r+1, c), (r-1, c), (r, (c+1) % C), (r, (c-1+C) % C) with k+1, unmark it."],
-      sol: `bool roundCaveWord(vector<string>& grid, string word) {
+      sol: `bool roundCaveWord(vector<string>& grid,
+                   const string& word) {
     int R = grid.size(), C = grid[0].size();
     vector<vector<bool>> used(R, vector<bool>(C, false));
     function<bool(int, int, int)> go;
@@ -1000,7 +1008,7 @@ assert(total == 10);`, why: "Three marks were made, but only two are removed. Ol
       prompt: "The moth lives in a cave drawn as a list of strings of equal length:\n\n- `S` is where you start, `E` is the exit (exactly one of each)\n- `.` is a floor tile with a lantern\n- `#` is rock\n\nCount the routes from `S` to `E` that step on **every** tile that is not rock **exactly once**. You move up, down, left or right. `E` must be the last tile.\n\nThe cave has at most 20 tiles.\n\nExample: `{\"S..\", \"..E\"}` has 1 such route.",
       sig: "int lanternRoutes(vector<string>& cave)",
       tests: [{ args: [["S..", "..E"]], out: 1 }, { args: [["S...", "....", "..E#"]], out: 2 }, { args: [["S.", "E."]], out: 1 }, { args: [["SE"]], out: 1 }, { args: [["S#E"]], out: 0 }, { args: [["S.E", "..."]], out: 0 }, { args: [["S...", "....", "...E"]], out: 4 }, { args: [["S..E"]], out: 1 }, { args: [[".S", "E."]], out: 0 }, { args: [["S.#", "..#", "##E"]], out: 0 }, { args: [["S....", ".....", "....E"]], out: 8 }],
-      perf: { make: () => [["S...", "....", "....", "....", "...E"]], note: "20 tiles. Mark, explore and undo: without the marks there are billions of walks to try.",
+      perf: { make: () => [["S...", "....", "....", "....", "...E"]], out: 20, note: "20 tiles. Mark, explore and undo: without the marks there are billions of walks to try.",
         slow: `int lanternRoutes(vector<string>& cave) {
     int R = cave.size(), C = cave[0].size(), tiles = 0;
     int sr = 0, sc = 0;
@@ -1043,12 +1051,12 @@ assert(total == 10);`, why: "Three marks were made, but only two are removed. Ol
         char tile = cave[r][c];
         if (tile == '#') return 0;
         if (tile == 'E') return left == 1 ? 1 : 0;
-        cave[r][c] = '#';                 // choose: no way back
+        cave[r][c] = '#';           // choose: no way back
         int found = go(r + 1, c, left - 1)
                   + go(r - 1, c, left - 1)
                   + go(r, c + 1, left - 1)
                   + go(r, c - 1, left - 1);
-        cave[r][c] = tile;                // undo
+        cave[r][c] = tile;          // undo
         return found;
     };
     return go(sr, sc, tiles);

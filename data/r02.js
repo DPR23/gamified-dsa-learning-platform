@@ -15,7 +15,7 @@ cout << s << " " << t;`, out: "duck puck", key: "Read with const string&. Change
 cout << c - 'a' << " ";     // its place in a to z
 cout << c + 1 << " ";       // an int!
 cout << char(c + 1);        // a letter again`, out: "3 101 e", key: "c - 'a' turns a letter into an index from 0 to 25." },
-      { h: "Comparing text", p: "`==` asks whether two strings have the same letters. `<` compares by code, letter by letter, like a dictionary with one quirk: all capitals come first. `'Z'` is 90, `'a'` is 97. To ignore case, turn both sides into small letters with `tolower(c)`.\n\nOne trap: bare text in quotes is not yet a `string`. `\"10\" < \"9\"` with two bare texts compares where they are stored, not what they say. Put them in `string` variables first.", code: `string a = "Zebra", b = "ant";
+      { h: "Comparing text", p: "`==` asks whether two strings have the same letters. `<` compares by code, letter by letter, as in a phone book, with one quirk: all capitals come first. `'Z'` is 90, `'a'` is 97. To ignore case, turn both sides into small letters with `tolower(c)`.\n\nOne trap: bare text in quotes is not yet a `string`. `\"10\" < \"9\"` with two bare texts compares where they are stored, not what they say. Put them in `string` variables first.", code: `string a = "Zebra", b = "ant";
 if (a < b) cout << a << " comes first, ";
 for (char& c : a) c = tolower(c);
 if (b < a) cout << "now " << b;`, out: "Zebra comes first, now ant" },
@@ -177,131 +177,344 @@ while (!s.empty()) {
     goal: "Turn any key into a pool number, so finding it takes one step.",
     bug: { name: "Linear Search Locust", blurb: "Reads the whole guest book from page one to find your name. Every single time." },
     lesson: [
-      { h: "From name to number", p: "An array is instant if you know the **index**. But what if you only know a name? Searching an unsorted list for \"Greta\" means reading it from the start.\n\nA **hash function** fixes that. It turns any key into a number. Take the remainder by the number of pools, and you have an index. Greta always goes to pool 3, so you look only in pool 3.\n\nThe places are called **buckets**, the whole thing a **hash map**.", key: "Do not search for the key. Compute where it must be." },
-      { h: "A small hash function", p: "Go through the letters. At each one, multiply what you have by 31 and add the letter's code. At the end, `% size` squeezes the result into 0 to `size - 1`.\n\nWhy multiply? If you only add the codes, \"tea\" and \"eat\" get the same number. Multiplying makes the **order** of the letters count.", code: { py: `def bucket(key, size):\n    h = 0\n    for c in key:\n        h = (h * 31 + ord(c)) % size\n    return h`, js: `function bucket(key, size) {\n  let h = 0;\n  for (const c of key) {\n    h = (h * 31 + c.charCodeAt(0)) % size;\n  }\n  return h;\n}` } },
+      { h: "From name to number", p: "An array is instant if you know the **index**. But what if you only know a name? Searching an unsorted array for \"Greta\" means reading it from the start.\n\nA **hash function** fixes that. It turns any key into a number. Take the remainder by the number of pools, and you have an index. Greta always goes to pool 3, so you look only in pool 3.\n\nThe places are called **buckets**, the whole thing a **hash map**.", key: "Do not search for the key. Compute where it must be." },
+      { h: "A small hash function", p: "Go through the letters. At each one, multiply what you have by 31 and add the letter's code. The `% size` squeezes the result into 0 to `size - 1`. Doing it in every round also keeps `h` small, so `h * 31` cannot overflow.\n\nWhy multiply? If you only add the codes, \"tea\" and \"eat\" get the same number. Multiplying makes the **order** of the letters count.", code: `int bucket(const string& key, int size) {
+    int h = 0;
+    for (char c : key) h = (h * 31 + c) % size;
+    return h;
+}
+cout << bucket("tea", 7) << " ";
+cout << bucket("eat", 7) << " ";
+cout << bucket("tea", 7);`, out: "2 0 2" },
       { h: "What makes a good one", p: "- **Same key, same number.** Always. Otherwise you would never find anything again.\n- **Spread evenly.** Using only the first letter would crowd many words into a few pools.\n- **Quick.** It runs on every single lookup.\n\nWhat it does *not* promise is that two different keys get different numbers. Sometimes they share a pool. That is the next level's problem." },
-      { h: "You already own one", p: "Python's `dict` and JavaScript's `Map` are hash maps. Storing, finding and deleting each take `O(1)` on average, however many keys there are.\n\nA key must not change while it is in the map, or its hash would point to the wrong pool. That is why Python refuses a list as a key but allows a tuple.", code: { py: `crumbs = {"Ada": 3}\ncrumbs["Bob"] = 5\ncrumbs["Ada"] += 1\nprint(crumbs["Ada"])       # 4\nprint("Cleo" in crumbs)    # False`, js: `const crumbs = new Map([["Ada", 3]]);\ncrumbs.set("Bob", 5);\ncrumbs.set("Ada", crumbs.get("Ada") + 1);\nconsole.log(crumbs.get("Ada"));   // 4\nconsole.log(crumbs.has("Cleo"));  // false` }, key: "Store, find, delete: O(1) on average." },
-      { h: "What you give up", p: "Hashing scatters keys on purpose, so a hash map knows nothing about **size order**. \"Which key is the smallest?\" or \"which is the next one after 40?\" means looking at all of them.\n\nIf you need answers about order, a sorted array or a tree is the better tool. If you need \"is it there?\" and \"what belongs to it?\", nothing beats a hash map." },
+      { h: "The minus trap", p: "In C++ the remainder of a negative number is **negative or zero**: `-7 % 5` is -2, not 3. Use that as a bucket number and you read in front of the array: undefined behaviour.\n\nIt happens with negative keys, and also when a hash overflows an `int` and turns negative.\n\nThe cure: add `size` once and take the remainder again. That lands in 0 to `size - 1` for every number.", code: `int x = -7, size = 5;
+cout << x % size << " ";
+cout << (x % size + size) % size;`, out: "-2 3", key: "A negative number has a negative remainder. Add size, then % again." },
+      { h: "You already own one", p: "The library's hash map is `unordered_map<Key, Value>`. Storing, finding and deleting each take `O(1)` on average, however many keys there are.\n\n`m[key] = value` stores, `m[key]` reads, `m.count(key)` says 1 if the key is there and 0 if not, `m.erase(key)` removes it.\n\nNumbers, characters and strings work as keys at once. For a `vector` or a `pair` the library has no ready-made hash.", code: `unordered_map<string, int> crumbs;
+crumbs["Ada"] = 3;
+crumbs["Bob"] = 5;
+crumbs["Ada"] += 1;
+cout << crumbs["Ada"] << " " << crumbs.size() << " ";
+cout << crumbs.count("Cleo");`, out: "4 2 0", key: "Store, find, delete: O(1) on average." },
+      { h: "What you give up", p: "Hashing scatters keys on purpose, so an `unordered_map` knows nothing about **size order**. Loop over it and the keys come in any order at all, and that may change as the map grows. Never build on it. \"Which key is the smallest?\" means looking at all of them.\n\nIts cousin `map` keeps the keys sorted. Every step then costs `O(log n)` instead of `O(1)`. Take it when order matters." },
     ],
     questions: [
-      { t: "num", d: 1, q: "A key hashes to 47 and there are 10 buckets. Which bucket does it go to?", a: 7, why: "47 % 10 = 7. The remainder is always a valid bucket number." },
+      { t: "num", d: 1, q: "A key hashes to 47 and there are 10 buckets. Which bucket does it go to?", a: 7, why: "47 % 10 = 7. For a number that is not negative, the remainder is always a valid bucket." },
       { t: "mcq", d: 1, q: "What must every hash function do?", o: ["Give the same number for the same key", "Give a different number for every key", "Give bigger numbers for longer keys", "Give a new random number each time"], why: "If the number changed, you would look in the wrong bucket. Two keys sharing a number is allowed." },
-      { t: "mcq", d: 1, q: "A hash map holds n items. How long does it take on average to look up one key?", o: ["O(1)", "O(log n)", "O(n)", "O(n log n)"], why: "You compute the bucket and look only there, no matter how many other keys exist." },
-      { t: "out", d: 1, q: "What does this print?", code: `d = {"bread": 2}\nd["bread"] += 3\nd["corn"] = 1\nprint(d["bread"], len(d))`, o: ["5 2", "3 2", "5 1", "5 3"], why: "+= updates the value that is there, and \"corn\" is new, so there are two keys." },
-      { t: "num", d: 2, run: true, q: "\"a\" is 97, \"b\" is 98 and \"c\" is 99. What does this print?", code: `total = 0\nfor c in "abc":\n    total += ord(c)\nprint(total % 10)`, a: 4, why: "97 + 98 + 99 = 294, and 294 % 10 = 4." },
-      { t: "bug", d: 2, q: "Should return a bucket number from 0 to size - 1. Which line is wrong?", code: `def bucket(key, size):\n    h = 0\n    for c in key:\n        h = h * 31 + ord(c)\n    return h % 31`, line: 5, fix: `    return h % size`, check: `assert bucket("z", 5) == 2\nassert all(0 <= bucket(w, 4) < 4 for w in ["duck", "goose", "swan", "x"])`, why: "The 31 belongs to the mixing. The remainder has to be taken by the number of buckets." },
-      { t: "multi", d: 2, q: "Which of these can be a key in a Python dict? Pick all.", o: ["\"duck\"", "42", "(3, 4)", "[3, 4]"], n: 3, why: "Strings, numbers and tuples of them cannot change. A list can, so Python raises \"unhashable type\"." },
+      { t: "mcq", d: 1, q: "An unordered_map holds n items. How long does it take on average to look up one key?", o: ["O(1)", "O(log n)", "O(n)", "O(n log n)"], why: "You compute the bucket and look only there, no matter how many other keys exist. The sorted `map` is the one with O(log n)." },
+      { t: "out", d: 1, q: "What does this print?", code: `unordered_map<string, int> m;
+m["bread"] = 2;
+m["bread"] += 3;
+m["corn"] = 1;
+cout << m["bread"] << " " << m.size();`, o: ["5 2", "3 2", "5 1", "5 3"], why: "`+=` updates the value that is there, and \"corn\" is new, so there are two keys." },
+      { t: "out", d: 2, q: "What does this print?", code: `int key = -8, size = 5;
+cout << key % size << " ";
+cout << (key % size + size) % size;`, o: ["-3 2", "2 2", "3 3", "-3 3"], why: "C++ keeps the minus sign: -8 % 5 is -3. Adding 5 gives 2, which is a real bucket." },
+      { t: "bug", d: 2, q: "Should return a bucket number from 0 to size - 1. Which line is wrong?", code: `int bucket(const string& key, int size) {
+    int h = 0;
+    for (char c : key)
+        h = (h * 31 + c) % 1000003;
+    return h % 31;
+}`, line: 5, fix: `    return h % size;`, check: `assert(bucket("z", 5) == 2);
+for (string w : {"duck", "goose", "swan", "x"})
+    assert(bucket(w, 4) >= 0 && bucket(w, 4) < 4);`, why: "The 31 belongs to the mixing. The last remainder has to be taken by the number of buckets." },
+      { t: "multi", d: 2, q: "Which types work as the key of an unordered_map without any extra code? Pick all.", o: ["string", "int", "char", "vector<int>", "pair<int, int>"], n: 3, why: "The library can hash numbers, characters and strings. A vector or a pair does not compile as a key until you write a hash for it." },
       { t: "mcq", d: 2, q: "Someone hashes English words by their first letter only. What goes wrong?", o: ["Many words crowd into a few buckets", "The same word lands in two buckets", "Words that were stored cannot be found", "Short words get no bucket at all"], why: "It still works, but slowly: s is a crowd and x is nearly empty. A good hash function spreads the keys." },
       { t: "mcq", d: 3, q: "A map grows from 8 to 16 buckets. Why must the keys it already holds be placed again?", o: ["hash % size changes when size does", "The hash function has been replaced", "Old buckets cannot be copied over", "The keys have to stay in sorted order"], why: "A key with hash 13 was in bucket 13 % 8 = 5. Now it is looked for in 13 % 16 = 13, so it has to be there." },
-      { t: "mcq", d: 3, q: "For which job is a sorted array a better choice than a hash map?", o: ["Finding the next key after 40", "Checking whether 40 is there", "Counting how often 40 appears", "Storing a value that belongs to 40"], why: "A hash map has no idea which keys are close to each other. The other three are single lookups." },
+      { t: "mcq", d: 3, q: "For which job is a sorted array a better choice than an unordered_map?", o: ["Finding the next key after 40", "Checking whether 40 is there", "Counting how often 40 appears", "Storing a value that belongs to 40"], why: "A hash map has no idea which keys are close to each other. The other three are single lookups." },
     ],
     code: { title: "Which Pool?", level: "Easy",
-      prompt: "The spring has `pools` warm pools, numbered from 0. Each duck finds its pool by hashing its name:\n\n- start with `h = 0`\n- for each letter, from left to right: `h = (h * 31 + code) % pools`, where `code` is the letter's character code (`\"a\"` is 97)\n\nReturn a list of `pools` lists. List number `i` holds the names of the ducks in pool `i`, in the order they arrived. Pools without a duck are empty lists.\n\nExample: with 2 pools, `\"a\"` goes to 97 % 2 = 1 and `\"b\"` to 98 % 2 = 0.",
-      fn: "fillPools", args: ["names", "pools"],
+      prompt: "The spring has `pools` warm pools, numbered from 0. Each duck finds its pool by hashing its name:\n\n- start with `h = 0`\n- for each letter, from left to right: `h = (h * 31 + c) % pools`, where `c` is the letter\n\nReturn a vector of `pools` vectors. Number `i` holds the names of the ducks in pool `i`, in the order they arrived. Pools without a duck are empty. `pools` is between 1 and 1,000.\n\nExample: with 2 pools, `\"a\"` goes to 97 % 2 = 1 and `\"b\"` to 98 % 2 = 0.",
+      sig: "vector<vector<string>> fillPools(const vector<string>& names, int pools)",
       tests: [{ args: [["a", "b", "c"], 2], out: [["b"], ["a", "c"]] }, { args: [["duck", "goose", "swan", "teal"], 3], out: [["duck", "swan"], ["goose"], ["teal"]] }, { args: [[], 3], out: [[], [], []] }, { args: [["ada", "bob"], 1], out: [["ada", "bob"]] }, { args: [["tea", "eat", "ate"], 7], out: [["eat"], [], ["tea"], [], [], [], ["ate"]] }, { args: [["ada", "ada"], 5], out: [[], [], [], [], ["ada", "ada"]] }, { args: [["mallard", "pintail", "wigeon", "eider", "gadwall"], 10], out: [[], ["eider"], ["gadwall"], ["mallard", "pintail"], [], [], [], [], [], ["wigeon"]] }, { args: [["z"], 4], out: [[], [], ["z"], []] }],
-      hints: ["Start by making a list with one empty list per pool. Beware of the shared row trap from level 7.", "Write a small helper that gives the pool number for a single name.", "For each name: h = 0; for each letter h = (h * 31 + code) % pools; then append the name to result[h]."],
-      sol: { py: `def fillPools(names, pools):\n    result = [[] for _ in range(pools)]   # separate lists!\n    for name in names:\n        h = 0\n        for c in name:\n            h = (h * 31 + ord(c)) % pools\n        result[h].append(name)\n    return result`, js: `function fillPools(names, pools) {\n  const result = Array.from({ length: pools }, () => []);  // separate lists!\n  for (const name of names) {\n    let h = 0;\n    for (const c of name) h = (h * 31 + c.charCodeAt(0)) % pools;\n    result[h].push(name);\n  }\n  return result;\n}` },
+      hints: ["Start by making a vector with one empty vector per pool: vector<vector<string>> result(pools).", "Write a small helper that gives the pool number for a single name.", "For each name: h = 0; for each letter c, h = (h * 31 + c) % pools. Then push the name onto result[h]."],
+      sol: `int poolOf(const string& name, int pools) {
+    int h = 0;
+    for (char c : name) h = (h * 31 + c) % pools;
+    return h;
+}
+
+vector<vector<string>> fillPools(
+    const vector<string>& names, int pools) {
+    vector<vector<string>> result(pools);   // all empty
+    for (const string& name : names)
+        result[poolOf(name, pools)].push_back(name);
+    return result;
+}`,
       cx: { t: "O(total letters)", s: "O(names + pools)" } },
     side: [{ t: "Jewels and Stones", slug: "jewels-and-stones", d: "Easy" }, { t: "Check if the Sentence Is Pangram", slug: "check-if-the-sentence-is-pangram", d: "Easy" }],
   },
-
   { n: 14,
     goal: "Keep a hash map correct and quick when two keys want the same place.",
     bug: { name: "Clustering Cockroach", blurb: "Finds its slot taken, squats in the next one, and now nobody else can find theirs." },
     lesson: [
       { h: "It will happen", p: "Two different keys in one bucket: a **collision**. You cannot avoid them. With more keys than buckets, some bucket must hold two.\n\nEven with plenty of room it comes sooner than you think. Among 23 people, the odds are better than even that two share a birthday, though a year has 365 days.\n\nSo the bucket is only a hint. The map must also store the **key itself** and compare it.", key: "Same bucket does not mean same key. Always compare the key." },
-      { h: "Way one: chaining", p: "Let every bucket hold a small list of `[key, value]` pairs. To find a key, go to its bucket and look through that list only. If keys are spread well, the lists stay very short, one or two pairs each.", code: { py: `def get(buckets, key):\n    chain = buckets[hash(key) % len(buckets)]\n    for k, v in chain:\n        if k == key:       # the real key decides\n            return v\n    return None`, js: `// hash(key) stands for any hash function\nfunction get(buckets, key, hash) {\n  const chain = buckets[hash(key) % buckets.length];\n  for (const [k, v] of chain) {\n    if (k === key) return v;  // the real key decides\n  }\n  return null;\n}` } },
-      { h: "Way two: linear probing", p: "Or keep one key per slot. If yours is taken, try the next one, and the next, and wrap around at the end. This is **linear probing**, a kind of *open addressing*.\n\nTo look a key up, walk the same path. If you reach an **empty** slot, the key is not there, because it would have been put in that slot.", code: { py: `def place(slots, key):           # assumes a free slot\n    i = key % len(slots)\n    while slots[i] is not None:\n        i = (i + 1) % len(slots)   # next, wrap around\n    slots[i] = key`, js: `function place(slots, key) {     // assumes a free slot\n  let i = key % slots.length;\n  while (slots[i] !== null) {\n    i = (i + 1) % slots.length;  // next, wrap around\n  }\n  slots[i] = key;\n}` } },
-      { h: "Keep some room", p: "The **load factor** is items divided by buckets. 6 items in 8 buckets is 0.75.\n\nThe fuller the table, the longer the chains or the walks. So hash maps grow, usually when they are about two thirds to three quarters full, and place every key again. Like the dynamic array, that is rare, so the average stays `O(1)`.\n\nThe worst case is still `O(n)`: if every key lands in one bucket, you are searching a plain list.", key: "Average O(1), worst case O(n). Growing in time keeps you average." },
+      { h: "Way one: chaining", p: "Let every bucket hold a small row of key and value. To find a key, go to its bucket and look through that chain only. If keys are spread well, the chains stay very short. `unordered_map` works this way.\n\nA `pair<int, int>` is two values in one box, `first` and `second`. In a loop, `auto& [k, v]` gives both parts a name.", code: `using Chain = vector<pair<int, int>>;   // key, value
+
+int getOr(const vector<Chain>& t, int key, int other) {
+    int size = t.size();
+    for (const auto& [k, v] : t[key % size])
+        if (k == key) return v;   // the real key decides
+    return other;
+}
+vector<Chain> t = {{}, {{1, 50}, {4, 70}}, {}};
+cout << getOr(t, 4, -1) << " " << getOr(t, 7, -1);`, out: "70 -1" },
+      { h: "Way two: linear probing", p: "Or keep one key per slot. If yours is taken, try the next one, and the next, and wrap around at the end. This is **linear probing**, a kind of *open addressing*.\n\nTo look a key up, walk the same path. If you reach an **empty** slot, the key is not there, because it would have been put in that slot. Below, -1 stands for empty.", code: `void place(vector<int>& slots, int key) {
+    int size = slots.size(), i = key % size;
+    while (slots[i] != -1)      // needs a free slot!
+        i = (i + 1) % size;     // next, wrap around
+    slots[i] = key;
+}
+vector<int> slots(4, -1);
+place(slots, 3);
+place(slots, 7);                // 3 is taken, so 0
+for (int s : slots) cout << s << " ";`, out: "7 -1 -1 3" },
+      { h: "Keep some room", p: "The **load factor** is items divided by buckets. 6 items in 8 buckets is 0.75.\n\nThe fuller the table, the longer the chains or the walks. So hash maps grow in time and place every key again, a **rehash**. Like the growing vector, that is rare, so the average stays `O(1)`. It also makes old iterators invalid. If you know that n keys will come, `m.reserve(n)` saves the rehashing.\n\nThe worst case is still `O(n)`: if every key lands in one bucket, you are searching a plain row.", key: "Average O(1), worst case O(n). Growing in time keeps you average." },
       { h: "The deletion trap", p: "With probing you must not simply empty a slot. Suppose B wanted slot 3, found A there, and moved on to slot 4. Now you delete A.\n\nLook for B: slot 3 is empty, so the search stops and says \"not here\". But B is sitting right next door.\n\nThe cure is a marker, a **tombstone**, that says: \"somebody was here, keep walking\". New keys may move in." },
+      { h: "A key of your own", p: "`unordered_map` has no hash for a `pair`, so a grid cell as key does not compile. You can supply one: a struct with an `operator()`, which means the struct can be called like a function. Ours glues both numbers into one and lets the library's hash do the rest. `==` for pairs exists already.\n\nOften there is a simpler way: turn the key into something the library knows, such as the single number `r * cols + c`.", code: `struct CellHash {
+    size_t operator()(const pair<int, int>& p) const {
+        long long both = p.first * 1000003LL + p.second;
+        return hash<long long>()(both);
+    }
+};
+unordered_map<pair<int, int>, int, CellHash> ducks;
+ducks[{2, 5}] = 7;
+cout << ducks[{2, 5}] << " " << ducks.count({5, 2});`, out: "7 0" },
     ],
     questions: [
       { t: "mcq", d: 1, q: "What is a collision in a hash map?", o: ["Two different keys get the same bucket", "The same key is stored a second time", "Two keys have the same value", "A key is not found in its bucket"], why: "Different keys, same bucket number. It is normal, and the map has to cope with it." },
-      { t: "num", d: 1, q: "12 items sit in 16 buckets. What is the load factor, in percent?", a: 75, why: "12 / 16 = 0.75. Many hash maps grow at around this point." },
-      { t: "mcq", d: 1, q: "With chaining, what does one bucket hold?", o: ["A small list of key-value pairs", "Only the key that arrived last", "Only values, without their keys", "The number of the next free bucket"], why: "Everyone who lands there joins the list. The keys must be stored too, to tell them apart." },
+      { t: "num", d: 1, q: "12 items sit in 16 buckets. What is the load factor, in percent?", a: 75, why: "12 / 16 = 0.75. The higher it gets, the more keys share a bucket." },
+      { t: "mcq", d: 1, q: "With chaining, what does one bucket hold?", o: ["A small row of keys with their values", "Only the key that arrived last", "Only values, without their keys", "The number of the next free bucket"], why: "Everyone who lands there joins the chain. The keys must be stored too, to tell them apart." },
       { t: "mcq", d: 1, q: "Linear probing: a key wants slot 3, but slots 3 and 4 are taken. Slots 5 and 6 are free. Where does it go?", o: ["Slot 5", "Slot 6", "Slot 2", "Slot 3"], why: "It tries 3, 4, 5 and takes the first free one." },
-      { t: "out", d: 2, q: "What does this print?", code: `slots = [None] * 5\nfor x in [7, 12, 5]:\n    i = x % 5\n    while slots[i] is not None:\n        i = (i + 1) % 5\n    slots[i] = x\nprint(slots)`, o: ["[5, None, 7, 12, None]", "[5, None, 12, None, None]", "[5, None, 12, 7, None]", "[7, 12, 5, None, None]"], why: "7 takes slot 2. 12 also wants slot 2 and moves on to 3. 5 goes to slot 0. Nobody is overwritten." },
-      { t: "bug", d: 2, q: "Should put x into the next free slot. It crashes near the end of the table. Which line is wrong?", code: `def place(slots, x):\n    i = x % len(slots)\n    while slots[i] is not None:\n        i = i + 1\n    slots[i] = x\n    return i`, line: 4, fix: `        i = (i + 1) % len(slots)`, check: `assert place([None, None, 5], 8) == 0\nassert place([None, 1, None], 4) == 2`, why: "After the last slot the search has to wrap around to slot 0." },
-      { t: "order", d: 2, q: "Rebuild the lookup for a hash map with chaining.", lines: ["def get(buckets, key):", "    chain = buckets[hash(key) % len(buckets)]", "    for k, v in chain:", "        if k == key:", "            return v", "    return None"], check: `b = [[], [(1, "a"), (4, "b")], []]\nassert get(b, 4) == "b"\nassert get(b, 1) == "a"\nassert get(b, 7) is None`, why: "Find the bucket, compare real keys along the chain, and give up only at its end." },
+      { t: "out", d: 2, q: "What does this print? (-1 means empty.)", code: `vector<int> slots(5, -1);
+for (int x : {7, 12, 5}) {
+    int i = x % 5;
+    while (slots[i] != -1) i = (i + 1) % 5;
+    slots[i] = x;
+}
+for (int s : slots) cout << s << " ";`, o: ["5 -1 7 12 -1", "5 -1 12 -1 -1", "5 -1 12 7 -1", "7 12 5 -1 -1"], why: "7 takes slot 2. 12 also wants slot 2 and moves on to 3. 5 goes to slot 0. Nobody is overwritten." },
+      { t: "bug", d: 2, q: "Should put x into the next free slot (-1 is free). It fails near the end of the table. Which line is wrong?", code: `int place(vector<int>& slots, int x) {
+    int size = slots.size();
+    int i = x % size;
+    while (slots[i] != -1)
+        i = i + 1;
+    slots[i] = x;
+    return i;
+}`, line: 5, fix: `        i = (i + 1) % size;`, check: `vector<int> a = {-1, -1, 5}, b = {-1, 1, -1};
+assert(place(a, 8) == 0);
+assert(place(b, 4) == 2);`, why: "After the last slot the search has to wrap around to slot 0. Without the `%` it reads past the end." },
+      { t: "order", d: 2, q: "Rebuild the lookup for a hash map with chaining. It returns -1 if the key is missing.", lines: ["using Chain = vector<pair<int, int>>;", "int get(const vector<Chain>& table, int key) {", "    int size = table.size();", "    for (const auto& [k, v] : table[key % size])", "        if (k == key) return v;", "    return -1;", "}"], check: `vector<Chain> t = {{}, {{1, 50}, {4, 70}}, {}};
+assert(get(t, 4) == 70);
+assert(get(t, 1) == 50);
+assert(get(t, 7) == -1);`, why: "Find the bucket, compare real keys along the chain, and give up only at its end." },
       { t: "num", d: 2, q: "Slots 0 to 9, a key goes to key % 10, linear probing. You insert 23, 33 and 43 into an empty table. In which slot is 43?", a: 5, why: "All three want slot 3. 23 gets it, 33 moves to 4, and 43 passes both and lands in 5." },
       { t: "mcq", d: 3, q: "With linear probing you delete a key by simply emptying its slot. What can go wrong?", o: ["Searches stop early at the new hole", "The next insert removes two keys", "Other keys now hash to new slots", "The table counts as fuller than before"], why: "An empty slot means \"not here\". Keys that once had to walk past this slot can no longer be found." },
-      { t: "mcq", d: 3, q: "n different keys all hash to the same bucket. With plain list chains, how long do all n inserts take together?", o: ["O(n²)", "O(n)", "O(n log n)", "O(1)"], why: "Each insert walks the whole chain to see whether the key exists: 0 + 1 + 2 + ... + (n - 1)." },
+      { t: "mcq", d: 3, q: "n different keys all hash to the same bucket. With plain chains, how long do all n inserts take together?", o: ["O(n²)", "O(n)", "O(n log n)", "O(1)"], why: "Each insert walks the whole chain to see whether the key exists: 0 + 1 + 2 + ... + (n - 1)." },
     ],
     code: { title: "Find a Free Pool", level: "Medium",
-      prompt: "There are `size` pools in a circle, numbered 0 to `size - 1`, and each fits **one** duck. Ducks arrive one by one, each with a ring number from the list `rings`.\n\n- A duck first tries pool `ring % size`.\n- If another duck is in there, it tries the next pool, going from the last pool back to pool 0.\n- If it meets a duck with the **same ring number**, it is a double: it leaves.\n- If it has tried every pool without luck, it leaves too.\n\nReturn the pools at the end: a list with the ring number in each pool, or `None` / `null` where it is empty. Ring numbers are 0 or more and `size` is at least 1.",
-      fn: "takePools", args: ["rings", "size"],
-      tests: [{ args: [[7, 12, 5], 5], out: [5, null, 7, 12, null] }, { args: [[4, 9, 14], 5], out: [9, 14, null, null, 4] }, { args: [[3, 3, 3], 4], out: [null, null, null, 3] }, { args: [[], 3], out: [null, null, null] }, { args: [[1, 2, 3], 2], out: [2, 1] }, { args: [[0, 0], 1], out: [0] }, { args: [[8, 5, 8, 2], 3], out: [5, 2, 8] }, { args: [[10, 20, 30, 20, 11], 10], out: [10, 20, 30, 11, null, null, null, null, null, null] }, { args: [[6], 1], out: [6] }],
-      hints: ["Start with a list of empty pools. A duck may try at most `size` pools, so a counted loop is safer than an endless one.", "Try number t is pool (ring + t) % size. That wraps around by itself.", "For each ring, for t from 0 to size - 1: i = (ring + t) % size. If pools[i] is empty, put the ring there and stop. If pools[i] equals the ring, stop."],
-      sol: { py: `def takePools(rings, size):\n    pools = [None] * size\n    for ring in rings:\n        for t in range(size):            # at most one lap\n            i = (ring + t) % size\n            if pools[i] is None:\n                pools[i] = ring\n                break\n            if pools[i] == ring:         # a double\n                break\n    return pools`, js: `function takePools(rings, size) {\n  const pools = new Array(size).fill(null);\n  for (const ring of rings) {\n    for (let t = 0; t < size; t++) {   // at most one lap\n      const i = (ring + t) % size;\n      if (pools[i] === null) {\n        pools[i] = ring;\n        break;\n      }\n      if (pools[i] === ring) break;    // a double\n    }\n  }\n  return pools;\n}` },
+      prompt: "There are `size` pools in a circle, numbered 0 to `size - 1`, and each fits **one** duck. Ducks arrive one by one, each with a ring number from the vector `rings`.\n\n- A duck first tries pool `ring % size`.\n- If another duck is in there, it tries the next pool, going from the last pool back to pool 0.\n- If it meets a duck with the **same ring number**, it is a double: it leaves.\n- If it has tried every pool without luck, it leaves too.\n\nReturn the pools at the end: a vector with the ring number in each pool, or `-1` where it is empty. Ring numbers go from 0 to 1,000,000,000 and `size` is at least 1.",
+      sig: "vector<int> takePools(const vector<int>& rings, int size)",
+      tests: [{ args: [[7, 12, 5], 5], out: [5, -1, 7, 12, -1] }, { args: [[4, 9, 14], 5], out: [9, 14, -1, -1, 4] }, { args: [[3, 3, 3], 4], out: [-1, -1, -1, 3] }, { args: [[], 3], out: [-1, -1, -1] }, { args: [[1, 2, 3], 2], out: [2, 1] }, { args: [[0, 0], 1], out: [0] }, { args: [[8, 5, 8, 2], 3], out: [5, 2, 8] }, { args: [[10, 20, 30, 20, 11], 10], out: [10, 20, 30, 11, -1, -1, -1, -1, -1, -1] }, { args: [[6], 1], out: [6] }],
+      hints: ["Start with a vector of size places, all -1. A duck may try at most size pools, so a counted loop is safer than an endless one.", "Try number t is pool (ring % size + t) % size. That wraps around by itself.", "For each ring, for t from 0 to size - 1, work out that pool i. If pools[i] is -1, put the ring there and stop. If pools[i] equals the ring, stop."],
+      sol: `vector<int> takePools(const vector<int>& rings, int size) {
+    vector<int> pools(size, -1);
+    for (int ring : rings) {
+        int home = ring % size;
+        for (int t = 0; t < size; t++) {   // one lap
+            int i = (home + t) % size;
+            if (pools[i] == ring) break;   // a double
+            if (pools[i] == -1) {
+                pools[i] = ring;
+                break;                     // leaves the t loop
+            }
+        }
+    }
+    return pools;
+}`,
       cx: { t: "O(n) on average, O(n · size) at worst", s: "O(size)" } },
     side: [{ t: "Design HashMap", slug: "design-hashmap", d: "Easy" }, { t: "Design HashSet", slug: "design-hashset", d: "Easy" }],
   },
-
   { n: 15,
     goal: "Count how often everything appears in one pass, then ask the counts.",
-    bug: { name: "KeyError Katydid", blurb: "Adds one to a count that was never there. Loudly." },
+    bug: { name: "Phantom Key Katydid", blurb: "Asks for a count that was never there, and by asking, puts it there." },
     lesson: [
-      { h: "Tally marks", p: "To count things, keep a map from **item to number**. For each item, add one to its count.\n\nThe first time you meet an item it has no count yet, and `count[x] += 1` would raise a `KeyError`. So ask with a fallback: `count.get(x, 0)` means \"the count of x, or 0 if there is none\".", code: { py: `count = {}\nfor x in items:\n    count[x] = count.get(x, 0) + 1\n\n# or let Python do it:\nfrom collections import Counter\ncount = Counter(items)`, js: `const count = new Map();\nfor (const x of items) {\n  count.set(x, (count.get(x) || 0) + 1);\n}` }, key: "count.get(x, 0) + 1 is the whole trick." },
-      { h: "Count once, ask many times", p: "`s.count(c)` reads the whole string to count one letter. Put it in a loop over the string and you have a hidden `O(n²)`.\n\nBetter: one pass to build the counts, then a second pass to use them. That is `O(n) + O(n)`, still `O(n)`.", code: { py: `def first_unique(s):\n    count = {}\n    for c in s:                  # pass 1: count\n        count[c] = count.get(c, 0) + 1\n    for i, c in enumerate(s):    # pass 2: ask\n        if count[c] == 1:\n            return i\n    return -1`, js: `function firstUnique(s) {\n  const count = new Map();\n  for (const c of s) {                  // pass 1: count\n    count.set(c, (count.get(c) || 0) + 1);\n  }\n  for (let i = 0; i < s.length; i++) {  // pass 2: ask\n    if (count.get(s[i]) === 1) return i;\n  }\n  return -1;\n}` }, key: "One pass to count, one pass to ask." },
-      { h: "Small alphabets", p: "If the items are only the letters a to z, you do not even need a map. A list of 26 counters will do, with `ord(c) - ord(\"a\")` as the index.\n\nIt is quick, and it takes the same 26 places for ten letters or ten million. So the extra memory is `O(1)`." },
-      { h: "Counts as a budget", p: "Can you build the word `\"goose\"` out of a bag of letters? Count the bag. That is your budget. Then spend: for each letter you need, take one off its count. If a count is already 0, you cannot pay.\n\nYou can also compare totals. For each letter, `have // need` says how many times it would stretch, and the scarcest letter decides." },
+      { h: "Tally marks", p: "To count things, keep a map from **item to number** and add one for each item you meet.\n\nIn C++ that is a single line: `cnt[x]++`. The first time you meet `x` it has no count yet, so `[]` **creates** the key with the value 0, and then the `++` makes it 1. For counting, that is exactly what you want.", code: `unordered_map<char, int> cnt;
+for (char c : string("noon")) cnt[c]++;
+cout << cnt['n'] << " " << cnt['o'] << " ";
+cout << cnt.size();`, out: "2 2 2", key: "cnt[x]++ is the whole trick." },
+      { h: "Asking with [] leaves a mark", p: "The same helpfulness bites when you only want to **look**. `if (cnt[x] > 0)` adds the key `x` if it was missing. The answer is right, but the map has grown, and `size()` is now wrong.\n\nTo ask without touching, use `cnt.count(x)`, or `find`. `find` gives an iterator to the entry: `it->first` is the key, `it->second` the value. If the key is missing you get `end()`. On a `const` map, `[]` does not even compile.", code: `unordered_map<string, int> cnt = {{"duck", 3}};
+auto it = cnt.find("duck");
+if (it != cnt.end()) cout << it->second << " ";
+if (cnt["swan"] == 0) cout << "none ";
+cout << cnt.size();       // "swan" moved in`, out: "3 none 2", key: "[] writes. To ask, use find or count." },
+      { h: "Count once, ask many times", p: "`count(s.begin(), s.end(), c)` reads the whole string to count one letter. Put it in a loop over the string and you have a hidden `O(n²)`.\n\nBetter: one pass to build the counts, then a second pass to use them. That is `O(n) + O(n)`, still `O(n)`.", code: `int firstUnique(const string& s) {
+    unordered_map<char, int> cnt;
+    for (char c : s) cnt[c]++;      // pass 1: count
+    int n = s.size();
+    for (int i = 0; i < n; i++)     // pass 2: ask
+        if (cnt[s[i]] == 1) return i;
+    return -1;
+}
+cout << firstUnique("noodle");`, out: "0", key: "One pass to count, one pass to ask." },
+      { h: "Small alphabets", p: "If the items are only the letters a to z, you do not even need a map. A `vector<int> cnt(26)` will do, with `c - 'a'` as the index.\n\nIt is quick, and it takes the same 26 places for ten letters or ten million. So the extra memory is `O(1)`.\n\nBe sure the letters really are a to z. For `'D'`, `c - 'a'` is negative, and you write in front of the array." },
+      { h: "Walking over the counts", p: "A map is a row of pairs, and `for (auto& [key, n] : cnt)` hands you each key with its number. Write `const auto&` if you only read.\n\nWith an `unordered_map` the order is anybody's guess, so never print it or compare it as if it were fixed. The sorted `map` costs `O(log n)` per step, and it walks from the smallest key to the largest.", code: `map<char, int> cnt;                // sorted by key
+for (char c : string("goose")) cnt[c]++;
+for (const auto& [c, n] : cnt)
+    cout << c << n << " ";`, out: "e1 g1 o2 s1" },
+      { h: "Counts as a budget", p: "Can you build the word \"goose\" out of a bag of letters? Count the bag. That is your budget. Then spend: for each letter you need, take one off its count. If a count is already 0, you cannot pay.\n\nYou can also compare totals. For each letter, `have / need` says how many times it would stretch, and the scarcest letter decides. Whole-number division does the rounding down for you." },
     ],
     questions: [
-      { t: "out", d: 1, q: "What does this print?", code: `count = {}\nfor c in "noon":\n    count[c] = count.get(c, 0) + 1\nprint(count["o"])`, o: ["2", "1", "4", "0"], why: "There are two o's. Each one adds 1 to the count under the key \"o\"." },
-      { t: "mcq", d: 1, q: "x is not a key of the dict count. What does count.get(x, 0) give you?", o: ["0", "None", "x", "A KeyError"], why: "The second argument is the fallback. Without it you would get None, and count[x] would raise a KeyError." },
+      { t: "out", d: 1, q: "What does this print?", code: `unordered_map<char, int> cnt;
+for (char c : string("banana")) cnt[c]++;
+cout << cnt['n'];`, o: ["2", "1", "3", "6"], why: "There are two n's. Each one adds 1 to the count under the key 'n'." },
+      { t: "mcq", d: 1, q: "x is not a key of the map cnt. What does the expression cnt[x] do?", o: ["Adds x with the value 0", "Gives 0 and adds nothing", "Stops the program", "Gives a leftover value from memory"], why: "`[]` creates a missing key and starts it at 0. Handy for counting, a trap for asking." },
       { t: "num", d: 1, q: "How many keys does the frequency map of \"bananas\" have?", a: 4, why: "One key per different letter: b, a, n, s." },
-      { t: "mcq", d: 1, q: "How long does it take to build the frequency map of n items?", o: ["O(n)", "O(n²)", "O(log n)", "O(1)"], why: "One pass, and each item costs one O(1) update on average." },
-      { t: "out", d: 2, q: "What does this print?", code: `s = "swiss"\ncount = {}\nfor c in s:\n    count[c] = count.get(c, 0) + 1\nfor i in range(len(s)):\n    if count[s[i]] == 1:\n        print(i)\n        break`, o: ["1", "0", "2", "w"], why: "s appears three times. The w at index 1 is the first letter with a count of 1, and it prints the index, not the letter." },
-      { t: "bug", d: 2, q: "Can `note` be built from `letters`, using each letter once? Which line is wrong?", code: `def can_build(note, letters):\n    count = {}\n    for c in letters:\n        count[c] = count.get(c, 0) + 1\n    for c in note:\n        if count.get(c, 0) == 0:\n            return False\n        count[c] = 0\n    return True`, line: 8, fix: `        count[c] -= 1`, check: `assert can_build("aa", "aab") is True\nassert can_build("aa", "ab") is False\nassert can_build("", "x") is True`, why: "Using one letter spends one, not all of them. With = 0 the second a is refused although it is there." },
-      { t: "order", d: 2, q: "Rebuild the function that returns the most common item.", lines: ["def most_common(a):", "    count, best = {}, None", "    for x in a:", "        count[x] = count.get(x, 0) + 1", "        if best is None or count[x] > count[best]:", "            best = x", "    return best"], check: `assert most_common([1, 2, 2]) == 2\nassert most_common([5]) == 5\nassert most_common([3, 3, 4, 4, 4]) == 4`, why: "Update the count first, then see whether x has overtaken the leader." },
-      { t: "multi", d: 2, q: "You have only the counts of a list, not the list. Which questions can you still answer? Pick all.", o: ["Does any value repeat?", "Which value is most common?", "At which index is the last 7?", "Was the list sorted?"], n: 2, why: "Counting forgets where the items were. It only remembers how many there are of each." },
+      { t: "mcq", d: 1, q: "How long does it take on average to build the frequency map of n items with an unordered_map?", o: ["O(n)", "O(n²)", "O(log n)", "O(1)"], why: "One pass, and each item costs one O(1) update on average." },
+      { t: "out", d: 2, q: "What does this print?", code: `unordered_map<int, int> cnt;
+for (int x : {4, 4, 9}) cnt[x]++;
+if (cnt[7] == 0) cout << "no 7, ";
+cout << cnt.size();`, o: ["no 7, 3", "no 7, 2", "3", "2"], why: "The test `cnt[7] == 0` is true, but it also puts the key 7 into the map. `cnt.count(7)` would have left it at 2." },
+      { t: "bug", d: 2, q: "Can `note` be built from the letters in `bag`, using each letter once? Which line is wrong?", code: `bool canBuild(const string& note, const string& bag) {
+    unordered_map<char, int> cnt;
+    for (char c : bag) cnt[c]++;
+    for (char c : note) {
+        if (cnt[c] == 0) return false;
+        cnt[c] = 0;
+    }
+    return true;
+}`, line: 6, fix: `        cnt[c]--;`, check: `assert(canBuild("aa", "aab"));
+assert(!canBuild("aa", "ab"));
+assert(canBuild("", "x"));`, why: "Using one letter spends one, not all of them. With `= 0` the second a is refused although it is there." },
+      { t: "order", d: 2, q: "Rebuild the function that returns the most common item of a non-empty array.", lines: ["int mostCommon(const vector<int>& a) {", "    unordered_map<int, int> cnt; int best = a[0];", "    for (int x : a) {", "        cnt[x]++;", "        if (cnt[x] > cnt[best]) best = x;", "    }", "    return best;", "}"], check: `assert(mostCommon({1, 2, 2}) == 2);
+assert(mostCommon({5}) == 5);
+assert(mostCommon({3, 3, 4, 4, 4}) == 4);`, why: "Update the count first, then see whether x has overtaken the leader." },
+      { t: "multi", d: 2, q: "You have only the counts of an array, not the array. Which questions can you still answer? Pick all.", o: ["Does any value repeat?", "Which value is most common?", "At which index is the last 7?", "Was the array sorted?"], n: 2, why: "Counting forgets where the items were. It only remembers how many there are of each." },
       { t: "mcq", d: 3, q: "You count the letters a to z in a text of n letters, using 26 counters. How much extra memory is that?", o: ["O(1)", "O(n)", "O(log n)", "O(n²)"], why: "26 is a constant. The counters do not get more when the text gets longer." },
-      { t: "mcq", d: 3, q: "You have the counts of n items and want the values from most to least common in O(n). What helps?", o: ["One bucket per count, from 1 to n", "Sorting the values by their count", "A second map from value to index", "Checking every pair of counts"], why: "No count can be above n, so put each value in bucket number `count` and read the buckets backwards. Sorting costs O(n log n)." },
+      { t: "mcq", d: 3, q: "You have the counts of n items and want the values from most to least common in O(n). What helps?", o: ["One bucket per count, from 1 to n", "Sorting the values by their count", "A second map from value to index", "Checking every pair of counts"], why: "No count can be above n, so put each value in the bucket with its count as number and read the buckets backwards. Sorting costs O(n log n)." },
     ],
     code: { title: "Alphabet Soup", level: "Easy",
-      prompt: "The soup is a string of floating `letters`. The duck wants to spell `word` as many times as it can. Every letter in the soup can be used only once.\n\nReturn how many complete copies of `word` it can spell. `word` has at least one letter and may use a letter more than once, so spelling `\"goose\"` needs two o's each time.\n\nThe soup can hold 200,000 letters.",
-      fn: "spellCount", args: ["word", "letters"],
+      prompt: "The soup is a string of floating `letters`. The duck wants to spell `word` as many times as it can. Every letter in the soup can be used only once.\n\nReturn how many complete copies of `word` it can spell. `word` has at least one letter and may use a letter more than once, so spelling `\"goose\"` needs two o's each time.\n\nAll letters are lowercase. The soup can hold 1,000,000 of them.",
+      sig: "int spellCount(const string& word, const string& letters)",
       tests: [{ args: ["duck", "kcudduckx"], out: 2 }, { args: ["goose", "gooseooseg"], out: 2 }, { args: ["goose", "gose"], out: 0 }, { args: ["a", ""], out: 0 }, { args: ["aa", "aaaaa"], out: 2 }, { args: ["abc", "aabbbbcc"], out: 2 }, { args: ["quack", "quack"], out: 1 }, { args: ["z", "abc"], out: 0 }, { args: ["noon", "noonnoonoo"], out: 2 }],
-      perf: { make: () => ["quack", "kcauq".repeat(30000)], note: "150,000 letters of soup. Count them once; do not fish them out one by one." },
-      hints: ["Count the letters in the soup, and count the letters in the word.", "If the word needs 2 o's and the soup has 7, the o's last for 3 copies.", "For each different letter of the word, work out have // need. The smallest of these numbers is the answer."],
-      sol: { py: `from collections import Counter\n\ndef spellCount(word, letters):\n    have, need = Counter(letters), Counter(word)\n    # the scarcest letter decides\n    return min(have[c] // need[c] for c in need)`, js: `function spellCount(word, letters) {\n  const tally = (s) => {\n    const m = new Map();\n    for (const c of s) m.set(c, (m.get(c) || 0) + 1);\n    return m;\n  };\n  const have = tally(letters), need = tally(word);\n  let copies = Infinity;\n  for (const [c, n] of need) {   // the scarcest letter decides\n    copies = Math.min(copies, Math.floor((have.get(c) || 0) / n));\n  }\n  return copies;\n}` },
+      perf: { make: () => ["quack", "kcauq".repeat(200000)], out: 200000, note: "1,000,000 letters of soup. Count them once; do not fish them out one by one.",
+        slow: `int spellCount(const string& word, const string& letters) {
+    string soup = letters;
+    int copies = 0;
+    while (true) {
+        for (char c : word) {
+            int at = soup.find(c);     // -1: not there
+            if (at == -1) return copies;
+            soup.erase(at, 1);         // everyone slides
+        }
+        copies++;
+    }
+}` },
+      hints: ["Count the letters in the soup, and count the letters in the word.", "If the word needs 2 o's and the soup has 7, the o's last for 3 copies.", "For each different letter of the word, work out have / need. The smallest of these numbers is the answer."],
+      sol: `int spellCount(const string& word, const string& letters) {
+    vector<int> have(26), need(26);
+    for (char c : letters) have[c - 'a']++;
+    for (char c : word) need[c - 'a']++;
+    int copies = letters.size();        // never more
+    for (int i = 0; i < 26; i++)        // scarcest decides
+        if (need[i] > 0)
+            copies = min(copies, have[i] / need[i]);
+    return copies;
+}`,
       cx: { t: "O(n)", s: "O(1) for a fixed alphabet" } },
     side: [{ t: "First Unique Character in a String", slug: "first-unique-character-in-a-string", d: "Easy" }, { t: "Ransom Note", slug: "ransom-note", d: "Easy" }, { t: "Unique Number of Occurrences", slug: "unique-number-of-occurrences", d: "Easy" }],
   },
-
   { n: 16,
     goal: "Answer \"have I seen this before?\" in a single step.",
     bug: { name: "Déjà Vu Dragonfly", blurb: "Compares each stone with all the others, because it cannot remember a single one." },
     lesson: [
-      { h: "A map without values", p: "Sometimes you do not care how many, only **whether**. A **set** is a hash map that keeps the keys and forgets the values.\n\nAdding, removing and checking are `O(1)` on average. Adding something that is already there does nothing, so a set never holds doubles.", code: { py: `seen = set()\nseen.add(4)\nseen.add(4)            # no effect\nprint(4 in seen)       # True\nprint(len(seen))       # 1\nprint(set([3, 1, 3]))  # {1, 3}`, js: `const seen = new Set();\nseen.add(4);\nseen.add(4);                   // no effect\nconsole.log(seen.has(4));      // true\nconsole.log(seen.size);        // 1\nconsole.log(new Set([3, 1, 3])); // Set {3, 1}` } },
-      { h: "Have I seen you?", p: "Does a list contain a double? Comparing all pairs is `O(n²)`. Instead, walk once and carry a set of everything you have passed. Ask first, then add.\n\nIf you add first, every item finds itself and the answer is always yes.", code: { py: `def has_double(a):\n    seen = set()\n    for x in a:\n        if x in seen:\n            return True\n        seen.add(x)\n    return False`, js: `function hasDouble(a) {\n  const seen = new Set();\n  for (const x of a) {\n    if (seen.has(x)) return true;\n    seen.add(x);\n  }\n  return false;\n}` }, key: "Ask first, then add." },
-      { h: "List or set?", p: "In Python, `x in items` looks the same for a list and a set. The cost is not the same at all.\n\n- List: walks through the items, `O(n)`\n- Set: computes the bucket, `O(1)` on average\n\nTen thousand checks against a list of ten thousand items is up to a hundred million steps. Turn the list into a set once, and it is ten thousand.", key: "Many `in` checks? Make it a set first." },
-      { h: "Comparing two sets", p: "What do two groups have in common? Make a set of one and check the other against it.\n\nPython has signs for it: `a & b` (in both), `a | b` (in either), `a - b` (in a only).", code: { py: `a, b = {1, 2, 3}, {2, 3, 4}\nboth = a & b      # {2, 3}\neither = a | b    # {1, 2, 3, 4}\nonly_a = a - b    # {1}`, js: `const a = new Set([1, 2, 3]), b = new Set([2, 3, 4]);\nconst both = [...a].filter((x) => b.has(x));    // [2, 3]\nconst either = new Set([...a, ...b]);           // 1, 2, 3, 4\nconst onlyA = [...a].filter((x) => !b.has(x));  // [1]` } },
-      { h: "Start only at a start", p: "Here is a set doing something clever. In `[8, 3, 9, 1, 10, 2]`, what is the longest chain of numbers in a row? It is 1, 2, 3 or 8, 9, 10: length 3.\n\nPut everything in a set. A chain **starts** at x only if `x - 1` is not in the set. From each start, count upwards.\n\nEvery number is visited by one chain only, so this is `O(n)`, without sorting." },
+      { h: "A map without values", p: "Sometimes you do not care how many, only **whether**. A **set** is a hash map that keeps the keys and forgets the values. In C++ it is `unordered_set`, and `set` is its sorted cousin.\n\n`insert`, `erase` and `count` are `O(1)` on average. Inserting something that is already there does nothing, so a set never holds doubles.\n\nUnlike `[]` on a map, `count` only looks. It adds nothing.", code: `unordered_set<int> seen;
+seen.insert(4);
+seen.insert(4);              // no effect
+cout << seen.count(4) << " " << seen.count(9) << " ";
+cout << seen.size();`, out: "1 0 1" },
+      { h: "Have I seen you?", p: "Does an array contain a double? Comparing all pairs is `O(n²)`. Instead, walk once and carry a set of everything you have passed. Ask first, then insert. If you insert first, every item finds itself and the answer is always yes.\n\nThere is a shortcut that does both. `insert` reports back in a pair, and its `second` part is `true` only if the value was **new**: `if (!seen.insert(x).second) return true;`", code: `bool hasDouble(const vector<int>& a) {
+    unordered_set<int> seen;
+    for (int x : a) {
+        if (seen.count(x)) return true;
+        seen.insert(x);
+    }
+    return false;
+}
+if (hasDouble({3, 8, 3})) cout << "yes ";
+if (!hasDouble({3, 8})) cout << "no";`, out: "yes no", key: "Ask first, then insert." },
+      { h: "Vector or set?", p: "Is x in there? A vector can only answer by walking through its items, `O(n)`. A set computes the bucket, `O(1)` on average.\n\nTen thousand checks against a vector of ten thousand items is up to a hundred million steps. Pour the vector into a set once, and it is ten thousand. The two markers `begin()` and `end()` say what to pour.", code: `vector<int> a = {3, 1, 3, 3};
+unordered_set<int> s(a.begin(), a.end());
+cout << a.size() << " " << s.size();`, out: "4 2", key: "Many membership checks? Make it a set first." },
+      { h: "Comparing two groups", p: "What do two groups have in common? Make a set of one and check the other against it. That is n + m steps instead of n times m.\n\nThe other doubles in `b` would be reported again, though. Erase each value from the set once you have reported it, and it can only match one time.", code: `vector<int> a = {1, 2, 3}, b = {3, 4, 2, 3};
+unordered_set<int> left(a.begin(), a.end());
+for (int x : b) {
+    if (!left.count(x)) continue;
+    cout << x << " ";      // in both
+    left.erase(x);         // report it only once
+}`, out: "3 2" },
+      { h: "Start only at a start", p: "Here is a set doing something clever. In `{8, 3, 9, 1, 10, 2}`, what is the longest chain of numbers in a row? It is 1, 2, 3 or 8, 9, 10: length 3.\n\nPut everything in a set. A chain **starts** at x only if `x - 1` is not in the set. From each start, count upwards.\n\nEvery number is visited by one chain only, so this is `O(n)`, without sorting." },
     ],
     questions: [
-      { t: "out", d: 1, q: "What does this print?", code: `a = [3, 3, 1, 3, 2]\nprint(len(set(a)))`, o: ["3", "5", "2", "1"], why: "The set keeps one of each: 1, 2 and 3." },
-      { t: "mcq", d: 1, q: "You add a value to a set that already contains it. What happens?", o: ["Nothing changes", "It is stored twice", "An error is raised", "It is removed"], why: "A set only knows \"in\" or \"not in\". Adding it again changes neither." },
-      { t: "mcq", d: 1, q: "s is a set of n items. What does `x in s` cost on average?", o: ["O(1)", "O(n)", "O(log n)", "O(n log n)"], why: "It hashes x and looks in one bucket. For a list the same line would be O(n)." },
+      { t: "out", d: 1, q: "What does this print?", code: `vector<int> a = {3, 3, 1, 3, 2};
+unordered_set<int> s(a.begin(), a.end());
+cout << s.size();`, o: ["3", "5", "2", "1"], why: "The set keeps one of each: 1, 2 and 3." },
+      { t: "mcq", d: 1, q: "You insert a value into a set that already contains it. What happens?", o: ["Nothing changes", "It is stored twice", "The program stops", "It is removed"], why: "A set only knows \"in\" or \"not in\". Inserting it again changes neither." },
+      { t: "mcq", d: 1, q: "s is an unordered_set of n items. What does s.count(x) cost on average?", o: ["O(1)", "O(n)", "O(log n)", "O(n log n)"], why: "It hashes x and looks in one bucket. Counting in a vector would be O(n), and the sorted `set` takes O(log n)." },
       { t: "num", d: 1, q: "a = {1, 2, 3, 4} and b = {3, 4, 5}. How many items are in both sets?", a: 2, why: "Only 3 and 4 are in both." },
-      { t: "out", d: 2, q: "What does this print?", code: `seen = set()\nfor x in [4, 9, 2, 9, 4]:\n    if x in seen:\n        print(x)\n        break\n    seen.add(x)`, o: ["9", "4", "2", "None"], why: "Walking left to right, the first value to turn up a second time is 9, at index 3. The second 4 comes later." },
-      { t: "bug", d: 2, q: "Should return the first value that turns up a second time. Which line is wrong?", code: `def first_repeat(a):\n    seen = set()\n    for x in a:\n        if x in seen:\n            return x\n        seen = {x}\n    return None`, line: 6, fix: `        seen.add(x)`, check: `assert first_repeat([1, 2, 1]) == 1\nassert first_repeat([5, 5]) == 5\nassert first_repeat([1, 2]) is None`, why: "seen = {x} throws the old set away and starts a new one, so it only remembers the item just before." },
-      { t: "order", d: 2, q: "Rebuild the function that returns the first value of b that is not in a.", lines: ["def first_new(a, b):", "    known = set(a)", "    for x in b:", "        if x not in known:", "            return x", "    return None"], check: `assert first_new([1, 2], [2, 3, 1]) == 3\nassert first_new([1], [1]) is None\nassert first_new([], [4, 5]) == 4`, why: "Build the set once, before the loop. Then each check is O(1), and None is the answer only after all of b." },
-      { t: "mcq", d: 2, q: "`items` is a list of 10,000 values. You run `x in items` for 10,000 values that are not in it. About how many comparisons?", o: ["100 million", "10,000", "20,000", "1 million"], why: "Every failed check reads the whole list: 10,000 × 10,000. With a set it would be about 10,000 lookups." },
+      { t: "out", d: 2, q: "What does this print?", code: `unordered_set<int> seen;
+for (int x : {4, 9, 2, 9, 4}) {
+    if (!seen.insert(x).second) {
+        cout << x;
+        break;
+    }
+}`, o: ["9", "4", "2", "94"], why: "`insert(x).second` is false when x was there already. Walking left to right, that first happens at the second 9. The second 4 comes later." },
+      { t: "bug", d: 2, q: "Should return the first value that turns up a second time, or -1. Which line is wrong?", code: `int firstRepeat(const vector<int>& a) {
+    unordered_set<int> seen;
+    for (int x : a) {
+        if (seen.count(x)) return x;
+        seen = {x};
+    }
+    return -1;
+}`, line: 5, fix: `        seen.insert(x);`, check: `assert(firstRepeat({1, 2, 1}) == 1);
+assert(firstRepeat({5, 5}) == 5);
+assert(firstRepeat({1, 2}) == -1);`, why: "`seen = {x}` throws the old contents away and starts again, so the set only remembers the item just before." },
+      { t: "order", d: 2, q: "Rebuild the function that returns the first value of b that is not in a, or -1.", lines: ["int firstNew(const vector<int>& a, const vector<int>& b) {", "    unordered_set<int> known(a.begin(), a.end());", "    for (int x : b)", "        if (!known.count(x)) return x;", "    return -1;", "}"], check: `assert(firstNew({1, 2}, {2, 3, 1}) == 3);
+assert(firstNew({1}, {1}) == -1);
+assert(firstNew({}, {4, 5}) == 4);`, why: "Build the set once, before the loop. Then each check is O(1), and -1 is the answer only after all of b." },
+      { t: "mcq", d: 2, q: "v is a vector of 10,000 values. You search it for 10,000 values that are not in it, one after the other. About how many comparisons?", o: ["100 million", "10,000", "20,000", "1 million"], why: "Every failed search reads the whole vector: 10,000 × 10,000. With a set it would be about 10,000 lookups." },
       { t: "mcq", d: 3, q: "You look for the longest chain of consecutive numbers with a set. When do you start counting up from x?", o: ["Only if x - 1 is not in the set", "Only if x + 1 is not in the set", "From every x, to be on the safe side", "Only if x is the smallest number"], why: "If x - 1 is there, x is in the middle of a chain that will be counted from its start. That is what keeps it O(n)." },
-      { t: "mcq", d: 3, q: "Are there two equal values at most k places apart? You walk along with a set. What should it hold?", o: ["Only the last k values", "Every value seen so far", "The indexes of all repeats", "The k largest values"], why: "A repeat further back than k does not count, so drop the value that has fallen out of reach." },
+      { t: "mcq", d: 3, q: "Are there two equal values at most k places apart? You walk along with a set. What should it hold?", o: ["Only the last k values", "Every value seen so far", "The indexes of all repeats", "The k largest values"], why: "A repeat further back than k does not count, so erase the value that has fallen out of reach." },
     ],
     code: { title: "The Longest Convoy", level: "Medium",
-      prompt: "Every duck wears a ring with a number. Ducks whose numbers follow each other, such as 7, 8, 9, form a **convoy**. It does not matter where in the list they are.\n\nGiven the list `rings`, return the length of the longest convoy. Numbers can be negative and can appear more than once; doubles do not make a convoy longer. An empty list gives 0.\n\nThere may be 100,000 rings. Aim for `O(n)`.",
-      fn: "longestConvoy", args: ["rings"],
+      prompt: "Every duck wears a ring with a number. Ducks whose numbers follow each other, such as 7, 8, 9, form a **convoy**. It does not matter where in the row they are.\n\nGiven the vector `rings`, return the size of the longest convoy. Numbers lie between -1,000,000,000 and 1,000,000,000 and can appear more than once; doubles do not make a convoy longer. No rings at all gives 0.\n\nThere may be 200,000 rings. Aim for `O(n)`.",
+      sig: "int longestConvoy(const vector<int>& rings)",
       tests: [{ args: [[8, 3, 9, 1, 10, 2, 11]], out: 4 }, { args: [[5, 5, 6]], out: 2 }, { args: [[]], out: 0 }, { args: [[42]], out: 1 }, { args: [[10, 20, 30]], out: 1 }, { args: [[-1, 1, 0, -2]], out: 4 }, { args: [[7, 7, 7]], out: 1 }, { args: [[4, 2, 1, 3, 6, 7, 8, 9, 10]], out: 5 }, { args: [[100, 1, 99, 2, 98]], out: 3 }],
-      perf: { make: () => { const a = []; for (let i = 0; i < 60000; i++) a.push((i * 7919) % 60000); return [a]; }, note: "60,000 rings that form one giant convoy. Counting up from every single duck takes far too long." },
-      hints: ["Is number x + 1 there? Many such questions at O(1) each: that calls for a set.", "Count upwards only from a duck that leads a convoy. How can you tell that nobody swims in front of x?", "Put all rings in a set. For each x in the set with x - 1 not in it: count y = x, x + 1, ... while y is in the set. Keep the longest."],
-      sol: { py: `def longestConvoy(rings):\n    have = set(rings)\n    best = 0\n    for x in have:\n        if x - 1 in have:\n            continue             # not the leader of a convoy\n        end = x\n        while end + 1 in have:\n            end += 1\n        best = max(best, end - x + 1)\n    return best`, js: `function longestConvoy(rings) {\n  const have = new Set(rings);\n  let best = 0;\n  for (const x of have) {\n    if (have.has(x - 1)) continue;  // not the leader of a convoy\n    let end = x;\n    while (have.has(end + 1)) end += 1;\n    best = Math.max(best, end - x + 1);\n  }\n  return best;\n}` },
+      perf: { make: () => { const a = []; for (let i = 0; i < 200000; i++) a.push((i * 7919) % 200000); return [a]; }, out: 200000, note: "200,000 rings that form one giant convoy. Counting up from every single duck takes far too long.",
+        slow: `int longestConvoy(const vector<int>& rings) {
+    unordered_set<int> have(rings.begin(), rings.end());
+    int best = 0;
+    for (int x : have) {               // from every duck
+        int end = x;
+        while (have.count(end + 1)) end++;
+        best = max(best, end - x + 1);
+    }
+    return best;
+}` },
+      hints: ["Is number x + 1 there? Many such questions at O(1) each: that calls for a set.", "Count upwards only from a duck that leads a convoy. How can you tell that nobody swims in front of x?", "Put all rings in a set. For each x in the set with x - 1 not in it: count up from x while the next number is in the set. Keep the longest."],
+      sol: `int longestConvoy(const vector<int>& rings) {
+    unordered_set<int> have(rings.begin(), rings.end());
+    int best = 0;
+    for (int x : have) {
+        if (have.count(x - 1)) continue;   // not a leader
+        int end = x;
+        while (have.count(end + 1)) end++;
+        best = max(best, end - x + 1);
+    }
+    return best;
+}`,
       cx: { t: "O(n)", s: "O(n)" } },
     side: [{ t: "Contains Duplicate", slug: "contains-duplicate", d: "Easy" }, { t: "Intersection of Two Arrays", slug: "intersection-of-two-arrays", d: "Easy" }, { t: "Contains Duplicate II", slug: "contains-duplicate-ii", d: "Easy" }],
   },
-
   { n: 17,
     goal: "Turn \"find a pair\" into \"look up the one partner that fits\".",
     bug: { name: "Quadratic Gnat", blurb: "Harmless in tens, unbearable in thousands. Introduces every stone to every other stone." },

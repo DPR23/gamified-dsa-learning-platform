@@ -1,0 +1,23 @@
+cpp/dist/ holds a C++ compiler and its libraries, built for the browser. It comes from the npm package
+browsercc 0.1.1 (https://github.com/BertalanD/browsercc) and is unpacked by tools/get-cpp.sh.
+
+- browsercc, by Daniel Bertalan: MIT License.
+- LLVM, Clang, compiler-rt, libc++ and libc++abi (https://llvm.org): Apache License 2.0 with LLVM Exceptions.
+  https://llvm.org/LICENSE.txt
+  Changed here: the index checks in a few libc++ headers also report the index and the size (see cpp/build.js).
+- wasi-libc (https://github.com/WebAssembly/wasi-libc): Apache License 2.0 with LLVM Exceptions, Apache License 2.0
+  or MIT. It contains parts of musl (https://musl.libc.org, MIT License) and cloudlibc (BSD 2-Clause License).
+- Emscripten's JavaScript runtime (https://emscripten.org): MIT License.
+
+MIT License, as it applies to browsercc, musl and Emscripten:
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the Software without restriction, including without limitation the
+rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit
+persons to whom the Software is furnished to do so, subject to the following conditions: The above copyright notice
+and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE
+WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
