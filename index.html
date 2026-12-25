@@ -2,23 +2,72 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Quack the Code</title>
+<title>Quack the Code: learn data structures and algorithms in C++</title>
+<!--web-only-->
+<meta name="description" content="A free browser game that teaches data structures and algorithms in C++. 100 levels with lessons, drills, bug battles and code that runs in your browser.">
+<link rel="canonical" href="https://dpr23.github.io/gamified-dsa-learning-platform/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Quack the Code">
+<meta property="og:title" content="Quack the Code: learn data structures and algorithms in C++">
+<meta property="og:description" content="A free browser game that teaches data structures and algorithms in C++. 100 levels with lessons, drills, bug battles and code that runs in your browser.">
+<meta property="og:url" content="https://dpr23.github.io/gamified-dsa-learning-platform/">
+<meta property="og:image" content="https://dpr23.github.io/gamified-dsa-learning-platform/thumb.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A big yellow rubber duck on a river with bugs in the reeds, and the words: Quack the Code, 100 levels of data structures and algorithms in C++">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Quack the Code: learn data structures and algorithms in C++">
+<meta name="twitter:description" content="A free browser game that teaches data structures and algorithms in C++. 100 levels with lessons, drills, bug battles and code that runs in your browser.">
+<meta name="twitter:image" content="https://dpr23.github.io/gamified-dsa-learning-platform/thumb.png">
+<meta name="twitter:image:alt" content="A big yellow rubber duck on a river with bugs in the reeds, and the words: Quack the Code, 100 levels of data structures and algorithms in C++">
+<meta name="theme-color" content="#17788a">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": ["WebApplication", "LearningResource"],
+  "name": "Quack the Code",
+  "url": "https://dpr23.github.io/gamified-dsa-learning-platform/",
+  "image": "https://dpr23.github.io/gamified-dsa-learning-platform/thumb.png",
+  "description": "A free browser game that teaches data structures and algorithms in C++. 100 levels with lessons, drills, bug battles and code that runs in your browser.",
+  "applicationCategory": "EducationalApplication",
+  "browserRequirements": "Needs JavaScript and WebAssembly",
+  "inLanguage": "en",
+  "isAccessibleForFree": true,
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+  "teaches": ["C++", "Arrays and Big-O", "Strings and hashing", "Two pointers and sliding windows", "Stacks and queues", "Linked lists", "Recursion and backtracking", "Sorting and binary search", "Trees, heaps and tries", "Graphs", "Greedy algorithms, bits and dynamic programming"]
+}
+</script>
+<noscript><style>#hud,#app-icons{display:none!important}#screen .loading{padding:14vh 20px}#screen .loading p{margin-top:14px}</style></noscript>
 <link rel="artifact-thumbnail" href="thumb.png">
-<meta name="claude:search" content="A game that teaches 100 hours of data structures and algorithms. You are a rubber duck on a river of 100 levels in ten illustrated regions, fighting programming bugs with quiz attacks, running algorithms by hand in drills, and solving code problems in C++ that are compiled in the browser and run against real tests. There is a C++ scratch pad too. Boss battles, arcade, daily review, hats and badges. Also: DSA in C++, DSA course, LeetCode practice, coding quest like Duolingo.">
+<meta name="claude:search" content="A game that teaches data structures and algorithms. You are a rubber duck on a river of 100 levels in ten illustrated regions, fighting programming bugs with quiz attacks, running algorithms by hand in drills, and solving code problems in C++ that are compiled in the browser and run against real tests. There is a C++ scratch pad too. Boss battles, arcade, daily review, hats and badges. Also: DSA in C++, DSA course, interview practice, coding quest.">
+<!--end-web-only-->
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Figtree:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="css/fonts.css">
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="css/motion.css">
 <link rel="stylesheet" href="css/battle.css">
 <link rel="stylesheet" href="css/code.css">
+<link rel="stylesheet" href="css/app.css">
 </head>
 <body>
 <header id="hud">
   <a class="brand" href="#river" aria-label="Quack the Code, back to the river"><span id="hud-duck"></span><span class="rk"><b id="hud-rank">Egg</b><span class="xp"><i id="hud-xp"></i></span><small id="hud-xpn"></small></span></a>
   <nav id="nav" aria-label="Main"></nav>
-  <div class="chips"><span id="hud-hours" class="chip" title="Hours on the water"><b>0</b><small>h</small></span><span id="hud-stars" class="chip" title="Stars"><b>0</b></span><span id="hud-streak" class="chip" title="Day streak"><b>0</b></span><span id="hud-crumbs" class="chip" title="Bread crumbs"><b>0</b></span><button id="hud-snd" class="btn icon" type="button" aria-label="Sound"></button></div>
+  <div class="chips"><span id="hud-hours" class="chip" title="Hours on the water"><b>0</b><small aria-hidden="true">h</small><span class="sr">hours on the water</span></span><span id="hud-stars" class="chip" title="Stars"><b>0</b><span class="sr">stars</span></span><span id="hud-streak" class="chip" title="Day streak"><b>0</b><span class="sr">day streak</span></span><span id="hud-crumbs" class="chip" title="Bread crumbs"><b>0</b><span class="sr">bread crumbs</span></span><button id="hud-snd" class="btn icon" type="button" aria-label="Sound"></button></div>
 </header>
-<main id="screen"><p id="app-icons" class="loading">Inflating the duck…</p></main>
+<main id="screen"><p id="app-icons" class="loading">Inflating the duck…</p><!--web-only-->
+<noscript><div class="loading">
+<h1>Quack the Code</h1>
+<p>A free game that teaches data structures and algorithms in C++, in 100 levels.</p>
+<p>It runs in your browser and needs JavaScript. Please switch JavaScript on and load the page again.</p>
+<p><a href="support.html">Help</a> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · <a href="licences.html">Licences</a></p>
+</div></noscript>
+<!--end-web-only--></main>
 <div id="shore" aria-hidden="true"></div>
 <div id="modal" hidden></div>
 <div id="toasts" aria-live="polite"></div>
@@ -39,6 +88,7 @@
 <script src="data/r09.js"></script>
 <script src="data/r10.js"></script>
 <script src="js/core.js"></script>
+<script src="js/app.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/play.js"></script>
 <script src="js/battle.js"></script>

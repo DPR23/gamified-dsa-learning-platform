@@ -5,7 +5,7 @@
    borrows its memory, its table and its functions. See tools() below. The files come from cpp/dist/ (tools/get-cpp.sh). */
 (function () {
   const Q = (window.Q = window.Q || {});
-  const CDN = ["https://cdn.jsdelivr.net/npm/browsercc@0.1.1/dist/", "https://unpkg.com/browsercc@0.1.1/dist/"];
+  const CDN = [/*web-only*/ "https://cdn.jsdelivr.net/npm/browsercc@0.1.1/dist/", "https://unpkg.com/browsercc@0.1.1/dist/" /*end-web-only*/]; /* only for someone who runs the source without tools/get-cpp.sh */
   const SIZES = { "clang.wasm": 42553880, "lld.wasm": 23202572, "sysroot.tar": 28620800 }, DISK = location.protocol === "file:";
   const HERE = new URL("../", (document.currentScript || {}).src || document.baseURI).href;
 
@@ -99,12 +99,12 @@
 
   /* ================= the compiler's worker ================= */
   const compilerMain = function () {
-    const { link } = tools(); let Clang, clang, pages, memory = null, pch, args, rt, queue = Promise.resolve();
+    const { link } = tools(); let Clang, clang, pages, memory = null, pch, args, rt, queue = Promise.resolve(), asked = 0, using = null;
     let store = null, saves = [], kept = true, done = 0, told = 0, total = 1;
     const tell = (n) => { done += n; if (done - told > 2e5 || done >= total) { told = done; postMessage({ state: { phase: "download", done: Math.min(done, total), total } }); } };
     /* the pieces of one file, one after the other, from the browser's own store or from the network */
     const open = (urls) => { let i = 0, r = null; return new ReadableStream({ async pull(c) { for (;;) {
-      if (!r) { if (i === urls.length) return c.close(); const more = [].concat(urls[i++]), u = more[0]; let a = store && (await store.match(u)); if (!a) { for (const v of more) { a = await fetch(v).catch(() => null); if (a && a.ok) break; } if (!a || !a.ok) throw new Error(`${u.split("/").pop()} could not be loaded${a ? ` (${a.status})` : ". Is there an internet connection?"}`); if (store) saves.push(store.put(u, a.clone()).catch(() => { kept = false; })); } r = a.body.getReader(); }
+      if (!r) { if (i === urls.length) return c.close(); const more = [].concat(urls[i++]), u = more[0]; let a = store && (await store.match(u)); if (!a) { for (const v of more) { a = await fetch(v).catch(() => null); if (a && a.ok) break; } if (!a || !a.ok) throw new Error(`${u.split("/").pop()} could not be loaded${a ? ` (${a.status})` : /^http/.test(u) ? ". Is there an internet connection?" : ""}`); if (store) saves.push(store.put(u, a.clone()).catch(() => { kept = false; })); } r = a.body.getReader(); }
       const x = await r.read(); if (x.done) { r = null; continue; } tell(x.value.length); c.enqueue(x.value); return; } } }); };
     const bytes = async (s) => new Uint8Array(await new Response(s).arrayBuffer());
     const compiled = async (s) => (WebAssembly.compileStreaming ? WebAssembly.compileStreaming(new Response(s, { headers: { "content-type": "application/wasm" } })) : WebAssembly.compile(await bytes(s)));
@@ -114,7 +114,7 @@
 
     /* the files of cpp/dist */
     const load = async (sent, again) => {
-      const f = sent.files, name = "quack-cpp-" + sent.version, get = (k) => open(f[k].urls).pipeThrough(new DecompressionStream("gzip")); await shelf(name); done = told = 0; total = Object.values(f).reduce((a, p) => a + p.size, 0);
+      const f = sent.files, name = "quack-cpp-" + sent.version, get = (k) => open(f[k].urls).pipeThrough(new DecompressionStream("gzip")); if (/^http/.test(f.clang.urls[0])) await shelf(name); else kept = false; /* the app has the files on the device: no second copy */ done = told = 0; total = Object.values(f).reduce((a, p) => a + p.size, 0);
       let m, h, r, g; try { [m, h, r, g] = await Promise.all([compiled(get("clang")), bytes(get("header")), compiled(get("runtime")), bytes(get("glue"))]); } catch (e) { if (again || !store) throw e; await caches.delete(name).catch(() => {}); return load(sent, true); }
       Clang = glue(g); clang = m; pch = h; args = sent.args; pages = sent.pages; tidy(name).catch(() => {}); return r;
     };
@@ -136,20 +136,23 @@
       rt = { base: x.memory.buffer.byteLength, table: x.__indirect_function_table.length, has };
     };
     const compile = async (src, extra) => {
-      const log = [], t = performance.now(); if (memory) new Uint8Array(memory.buffer).fill(0); const mem = memory || new WebAssembly.Memory({ initial: pages[0], maximum: pages[1] }); memory = null; /* only a compile that ends well gives it back */
+      const log = [], t = performance.now(); using = null; if (memory) new Uint8Array(memory.buffer).fill(0); const mem = memory || new WebAssembly.Memory({ initial: pages[0], maximum: pages[1] }); memory = null; /* only a compile that ends well gives it back */
       const c = await Clang({ thisProgram: "clang++", print: (s) => log.push(s), printErr: (s) => log.push(s), instantiateWasm: (imports, ok) => { const i = new WebAssembly.Instance(clang, { ...imports, q: { m: mem } }); ok(i, clang); return i.exports; } });
       const f = c.FS.create("/quack.pch"); f.contents = pch; f.usedBytes = pch.length; c.FS.writeFile("/main.cpp", src);
-      const code = c.callMain([...args, ...extra, "-fno-validate-pch", "-include-pch", "/quack.pch", "-emit-obj", "-o", "/main.o", "-x", "c++", "/main.cpp"]);
+      using = mem; const code = c.callMain([...args, ...extra, "-fno-validate-pch", "-include-pch", "/quack.pch", "-emit-obj", "-o", "/main.o", "-x", "c++", "/main.cpp"]);
       const out = { log: log.join("\n"), code, mb: Math.round(mem.buffer.byteLength / 1048576) }; memory = mem;
       if (!code) { const p = link(c.FS.readFile("/main.o"), rt); Object.assign(out, { prog: p }); }
       out.ms = Math.round(performance.now() - t); return out;
     };
     /* the browser translates Clang itself bit by bit, as it is used: a first program nobody waits for makes the next ones quick */
     const WARM = "vector<int> f(vector<int>& v, string s) { unordered_map<int, int> m; map<string, int> o; stack<int> t; queue<int> q; for (int x : v) { m[x]++; t.push(x); q.push(x); } o[s] = m.size(); sort(v.begin(), v.end(), [](int a, int b) { return a > b; }); ListNode* p = new ListNode(1); delete p; return v; }\nint main() { vector<int> v{1}; cout << f(v, \"a\").size(); return quack::serve([](const quack::J& t) { return quack::call<vector<int>, vector<int>, string>(t.a[0], -1, [&](auto&... x) -> decltype(auto) { return ::f(x...); }); }); }";
-    onmessage = ({ data: m }) => { queue = queue.then(async () => { try {
-      if (m.boot) { const r = await (m.boot.cdn ? make(m.boot) : load(m.boot)); await settle(r); postMessage({ id: m.id, runtime: r }); await compile(WARM).catch(() => {}); }
-      else { const o = await compile(m.src, m.extra || []); postMessage({ id: m.id, ...o }, o.prog ? [o.prog.bytes.buffer] : []); }
-    } catch (e) { const s = String((e && e.message) || e); postMessage({ id: m.id, fatal: m.boot ? s : /call stack|recursion/i.test(s) ? "This program is nested too deeply for the compiler in the game." : /abort|memory|unreachable|out of bounds/i.test(s) ? "This program grew too big for the compiler in the game. Is there a macro or a template that keeps growing?" : `The compiler gave up on this program (${s}).` }); } }); };
+    /* whose fault it was: Clang never began, the device has little memory left, or the program really is too much */
+    const why = (s) => (/call stack|recursion/i.test(s) ? "This program is nested too deeply for the compiler in the game." : !using ? `The compiler could not start${/memory/i.test(s) ? " because too little memory is free. Close other apps and try again." : ` (${s}). Try again.`}`
+      : !/abort|memory|unreachable|out of bounds/i.test(s) ? `The compiler gave up on this program (${s}).` : using.buffer.byteLength > 5e8 ? "This program grew too big for the compiler in the game. Is there a macro or a template that keeps growing?" : "The compiler stopped, most likely because too little memory is free. Close other apps and try again.");
+    onmessage = ({ data: m }) => { if (!m.boot) asked++; queue = queue.then(async () => { try {
+      if (m.boot) { const r = await (m.boot.cdn ? make(m.boot) : load(m.boot)); await settle(r); postMessage({ id: m.id, runtime: r }); setTimeout(() => { queue = queue.then(() => asked || compile(WARM)).catch(() => { using = null; }); }, 500); } /* a player who pressed Run already goes first: their program does the warming */
+      else { postMessage({ id: m.id, begun: 1 }); const o = await compile(m.src, m.extra || []); postMessage({ id: m.id, ...o }, o.prog ? [o.prog.bytes.buffer] : []); }
+    } catch (e) { const s = String((e && e.message) || e); postMessage({ id: m.id, fatal: m.boot ? s : why(s) }); using = null; } }); };
   };
 
   /* ================= the runner's worker ================= */
@@ -205,9 +208,9 @@
       try {
         const imports = { wasi_snapshot_preview1: new Proxy(wasi, { get: (o, k) => o[k] || (() => 52) }), quack }; x = new WebAssembly.Instance(runtime, imports).exports;
         const grow = Math.ceil((prog.end - x.memory.buffer.byteLength) / 65536); if (grow > 0) { try { x.memory.grow(grow); } catch (e) { crash("Out of memory: the global variables are too large."); } } if (prog.table) x.__indirect_function_table.grow(prog.table);
-        x._initialize();
+        x._initialize(); if (atOnce) quack.tick();
         const all = { __linear_memory: x.memory }; for (const i of WebAssembly.Module.imports(mod)) if (i.module === "env" && !(i.name in all)) all[i.name] = env[i.name] || x[i.name];
-        inst = new WebAssembly.Instance(mod, { env: all, quack }); for (let i = 0; i < prog.inits; i++) inst.exports["init" + i]();
+        inst = new WebAssembly.Instance(mod, { __proto__: null, env: all, quack: { __proto__: null, ...quack } }); for (let i = 0; i < prog.inits; i++) inst.exports["init" + i]();
         if (prog.main) { const main = inst.exports.main; if (roomy) await roomy(main)(0, 0); else main(0, 0); } x.__wasm_call_dtors && x.__wasm_call_dtors();
       } catch (e) { stop = e; }
       const ms = performance.now() - t0; let sp = 1; try { sp = x.__stack_pointer.value; x.__stack_pointer.value = 8388608; x.quack_flush(); } catch (e) {}
@@ -215,7 +218,7 @@
       if (stop) stop = explain(stop, prog, sp);
       return { emit, out: out.length >= CAP ? out.slice(0, CAP) + "\n… (there was more)" : out, stop, ms, mb: x ? Math.round(x.memory.buffer.byteLength / 1048576) : 0 };
     };
-    let last = null, job = 0, ticked = false, sure = false;
+    let last = null, job = 0, ticked = false, atOnce = false, sure = false;
     /* a worker's own stack is small (500 KB in Chrome). Where the browser can run WebAssembly on a stack of its own, that one is about twice as large */
     const roomy = typeof WebAssembly.promising === "function" ? WebAssembly.promising : null;
     const mine = (f) => f === "your code" || f === "snippet";
@@ -231,46 +234,49 @@
        believed after some more tries, while the browser warms up. Every try starts from a clean slate, so nothing is counted twice */
     const deep = async (mod, prog, stdin) => { const until = performance.now() + 400; for (let n = 0; ; n++) { const r = await runOne(mod, prog, stdin); if (!r.stop || !r.stop.deep) return r; if (sure || r.ms > 100 || n > 60 || performance.now() > until) { sure = true; return r; } if (n % 10 === 9) await new Promise((ok) => setTimeout(ok, 5)); } };
     onmessage = async ({ data: m }) => { try { if (m.runtime) { runtime = m.runtime; return; }
-      job = m.id; ticked = sure = false; const mod = new WebAssembly.Module(m.prog.bytes), E = new TextEncoder(); for (const [k, s] of m.inputs.entries()) { postMessage({ id: m.id, begin: k }); postMessage({ id: m.id, k, r: await deep(mod, m.prog, E.encode(s)) }); } postMessage({ id: m.id, end: 1 });
+      job = m.id; atOnce = m.atOnce; ticked = sure = false; const mod = new WebAssembly.Module(m.prog.bytes), E = new TextEncoder(); for (const [k, s] of m.inputs.entries()) { postMessage({ id: m.id, begin: k }); postMessage({ id: m.id, k, r: await deep(mod, m.prog, E.encode(s)) }); } postMessage({ id: m.id, end: 1 });
     } catch (e) { postMessage({ id: m.id, fatal: String((e && e.message) || e) }); } };
   };
   const UBSAN = ["add_overflow", "sub_overflow", "mul_overflow", "negate_overflow", "divrem_overflow", "shift_out_of_bounds", "out_of_bounds", "builtin_unreachable", "missing_return", "type_mismatch_v1", "load_invalid_value"];
   const spawn = (main, more = "") => new Worker(URL.createObjectURL(new Blob([`const UBSAN = ${JSON.stringify(UBSAN)};\nconst tools = ${tools};\n${more}\n(${main})();`], { type: "text/javascript" })));
 
   /* ================= the page's side ================= */
-  const LIMIT = { tests: 3000, perf: 2500, compile: 90000 };
-  let cw = null, booting = null, runtime = null, rw = null, seq = 0, turn = 0, job = null; const listeners = new Set(), waiting = new Map();
+  const LIMIT = { tests: 3000, perf: 2500, compile: 90000, first: 180000 }; /* the first program is slow: the browser still has to translate Clang itself */
+  let cw = null, booting = null, hot = false, runtime = null, rw = null, seq = 0, turn = 0, job = null; const listeners = new Set(), waiting = new Map();
   const say = (s) => { for (const f of listeners) try { f(s); } catch (e) {} };
   const tell = (f, s) => { if (f) try { f(s); } catch (e) {} };
-  /* one question to the compiler's worker; always ends, one way or the other */
-  const ask = (msg, ms, late) => new Promise((ok) => { const id = ++seq, end = (r) => { clearTimeout(t); waiting.delete(id); ok(r); }, t = setTimeout(() => { killCompiler(); end({ fatal: late }); }, ms); waiting.set(id, end); try { cw.postMessage({ ...msg, id }); } catch (e) { end({ fatal: String(e.message || e) }); } });
-  const killCompiler = (why = "The compiler was stopped.") => { if (cw) cw.terminate(); cw = null; booting = null; Q.cpp.ready = false; for (const end of [...waiting.values()]) end({ fatal: why }); };
+  /* one question to the compiler's worker; always ends, one way or the other. The clock starts when the worker gets to the question (before that it
+     may be busy with an earlier program), and it counts only while the page is awake: a phone stops the page when the player looks at another app */
+  const ask = (msg, ms, late, wait = ms) => new Promise((ok) => { const id = ++seq; let left = wait; const t = setInterval(() => { if ((left -= 1000) <= 0) killCompiler(late); }, 1000), end = (r) => { clearInterval(t); waiting.delete(id); ok(r); };
+    end.again = () => { left = ms; }; waiting.set(id, end); try { cw.postMessage({ ...msg, id }); } catch (e) { end({ fatal: String(e.message || e) }); } });
+  const killCompiler = (why = "The compiler was stopped.") => { if (cw) cw.terminate(); cw = null; booting = null; Q.cpp.ready = hot = false; for (const end of [...waiting.values()]) end({ fatal: why }); };
   const killRunner = () => { if (rw) rw.terminate(); rw = null; };
   const runner = () => { if (!rw) { rw = spawn(runnerMain); rw.postMessage({ runtime }); } return rw; };
 
   const script = (f) => new Promise((ok, no) => { const e = document.createElement("script"); e.src = HERE + f; e.onload = ok; e.onerror = () => no(new Error(f + " is missing")); document.head.append(e); });
   const hash = (s) => { let h = 5381; for (let i = 0; i < s.length; i++) h = (Math.imul(h, 33) ^ s.charCodeAt(i)) >>> 0; return h.toString(36) + s.length.toString(36); };
   const start = async () => {
-    if (typeof WebAssembly !== "object" || typeof DecompressionStream !== "function") throw new Error("This browser is too old to run C++. Use a current Chrome, Edge, Firefox or Safari.");
-    let boot; const base = HERE + "cpp/dist/", r = DISK ? null : await fetch(base + "manifest.json").catch(() => { throw new Error("The compiler could not be loaded. Is there an internet connection?"); });
+    if (typeof WebAssembly !== "object" || typeof DecompressionStream !== "function") throw new Error(Q.native ? "This device does not let the game run C++. If Lockdown Mode is on, you can leave the game out of it in the Settings." : "This browser is too old to run C++. Use a current Chrome, Edge, Firefox or Safari.");
+    let boot; const base = HERE + "cpp/dist/", r = DISK ? null : await fetch(base + "manifest.json").catch(() => { throw new Error(`The compiler could not be loaded.${Q.native ? "" : " Is there an internet connection?"}`); });
+    if (!(r && r.ok) && !DISK && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) throw new Error("The compiler could not be loaded. Please try again in a minute."); /* the published game never sends a player to another company's server */
     if (r && r.ok) { const man = await r.json(), files = {}; for (const k in man.files) files[k] = { size: man.files[k].size, urls: man.files[k].parts.map((p) => base + p) }; boot = { files, args: man.args, pages: man.pages, version: man.version }; }
     else { const text = async (f, key) => { if (!DISK) return (await fetch(HERE + f)).text(); await script(f); return Q[key]; }; await script("cpp/build.js"); const hpp = await text("cpp/quack.hpp", "hpp"), rt = await text("cpp/runtime.cpp", "runtimeCpp"); boot = { cdn: CDN, sizes: SIZES, hpp, runtime: rt, version: hash(hpp + rt + Q.cppBuild) }; }
-    const w = (cw = spawn(compilerMain, boot.cdn ? `self.cppBuild = ${Q.cppBuild};\nself.cppGlue = ${Q.cppGlue};\nself.cppShare = ${Q.cppShare};` : "")); w.onmessage = ({ data: m }) => { if (m.state) return say(m.state); if ("keeps" in m) return void (Q.cpp.keeps = m.keeps); const end = waiting.get(m.id); if (end) end(m); };
+    const w = (cw = spawn(compilerMain, boot.cdn ? `self.cppBuild = ${Q.cppBuild};\nself.cppGlue = ${Q.cppGlue};\nself.cppShare = ${Q.cppShare};` : "")); w.onmessage = ({ data: m }) => { if (m.state) { for (const end of waiting.values()) end.again(); return say(m.state); } if ("keeps" in m) return void (Q.cpp.keeps = m.keeps); const end = waiting.get(m.id); if (end) m.begun ? end.again() : end(m); };
     w.onerror = (e) => { if (e.preventDefault) e.preventDefault(); if (w === cw) killCompiler(e.message || "The compiler stopped."); };
-    const b = await ask({ boot }, 900000, "The download took too long."); if (b.fatal) throw new Error(b.fatal);
+    const b = await ask({ boot }, boot.cdn ? 300000 : 120000, "The compiler took too long to load."); /* counted from the last piece that came in */ if (b.fatal) throw new Error(b.fatal);
     runtime = b.runtime; runner(); Q.cpp.ready = true; say({ phase: "ready", done: 1, total: 1 });
   };
 
   /* runs the program once per input, each time from a clean slate. rows[k] is missing for what never finished */
   const runAll = (prog, inputs, ms, atOnce) => new Promise((ok) => {
     if (job) { const end = job; killRunner(); end(stopped); }
-    const w = runner(), id = ++seq, rows = []; let cur = 0, t, sofar = "";
-    const end = (r) => { clearTimeout(t); if (job === end) job = null; w.onmessage = w.onerror = null; ok({ rows, ...r }); }, late = () => { killRunner(); runner(); end({ tle: true, at: cur, sofar }); };
-    job = end; t = setTimeout(late, atOnce ? ms : ms + 4000); /* starting up and reading the input is not the player's time: the clock starts when their function is called */
-    let ticking = false; const tick = () => { if (!ticking) { ticking = true; clearTimeout(t); t = setTimeout(late, ms); } };
-    w.onmessage = ({ data: m }) => { if (m.id !== id) return; if (m.tick) tick(); else if ("sofar" in m) sofar = m.sofar; else if ("begin" in m) { cur = m.begin; sofar = ""; } else if (m.r) rows[m.k] = m.r; else end(m.fatal ? { fatal: m.fatal } : {}); };
+    const w = runner(), id = ++seq, rows = []; let cur = -1, t, sofar = "";
+    const end = (r) => { clearTimeout(t); if (job === end) job = null; w.onmessage = w.onerror = null; ok({ rows, ...r }); }, late = () => { killRunner(); runner(); end(cur < 0 || (atOnce && !ticking) ? { fatal: "The program could not be started. Try again." } : { tle: true, at: cur, sofar }); }, clock = (n) => { clearTimeout(t); t = setTimeout(late, n); };
+    job = end; clock(20000); /* starting up and reading the input is not the player's time: the clock starts when their function is called */
+    let ticking = false; const tick = () => { if (!ticking) { ticking = true; clock(ms); } };
+    w.onmessage = ({ data: m }) => { if (m.id !== id) return; if (m.tick) tick(); else if ("sofar" in m) sofar = m.sofar; else if ("begin" in m) { if (cur < 0 && !atOnce) clock(ms + 4000); cur = m.begin; sofar = ""; } else if (m.r) rows[m.k] = m.r; else end(m.fatal ? { fatal: m.fatal } : {}); };
     w.onerror = (e) => { if (e.preventDefault) e.preventDefault(); killRunner(); end({ fatal: e.message || "The program stopped the runner." }); };
-    try { w.postMessage({ id, prog, inputs }); } catch (e) { end({ fatal: String(e.message || e) }); }
+    try { w.postMessage({ id, prog, inputs, atOnce }); } catch (e) { end({ fatal: String(e.message || e) }); }
   });
 
   /* ---------- Clang's messages, in plain words ---------- */
@@ -311,7 +317,11 @@
     [/^reference to '(.+?)' is ambiguous/, (m) => `${m[1]} is also a name in the standard library. Rename yours or move it into the function.`],
     [/^call to '(.+?)' is ambiguous/, (m) => `Several versions of ${m[1]} fit equally well. Check the types: with max and min both must be the same.`],
     [/^cannot use '(throw|try)' with exceptions disabled/, () => "Exceptions (throw, try, catch) are switched off in the game. Return a value instead."],
-    [/^expected '\}'/, () => "A { is never closed."],
+    [/^expected '\}'/, () => "A { is never closed, or a comma is missing between two values."],
+    [/^reference to non-static member function must be called/, () => "This is a function, so it needs () after its name, as in size()."],
+    [/in lambda capture list/, () => "A list of values goes in braces: {a, b}. Square brackets do something else here."],
+    [/^expression is not assignable/, () => "Only a variable can stand on the left of =. To compare two values, use ==."],
+    [/^(?:unexpected )?character <U\+201[89CD]>/, () => "Curly quotes do not work in C++. Type straight ones: \" or '."],
     [/^extraneous closing brace/, () => "There is one } too many. Is an earlier block closed too soon?"],
     [/^function definition is not allowed here/, () => "A function cannot start inside another one. Is a } missing above?"],
     [/^expected '\)'/, () => "A ) is missing."], [/^expected '\]'/, () => "A ] is missing."], [/^expected '\('/, () => "A ( is missing."],
@@ -350,7 +360,7 @@
     const out = []; for (const l of log.split("\n")) { const m = /^(.*?):(\d+):(\d+): (fatal error|error|warning|note): (.*)$/.exec(l) || /^()()()(fatal error|error|warning): (.*)$/.exec(l); if (!m) continue;
       const d = { file: m[1], line: +m[2] || null, col: +m[3] || null, sev: m[4].replace("fatal ", ""), msg: m[5], notes: [] }; if (d.sev === "note") { if (out.length) out[out.length - 1].notes.push(d); } else if (!/^too many errors/.test(d.msg)) out.push(d); }
     return out.filter((d) => !QUIET.test(d.msg)).map((d) => { const w = [d, ...d.notes].find((x) => mine(x.file) && (x === d || /instantiation|requested here|to match this/.test(x.msg))), at = w || { line: null, col: null };
-      const msg = d.msg.replace(/ \[-W[^\]]*\]$/, ""); return { line: at.line, col: at.col, sev: d.sev, plain: plain({ msg, line: at.line, here: mine(d.file) }), msg: short(msg), own: !!w }; }).filter((d) => d.own || d.sev === "error");
+      const msg = d.msg.replace(/ \[-W[^\]]*\]$/, ""); return { line: at.line, col: at.col, sev: d.sev, plain: plain({ msg: msg.replace(/'[^']*' \(aka ('[^']*')\)/g, "$1"), line: at.line, here: mine(d.file) }), msg: short(msg), own: !!w }; }).filter((d) => d.own || d.sev === "error");
   };
   const mine = (f) => f === "your code" || f === "snippet";
   const KNOWN = /^(algorithm|array|bit|bitset|cassert|cctype|cfloat|chrono|climits|cmath|cstdarg|cstddef|cstdint|cstdio|cstdlib|cstring|ctime|deque|functional|initializer_list|iomanip|ios|iosfwd|iostream|istream|iterator|limits|list|map|memory|new|numeric|optional|ostream|queue|set|sstream|stack|string|string_view|tuple|type_traits|unordered_map|unordered_set|utility|vector|bits\/stdc\+\+\.h|(assert|ctype|float|limits|math|stdarg|stddef|stdint|stdio|stdlib|string|time)\.h)$/;
@@ -367,17 +377,18 @@
     },
     stop() { turn++; if (job) { const end = job; killRunner(); end(stopped); if (runtime) runner(); } },
     kill() { turn++; killRunner(); if (job) job(stopped); killCompiler(); },
-    async compile(src) {
+    async compile(src, onState) {
       if (old.has(src)) return old.get(src);
       try { await Q.cpp.boot(); } catch (e) { return { ok: false, fatal: e.message || String(e), diags: [], ms: 0 }; }
       const extra = []; const text = src.replace(/^[ \t]*#[ \t]*include\b[ \t]*(?:[<"]([^>"\n]*)[>"])?.*$/gm, (all, h, at) => { if (!h || !KNOWN.test(h)) extra.push({ line: src.slice(src.indexOf('#line 1 "') + 1, at).split("\n").length - 1, col: 1, sev: "warning", plain: `The game does not have <${h || "that header"}>, so this line is skipped.`, msg: all.trim(), own: true }); return ""; }); /* everything is included already */
-      const r = await ask({ src: text }, LIMIT.compile, "The compiler took too long and was stopped."); if (r.fatal) return { ok: false, fatal: r.fatal, diags: [], ms: 0 };
+      const w = cw, slow = setTimeout(tell, 10000, onState, { phase: "slow" }), r = await ask({ src: text }, hot ? LIMIT.compile : LIMIT.first, "The compiler took too long and was stopped. Try again.", LIMIT.first); clearTimeout(slow);
+      if (r.fatal) { if (w === cw && (Q.native || Q.cpp.keeps)) killCompiler(); return { ok: false, fatal: r.fatal, diags: [], ms: 0 }; } hot = true; /* what a failed compile leaves in memory goes with its worker; a new one starts from the files that are here already */
       const o = { ok: !r.code && !r.prog.missing.length, prog: r.prog, ms: r.ms, mb: r.mb, diags: [...read(r.log), ...extra] };
       if (r.prog) for (const f of r.prog.missing) { const n = demangle(f); o.diags.unshift({ line: null, col: null, sev: "error", plain: `${n} is declared, but its body is missing.`, msg: `undefined symbol: ${n}`, own: false }); }
       if (!o.ok && !o.diags.some((d) => d.sev === "error")) o.fatal = r.log.trim().split("\n")[0] || "The compiler stopped without saying why.";
       if (o.ok) { old.set(src, o); if (old.size > 8) old.delete(old.keys().next().value); } return o;
     },
-    async run(prog, stdin = "", { ms = LIMIT.tests } = {}) { const r = await runAll(prog, [stdin], ms, true), x = r.rows[0]; if (r.tle) return { emit: [], out: r.sofar, stop: { kind: "tle", msg: `Still running after ${ms / 1000} seconds. Is there a loop that never ends?`, line: null }, ms }; if (!x) return { emit: [], out: "", stop: { kind: "crash", msg: r.fatal || "The program did not start.", line: null }, ms: 0, ...(r.stopped ? stopped : {}) }; return { ...x, emit: x.emit.map((s) => JSON.parse(s)) }; },
+    async run(prog, stdin = "", { ms = LIMIT.tests } = {}) { const r = await runAll(prog, [stdin], ms, true), x = r.rows[0]; if (r.tle) return { emit: [], out: r.sofar, stop: { kind: "tle", msg: `Still running after ${ms / 1000} seconds. Is there a loop that never ends?`, line: null }, ms }; if (!x) return { emit: [], out: "", stop: { kind: "crash", msg: r.fatal || "The program did not start.", line: null }, ms: 0, fatal: r.fatal, ...(r.stopped ? stopped : {}) }; return { ...x, emit: x.emit.map((s) => JSON.parse(s)) }; },
   };
   const demangle = (n) => { const m = /^_Z(N?)K?((?:\d+\w+)+)/.exec(n); if (!m) return n; const parts = []; let s = m[2]; for (let k; (k = /^(\d+)/.exec(s)); ) { parts.push(s.substr(k[1].length, +k[1])); s = s.slice(k[1].length + +k[1]); if (!m[1]) break; } return parts.join("::") || n; };
 
@@ -397,7 +408,7 @@
     const H = Q.harness, my = ++turn, bad = (o) => ({ pass: false, rows: [], diags: [], tle: false, ...o });
     try {
       if (!Q.cpp.ready) try { await Q.cpp.boot(onState); } catch (e) { return bad({ fatal: e.message || String(e) }); } if (my !== turn) return bad(stopped);
-      tell(onState, { phase: "compile" }); const p = await Q.cpp.compile(H.program(c, src)); if (my !== turn) return bad(stopped);
+      tell(onState, { phase: "compile" }); const p = await Q.cpp.compile(H.program(c, src), onState); if (my !== turn) return bad(stopped);
       const diags = forGame(p.diags, c, src); if (!p.ok) { const e = diags.find((d) => d.sev === "error"); return bad({ fatal: p.fatal || fault(e), line: e ? e.line : null, diags }); }
       const words = src.replace(/\/\/.*|\/\*[^]*?\*\//g, (m) => m.replace(/[^\n]/g, " ")), main = words.search(/\bint\s+main\s*\(/); if (main >= 0) diags.push({ line: src.slice(0, main).split("\n").length, col: 1, sev: "warning", plain: "You don't need a main here: the game calls your function itself.", msg: "", own: true });
       tell(onState, { phase: "run" }); const tests = c.tests, r = await runAll(p.prog, tests.map((t) => H.input([t])), LIMIT.tests); if (my !== turn || r.stopped) return bad(stopped); if (r.fatal) return bad({ fatal: r.fatal, diags });
@@ -416,10 +427,10 @@
     const my = ++turn, bad = (o) => ({ out: "", err: null, line: null, diags: [], ...o });
     try {
       if (!Q.cpp.ready) try { await Q.cpp.boot(onState); } catch (e) { return bad({ err: e.message || String(e), fatal: e.message || String(e) }); } if (my !== turn) return bad({ err: "stopped", ...stopped });
-      tell(onState, { phase: "compile" }); const p = await Q.cpp.compile(Q.harness.snippet(code)); if (my !== turn) return bad({ err: "stopped", ...stopped });
-      if (!p.ok) { const e = p.diags.find((d) => d.sev === "error" && d.own) || p.diags.find((d) => d.sev === "error"); return bad({ err: p.fatal || fault(e), line: e ? e.line : null, diags: p.diags }); }
+      tell(onState, { phase: "compile" }); const p = await Q.cpp.compile(Q.harness.snippet(code), onState); if (my !== turn) return bad({ err: "stopped", ...stopped });
+      if (!p.ok) { const e = p.diags.find((d) => d.sev === "error" && d.own) || p.diags.find((d) => d.sev === "error"); return bad({ err: p.fatal || fault(e), fatal: p.fatal || null, line: e ? e.line : null, diags: p.diags }); }
       tell(onState, { phase: "run" }); const r = await Q.cpp.run(p.prog); if (my !== turn || r.stopped) return bad({ err: "stopped", ...stopped });
-      return { out: r.out, err: r.stop ? r.stop.msg : null, line: r.stop ? r.stop.line : null, diags: p.diags, tle: !!r.stop && r.stop.kind === "tle" };
+      return { out: r.out, fatal: r.fatal || null, err: r.stop ? r.stop.msg : null, line: r.stop ? r.stop.line : null, diags: p.diags, tle: !!r.stop && r.stop.kind === "tle" };
     } catch (e) { return bad({ err: String((e && e.message) || e) }); }
   };
 })();

@@ -19,7 +19,7 @@
   /* a save can come from a paste or an older game, so every field is brought back to its own kind */
   function fill(j) {
     const f = fresh(), r = { ...f, ...j };
-    const obj = (x) => !!x && typeof x === "object" && !Array.isArray(x), id = (x) => typeof x === "string" && /^[\w-]{1,30}$/.test(x), day = (x) => (typeof x === "string" && /^\d{4}-\d\d-\d\d$/.test(x) ? x : "");
+    const obj = (x) => !!x && typeof x === "object" && !Array.isArray(x), id = (x) => typeof x === "string" && /^[\w-]{1,30}$/.test(x) && !(x in {}) /* "constructor" is no hat */, day = (x) => (typeof x === "string" && /^\d{4}-\d\d-\d\d$/.test(x) ? x : "");
     const num = (x) => { x = typeof x === "object" ? 0 : +x; return Number.isFinite(x) && x > 0 ? x : 0; };
     const each = (o, fn) => { const out = {}; if (obj(o)) for (const k of Object.keys(o)) { const v = fn(o[k], k); if (v !== undefined) out[k] = v; } return out; };
     for (const k in f) if (typeof f[k] === "number") r[k] = num(r[k]); else if (Array.isArray(f[k])) r[k] = Array.isArray(r[k]) ? r[k].filter(id) : f[k];
@@ -65,11 +65,14 @@
   /* the player's code, one entry per level ("17.cpp"), plus "pad.cpp" for the scratch pad */
   Q.saveCode = (n, src) => { const k = n + ".cpp"; if (S.code[k] === src) return; S.code[k] = src; Q.save(); if (codeRefs) codeRefs.doc("code-" + n + "-cpp").set({ src }).catch(() => {}); };
   Q.loadCode = async (n) => { const k = n + ".cpp"; if (S.code[k]) return S.code[k]; if (codeRefs) try { const s = await Promise.race([codeRefs.doc("code-" + n + "-cpp").get(), Q.wait(2500)]); if (s && s.exists) return (S.code[k] = String(s.data().src)); } catch (e) {} return null; };
+  Q.connect = () => {};
+  /*web-only*/
   Q.connect = async (onMerged) => { // cloud save, when the page runs somewhere that offers it
     try { if (!window.claude || !claude.use) return; const [d, u] = await Promise.all([claude.use("db"), claude.use("user")]); if (!d || !u) return; const id = await u.id(); if (!id) return;
       codeRefs = d.collection("data/users/" + id); const ref = codeRefs.doc("save"); let snap = await ref.get(); if (snap.metadata && snap.metadata.fromCache && !snap.exists) { await Q.wait(3000); snap = await ref.get(); if (snap.metadata && snap.metadata.fromCache && !snap.exists) return; }
       if (snap.exists) { const c = JSON.parse(JSON.stringify(snap.data())); if (c && c.v === 1) { const before = JSON.stringify(S); adopt(Q.merge(S, fill(c))); write(); if (JSON.stringify(S) !== before && onMerged) onMerged(); } }
       docRef = ref; Q.saveState = "cloud"; if (S.xp || S.intro) { dirty = 1; push(); } } catch (e) { console.warn("Cloud save unavailable", e); } };
+  /*end-web-only*/
   Q.exportSave = () => { const c = cloudCopy(); c.code = S.code; return btoa(unescape(encodeURIComponent(JSON.stringify(c)))); };
   Q.importSave = (txt) => { const j = JSON.parse(decodeURIComponent(escape(atob(txt.trim())))); if (!j || j.v !== 1 || typeof j.stars !== "object") throw new Error("bad"); S = fill(j); S.e = Date.now(); Q.save(true); };
   Q.resetSave = () => { S = fresh(); S.e = Date.now(); Q.save(true); };
@@ -102,7 +105,7 @@
   Q.hm = (s) => { const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60); return h ? `${h} h ${m} min` : `${m} min`; };
 
   /* ---------- sound: everything is synthesised ---------- */
-  let ac, master, mus; const A = () => { if (!ac) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return null; ac = new C(); master = ac.createGain(); master.gain.value = 0.35; master.connect(ac.destination); mus = ac.createGain(); mus.gain.value = 0.16; mus.connect(master); } if (ac.state === "suspended") ac.resume(); return ac; };
+  let ac, master, mus; const A = () => { if (!ac) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return null; ac = new C(); master = ac.createGain(); master.gain.value = 0.35; master.connect(ac.destination); mus = ac.createGain(); mus.gain.value = 0.16; mus.connect(master); } if (ac.state !== "running") ac.resume(); /* iOS also knows "interrupted", after a call */ return ac; };
   const tone = (f, t0, d, o = {}) => { const c = ac, g = c.createGain(), s = c.createOscillator(); s.type = o.type || "triangle"; s.frequency.setValueAtTime(f, t0); if (o.to) s.frequency.exponentialRampToValueAtTime(o.to, t0 + d * (o.at || 1)); if (o.back) s.frequency.exponentialRampToValueAtTime(o.back, t0 + d); g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(o.v || 0.4, t0 + (o.a || 0.01)); g.gain.exponentialRampToValueAtTime(0.0001, t0 + d); s.connect(g); g.connect(o.out || master); s.start(t0); s.stop(t0 + d + 0.02); };
   const noise = (t0, d, f, v = 0.4, type = "lowpass") => { const c = ac, n = Math.floor(c.sampleRate * d), b = c.createBuffer(1, n, c.sampleRate), x = b.getChannelData(0); for (let i = 0; i < n; i++) x[i] = (Math.random() * 2 - 1) * (1 - i / n); const s = c.createBufferSource(), l = c.createBiquadFilter(), g = c.createGain(); s.buffer = b; l.type = type; l.frequency.value = f; g.gain.value = v; s.connect(l); l.connect(g); g.connect(master); s.start(t0); };
   const SFX = {

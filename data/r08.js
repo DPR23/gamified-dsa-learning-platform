@@ -5,7 +5,7 @@ Q.levels(8, [
     bug: { name: "Null Leafhopper", blurb: "Hops off the end of a leaf and asks `nullptr` for its children. With luck, you get a crash." },
     lesson: [
       { h: "A list that branches", p: "In a linked list each node points to one next node. In a **binary tree** each node points to up to two: a left child and a right child.\n\n- The **root** is the top node, the only one without a parent\n- A **leaf** has no children\n- A **subtree** is any node together with everything below it\n\nEvery node except the root hangs from exactly one parent, so a tree with n nodes always has n - 1 edges." },
-      { h: "Depth goes down, height comes up", p: "**Depth** is how far a node is from the root: the root has depth 0, its children 1.\n\n**Height** is how far a node is from its deepest leaf: a leaf has height 0. The height of a tree is the height of its root.\n\nHere both are counted in edges. Some problems, including LeetCode's \"maximum depth\", count nodes instead, which gives one more. Always check which one is meant.", key: "Depth is measured from the root, height from the deepest leaf." },
+      { h: "Depth goes down, height comes up", p: "**Depth** is how far a node is from the root: the root has depth 0, its children 1.\n\n**Height** is how far a node is from its deepest leaf: a leaf has height 0. The height of a tree is the height of its root.\n\nHere both are counted in edges. Some problems count nodes instead, which gives one more. Always check which one is meant.", key: "Depth is measured from the root, height from the deepest leaf." },
       { h: "A node in code", p: "A node is a small struct with a value and two pointers. A missing child is `nullptr`. An empty tree is `nullptr` too, so your function must survive being handed nothing at all: `node->left` on a null pointer usually ends the program.\n\nIn this region the struct is already there. It is called `TreeNode`, and you build one with `new TreeNode(value, left, right)`. Children you leave out are `nullptr`.", code: `struct Node {               // TreeNode looks like this
     int val;
     Node* left = nullptr;
@@ -157,7 +157,7 @@ assert((out == vector<int>{4, 5, 2, 3, 1}));`, why: "Left, right, then the node.
     code: { title: "Down the Long Vine", level: "Medium",
       prompt: "Return the values of a binary tree in **inorder**: left subtree, node, right subtree.\n\nThe catch: a mangrove vine can be one single chain of 400,000 nodes. A recursive walk goes one call deeper for each node and overflows the call stack. Keep your own `stack` instead.\n\nThe tree may be empty, and values can repeat.",
       sig: "vector<int> vineOrder(TreeNode* root)",
-      tests: [{ args: [[2, 1, 3]], out: [1, 2, 3] }, { args: [[1, null, 2, 3]], out: [1, 3, 2] }, { args: [[5, 4, 8, 11, null, 13, 4, 7, 2]], out: [7, 11, 2, 4, 5, 13, 8, 4] }, { args: [[]], out: [] }, { args: [[9]], out: [9] }, { args: [[3, 2, null, 1]], out: [1, 2, 3] }, { args: [[1, null, 2, null, 3]], out: [1, 2, 3] }, { args: [[1, 1, 1]], out: [1, 1, 1] }, { args: [[0, -5, 4, null, -2, 3]], out: [-5, -2, 0, 3, 4] }],
+      tests: [{ args: [[2, 1, 3]], out: [1, 2, 3] }, { args: [[8, null, 3, 5]], out: [8, 5, 3] }, { args: [[6, 9, 3, 1, null, 12, 7]], out: [1, 9, 6, 12, 3, 7] }, { args: [[]], out: [] }, { args: [[9]], out: [9] }, { args: [[3, 2, null, 1]], out: [1, 2, 3] }, { args: [[1, null, 2, null, 3]], out: [1, 2, 3] }, { args: [[1, 1, 1]], out: [1, 1, 1] }, { args: [[0, -5, 4, null, -2, 3]], out: [-5, -2, 0, 3, 4] }],
       perf: { make: () => { const a = [0]; for (let i = 1; i < 400000; i++) { a.push(i % 1000); a.push(null); } return [a]; }, hash: "1cbnp69t1pz", note: "One chain of 400,000 nodes. A recursive walk overflows the stack.",
         slow: `void walk(TreeNode* t, vector<int>& out) {
     if (!t) return;
@@ -280,7 +280,7 @@ assert(bottomLeft(&r) == 5);`, why: "Right child first turns every row around. W
     code: { title: "Snail Trail", level: "Medium",
       prompt: "A snail crawls down a tree, one row at a time. It reads the first row from left to right, the second from right to left, the third from left to right again, and so on.\n\nGiven the `root`, return the rows as a vector of vectors, each row holding its values in the order the snail reads them. An empty tree gives `{}`.\n\nUp to 20,000 nodes.",
       sig: "vector<vector<int>> snailTrail(TreeNode* root)",
-      tests: [{ args: [[3, 9, 20, null, null, 15, 7]], out: [[3], [20, 9], [15, 7]] }, { args: [[1, 2, 3, 4, 5, 6, 7]], out: [[1], [3, 2], [4, 5, 6, 7]] }, { args: [[]], out: [] }, { args: [[1]], out: [[1]] }, { args: [[1, 2, null, 3, null, 4]], out: [[1], [2], [3], [4]] }, { args: [[1, 2, 3, 4, null, null, 5, 6, 7, 8, 9]], out: [[1], [3, 2], [4, 5], [9, 8, 7, 6]] }, { args: [[0, -1, -1, 2, 2]], out: [[0], [-1, -1], [2, 2]] }, { args: [[5, null, 4, 3, 2]], out: [[5], [4], [3, 2]] }],
+      tests: [{ args: [[6, 2, 8, null, 5, 7, 9]], out: [[6], [8, 2], [5, 7, 9]] }, { args: [[1, 2, 3, 4, 5, 6, 7]], out: [[1], [3, 2], [4, 5, 6, 7]] }, { args: [[]], out: [] }, { args: [[1]], out: [[1]] }, { args: [[1, 2, null, 3, null, 4]], out: [[1], [2], [3], [4]] }, { args: [[1, 2, 3, 4, null, null, 5, 6, 7, 8, 9]], out: [[1], [3, 2], [4, 5], [9, 8, 7, 6]] }, { args: [[0, -1, -1, 2, 2]], out: [[0], [-1, -1], [2, 2]] }, { args: [[5, null, 4, 3, 2]], out: [[5], [4], [3, 2]] }],
       hints: ["First solve it without the zigzag: collect the values of each row.", "Always fill the queue from left to right. Only the way you write a row down changes.", "Keep count of the rows and reverse the values of every second row before you add them to the answer."],
       sol: `vector<vector<int>> snailTrail(TreeNode* root) {
     vector<vector<int>> out;
@@ -418,8 +418,8 @@ assert(!has(&t, 7) && !has(nullptr, 1));`, why: "Keep turning until the key is f
     return isBST(t->left, lo, t->val) &&
            isBST(t->right, t->val, hi);
 }
-auto* a = new TreeNode(15, new TreeNode(6));
-auto* bad = new TreeNode(10, new TreeNode(5), a);
+auto* a = new TreeNode(30, new TreeNode(18));
+auto* bad = new TreeNode(25, new TreeNode(12), a);
 cout << (isBST(a) ? "yes " : "no ");
 cout << (isBST(bad) ? "yes" : "no");`, out: "yes no", key: "Pass the allowed range down. Each turn tightens one side of it." },
       { h: "Delete: three cases", p: "- **Leaf**: remove it\n- **One child**: the child moves up into its place\n- **Two children**: copy in the **inorder successor**, the smallest key of the right subtree, then delete that key there. It has no left child, so this is an easy case\n\nThe successor is larger than everything on the left and smaller than the rest on the right, so the promise holds.\n\nSave the child **before** `delete t`. Afterwards `t` dangles, and `t->left` may no longer be read.", code: `TreeNode* drop(TreeNode* t, int key) {
@@ -483,8 +483,8 @@ cout << lca(&root, 10, 4);`, o: ["9", "12", "20", "4"], why: "Both are below 20,
     if (!ok(t->left, lo, t->val)) return false;
     return ok(t->right, lo, hi);
 }`, line: 5, fix: `    return ok(t->right, t->val, hi);`, check: `long long A = LLONG_MIN, B = LLONG_MAX;
-TreeNode a(5), b(15), c(6), d(20), e(15, &c, &d);
-TreeNode good(10, &a, &b), bad(10, &a, &e), low(10, &b);
+TreeNode a(12), b(30), c(18), d(41), e(30, &c, &d);
+TreeNode good(25, &a, &b), bad(25, &a, &e), low(25, &b);
 assert(ok(&good, A, B));
 assert(!ok(&bad, A, B));
 assert(!ok(&low, A, B));`, why: "Going right must raise the lower limit to the node's key. Without it, small keys can hide in the right subtree." },
@@ -499,7 +499,7 @@ assert(!isBST({5, 1, 2}));`, why: "Compare first, then remember the key. Equal n
     code: { title: "Snap a Branch", level: "Medium",
       prompt: "A branch of the mangrove has snapped. Given the `root` of a **binary search tree** with distinct keys and a `key`, remove the node with that key and return the root of the new tree.\n\nSo that everyone gets the same tree, follow these rules:\n\n- No child: the node disappears\n- One child: the child takes its place\n- Two children: the smallest key of the **right** subtree takes its place\n\nIf the key is not in the tree, return the tree unchanged. Free the node you take out with `delete`.",
       sig: "TreeNode* snapBranch(TreeNode* root, int key)",
-      tests: [{ args: [[5, 3, 6, 2, 4, null, 7], 3], out: [5, 4, 6, 2, null, null, 7] }, { args: [[5, 3, 6, 2, 4, null, 7], 2], out: [5, 3, 6, null, 4, null, 7] }, { args: [[5, 3, 6], 9], out: [5, 3, 6] }, { args: [[], 1], out: [] }, { args: [[5], 5], out: [] }, { args: [[5, 3, 6, 2, 4, null, 7], 5], out: [6, 3, 7, 2, 4] }, { args: [[50, 30, 70, null, null, 60, 80, null, 65], 50], out: [60, 30, 70, null, null, 65, 80] }, { args: [[8, 3, 10, 1, 6, null, 14, null, null, 4, 7, 13], 3], out: [8, 4, 10, 1, 6, null, 14, null, null, null, 7, 13] }, { args: [[8, 3, 10, 1, 6, null, 14, null, null, 4, 7, 13], 14], out: [8, 3, 10, 1, 6, null, 13, null, null, 4, 7] }, { args: [[1, null, 2, null, 3], 1], out: [2, null, 3] }, { args: [[0, -3, 9, -10, null, 5], 0], out: [5, -3, 9, -10] }],
+      tests: [{ args: [[20, 12, 25, 8, 15, null, 30], 12], out: [20, 15, 25, 8, null, null, 30] }, { args: [[20, 12, 25, 8, 15, null, 30], 8], out: [20, 12, 25, null, 15, null, 30] }, { args: [[5, 3, 6], 9], out: [5, 3, 6] }, { args: [[], 1], out: [] }, { args: [[5], 5], out: [] }, { args: [[20, 12, 25, 8, 15, null, 30], 20], out: [25, 12, 30, 8, 15] }, { args: [[50, 30, 70, null, null, 60, 80, null, 65], 50], out: [60, 30, 70, null, null, 65, 80] }, { args: [[8, 3, 10, 1, 6, null, 14, null, null, 4, 7, 13], 3], out: [8, 4, 10, 1, 6, null, 14, null, null, null, 7, 13] }, { args: [[8, 3, 10, 1, 6, null, 14, null, null, 4, 7, 13], 14], out: [8, 3, 10, 1, 6, null, 13, null, null, 4, 7] }, { args: [[1, null, 2, null, 3], 1], out: [2, null, 3] }, { args: [[0, -3, 9, -10, null, 5], 0], out: [5, -3, 9, -10] }],
       hints: ["First find the node: smaller keys to the left, larger to the right. Let the function return the new root of the subtree it was given.", "With at most one child, returning the other child is enough. That covers the leaf as well. Save the child before you `delete` the node.", "With two children: walk from the right child to the left as far as possible, copy that key into the node, then remove that key from the right subtree with the same function."],
       sol: `TreeNode* snapBranch(TreeNode* root, int key) {
     if (!root) return nullptr;
@@ -556,8 +556,10 @@ int diameter(TreeNode* root) {
     height(root, best);
     return best;
 }
-auto* a = new TreeNode(2, new TreeNode(4), new TreeNode(5));
-cout << diameter(new TreeNode(1, a, new TreeNode(3)));`, out: "3" },
+auto* l = new TreeNode(4, new TreeNode(6));
+auto* r = new TreeNode(5, new TreeNode(7));
+auto* a = new TreeNode(3, l, r);
+cout << diameter(new TreeNode(1, a));   // bends at 3`, out: "4" },
       { h: "Return one thing, track another", p: "Look at the last function again. It **returns** a height and **tracks** a diameter. Those are different numbers. The parent can only extend a single arm, never a path that already bends.\n\nThis pattern solves a whole family: maximum path sum, longest path of equal values, largest subtree with a property. Ask two questions:\n\n- What does my parent need from me?\n- What is the best answer if the path bends here?", key: "Return the arm, record the bend." },
     ],
     questions: [
@@ -603,7 +605,7 @@ assert(bestWay(&s) == 11);`, why: "Take the better of the two sides, then add th
     code: { title: "One-Colour Vine", level: "Medium",
       prompt: "Each node of a tree carries a colour, stored as a number. The duck wants the longest vine it can pull out in one colour.\n\nGiven the `root`, return the number of **edges** on the longest path in which every node has the same value. The path may start and end at any nodes and does not have to pass through the root.\n\nA single node, or an empty tree, gives 0. Up to 10,000 nodes, so visit each node once.",
       sig: "int oneColour(TreeNode* root)",
-      tests: [{ args: [[5, 4, 5, 1, 1, null, 5]], out: 2 }, { args: [[1, 4, 5, 4, 4, null, 5]], out: 2 }, { args: [[1, 2, 3]], out: 0 }, { args: [[]], out: 0 }, { args: [[7]], out: 0 }, { args: [[3, 3, 3, 3, 3, 3, 3]], out: 4 }, { args: [[1, 2, 2, 2, null, null, 2, 2, null, null, 2]], out: 2 }, { args: [[9, 4, 1, 4, 4, null, null, 4, null, null, 4]], out: 4 }, { args: [[0, 0, null, 0, null, 0]], out: 3 }, { args: [[-1, -1, -1, 2, -1, -1]], out: 4 }],
+      tests: [{ args: [[2, 2, 7, 3, 2, null, 7]], out: 2 }, { args: [[9, 6, 6, 6, null, 6, 1]], out: 1 }, { args: [[1, 2, 3]], out: 0 }, { args: [[]], out: 0 }, { args: [[7]], out: 0 }, { args: [[3, 3, 3, 3, 3, 3, 3]], out: 4 }, { args: [[1, 2, 2, 2, null, null, 2, 2, null, null, 2]], out: 2 }, { args: [[9, 4, 1, 4, 4, null, null, 4, null, null, 4]], out: 4 }, { args: [[0, 0, null, 0, null, 0]], out: 3 }, { args: [[-1, -1, -1, 2, -1, -1]], out: 4 }],
       hints: ["At one node, a one-colour path can go down the left side, down the right side, or bend and use both.", "Write a helper that returns the longest one-colour arm that starts at a node and goes down. When can the parent extend it?", "arm(left) + 1 counts only if the left child has the same value as the node, else that side is 0. Record left + right in an `int& best`, return the larger one."],
       sol: `// longest one-colour way down from t, in edges
 int arm(TreeNode* t, int& best) {
@@ -727,7 +729,7 @@ assert((b == vector<int>{1, 2}));`, why: "Find the parent, stop if the order is 
         { ops: ["MinHeap", "push", "push", "push", "push", "pop", "push", "pop", "pop", "size"], args: [[], [10], [4], [15], [0], [], [2], [], [], []], out: [null, null, null, null, null, 0, null, 2, 4, 2] },
         { ops: ["MinHeap", "push", "push", "push", "push", "push", "push", "push", "pop", "pop", "pop", "pop", "pop", "pop", "pop"], args: [[], [1], [9], [2], [10], [11], [3], [4], [], [], [], [], [], [], []], out: [null, null, null, null, null, null, null, null, 1, 2, 3, 4, 9, 10, 11] },
       ],
-      perf: { make: () => { const ops = ["MinHeap"], args = [[]]; for (let i = 0; i < 150000; i++) { ops.push("push"); args.push([(i * 7919) % 200003]); } for (let i = 0; i < 150000; i++) { ops.push("pop"); args.push([]); } return { ops, args }; }, hash: "2d90cedk052", note: "150,000 pushes, then 150,000 pops. Scanning for the smallest each time is too slow.",
+      perf: { make: () => { const ops = ["MinHeap"], args = [[]]; for (let i = 0; i < 200000; i++) { ops.push("push"); args.push([(i * 7919) % 200003]); } for (let i = 0; i < 200000; i++) { ops.push("pop"); args.push([]); } return { ops, args }; }, hash: "fpkgformtb", note: "200,000 pushes, then 200,000 pops. Scanning for the smallest each time is too slow.",
         slow: `class MinHeap {
     vector<int> a;
 public:
@@ -992,7 +994,7 @@ assert(!root.end && !root.next['g']->end);`, why: "Create the child if it is mis
     code: { title: "Shortest Calls", level: "Medium",
       prompt: "Mother duck is tired of calling full names. For every name in `names` find the shortest **prefix** that no other name in the list starts with. If there is no such prefix, because the whole name is the beginning of another one, use the full name.\n\nReturn the calls in the same order as the names. The names are distinct, not empty, and use lowercase letters.\n\nExample: for `dilly`, `dally` and `dot` the calls are `di`, `da` and `do`.\n\nUp to 100,000 names, so comparing every pair is too slow.",
       sig: "vector<string> shortestCalls(vector<string>& names)",
-      tests: [{ args: [["dilly", "dally", "dot"]], out: ["di", "da", "do"] }, { args: [["quack", "quaint", "mo"]], out: ["quac", "quai", "m"] }, { args: [["ann", "anna", "bo"]], out: ["ann", "anna", "b"] }, { args: [[]], out: [] }, { args: [["solo"]], out: ["s"] }, { args: [["a", "b", "c"]], out: ["a", "b", "c"] }, { args: [["a", "ab", "abc", "abcd"]], out: ["a", "ab", "abc", "abcd"] }, { args: [["zebra", "dog", "duck", "dove"]], out: ["z", "dog", "du", "dov"] }, { args: [["pip", "pop", "pup", "pep", "pap"]], out: ["pi", "po", "pu", "pe", "pa"] }],
+      tests: [{ args: [["dilly", "dally", "dot"]], out: ["di", "da", "do"] }, { args: [["quack", "quaint", "mo"]], out: ["quac", "quai", "m"] }, { args: [["ann", "anna", "bo"]], out: ["ann", "anna", "b"] }, { args: [[]], out: [] }, { args: [["solo"]], out: ["s"] }, { args: [["a", "b", "c"]], out: ["a", "b", "c"] }, { args: [["a", "ab", "abc", "abcd"]], out: ["a", "ab", "abc", "abcd"] }, { args: [["heron", "swan", "swift", "swirl"]], out: ["h", "swa", "swif", "swir"] }, { args: [["pip", "pop", "pup", "pep", "pap"]], out: ["pi", "po", "pu", "pe", "pa"] }],
       perf: { make: () => { const a = [], s = "bcdfghjklmnpqrstv"; for (let i = 0; i < 100000; i++) { let x = (i * 7919) % 1419857, w = ""; for (let k = 0; k < 5; k++) { w += s[x % 17]; x = Math.floor(x / 17); } a.push(w); } return [a]; }, hash: "mlpbmla7xz", note: "100,000 names. Comparing every pair is 10 billion comparisons.",
         slow: `vector<string> shortestCalls(vector<string>& names) {
     vector<string> calls;

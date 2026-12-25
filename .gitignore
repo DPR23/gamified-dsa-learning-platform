@@ -4,3 +4,7 @@
 node_modules/
 .env*
 .DS_Store
+# made by ios/setup.sh
+/ios/www/
+/ios/build/
+xcuserdata/

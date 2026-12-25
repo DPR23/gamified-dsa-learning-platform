@@ -44,9 +44,9 @@ for (int p : pre) cout << p << " ";`, o: ["0 2 7 8", "2 7 8", "0 2 5 1", "0 2 7"
     return pre[j] - pre[i];
 }`, line: 4, fix: `    return pre[j + 1] - pre[i];`, check: `assert(rangeSum({3, 1, 4}, 0, 2) == 8);
 assert(rangeSum({3, 1, 4}, 1, 1) == 1);`, why: "pre[j] stops just before a[j]. To include it you need the first j + 1 items." },
-      { t: "order", d: 2, q: "Rebuild: at which index are the sums to the left and to the right equal? `right` starts as the total. Return -1 if there is none.", lines: ["int balance(const vector<int>& a, long long right) {", "    long long left = 0;", "    for (int i = 0; i < (int)a.size(); i++) {", "        right -= a[i];", "        if (left == right) return i;", "        left += a[i];", "    }", "    return -1; }"], check: `assert(balance({1, 7, 3, 6, 5, 6}, 28) == 3);
+      { t: "order", d: 2, q: "Rebuild: at which index are the sums to the left and to the right equal? `right` starts as the total. Return -1 if there is none.", lines: ["int balance(const vector<int>& a, long long right) {", "    long long left = 0;", "    for (int i = 0; i < (int)a.size(); i++) {", "        right -= a[i];", "        if (left == right) return i;", "        left += a[i];", "    }", "    return -1; }"], check: `assert(balance({4, 2, 9, 1, 5}, 21) == 2);
 assert(balance({1, 2}, 3) == -1);
-assert(balance({2, 1, -1}, 2) == 0);`, why: "When you compare, a[i] belongs to neither side: it has left `right` already and joins `left` only afterwards." },
+assert(balance({5, 3, -3}, 5) == 0);`, why: "When you compare, a[i] belongs to neither side: it has left `right` already and joins `left` only afterwards." },
       { t: "out", d: 2, q: "Two updates each add 1 to a stretch of places. What does this print?", code: `vector<int> diff(6);
 diff[1]++; diff[4]--;     // places 1 to 3
 diff[2]++; diff[5]--;     // places 2 to 4
@@ -111,7 +111,7 @@ cout << countSum({2, -2, 2, 1}, 2);`, out: "3" },
     questions: [
       { t: "mcq", d: 1, q: "The running total is 17 and you look for stretches with sum 5. Which earlier total do you need?", o: ["12", "22", "5", "17"], why: "now - earlier = 5, so earlier = 17 - 5 = 12." },
       { t: "mcq", d: 1, q: "You count stretches with sum k. What is in the map before the first item?", o: ["Total 0, seen once", "Nothing at all", "Total k, seen once", "Total 0, seen 0 times"], why: "The empty start has total 0 and it counts once. It is needed for stretches that begin at index 0." },
-      { t: "num", d: 1, q: "How many stretches of {1, 1, 1} have the sum 2?", a: 2, why: "The first two items, and the last two items." },
+      { t: "num", d: 1, q: "How many stretches of {3, 3, 3, 3} have the sum 6?", a: 3, why: "The first two items, the middle two, and the last two." },
       { t: "mcq", d: 1, q: "The running total is 8 after item 3 and 8 again after item 7. What does that tell you?", o: ["Items 4 to 7 add up to 0", "Items 4 to 7 are all zeros", "Items 3 and 7 are equal", "Items 4 to 7 add up to 8"], why: "The total did not change in between, so what lies between cancels out: 8 - 8 = 0. For example 3, -3, 1, -1." },
       { t: "num", d: 2, run: true, q: "What does this print?", code: `unordered_map<int, int> seen = {{0, 1}};
 int cur = 0, hits = 0;
@@ -133,7 +133,7 @@ cout << hits;`, a: 3, why: "The totals are 2, 0, 2, 3. At the third item, total 
 }`, line: 2, fix: `    unordered_map<int, int> first = {{0, -1}};`, check: `assert(longestZero({1, -1}) == 2);
 assert(longestZero({3, 1, -1}) == 2);
 assert(longestZero({5}) == 0);`, why: "The empty start lies before index 0, so its index is -1. With 0, stretches from the beginning come out one too short." },
-      { t: "order", d: 2, q: "Rebuild the function that counts stretches with sum k.", lines: ["int countSum(const vector<int>& a, int k) {", "    int cur = 0, hits = 0;", "    unordered_map<int, int> seen = {{cur, 1}};", "    for (int x : a) {", "        cur += x;", "        if (seen.count(cur - k)) hits += seen[cur - k];", "        seen[cur]++; }", "    return hits; }"], check: `assert(countSum({1, 1, 1}, 2) == 2);
+      { t: "order", d: 2, q: "Rebuild the function that counts stretches with sum k.", lines: ["int countSum(const vector<int>& a, int k) {", "    int cur = 0, hits = 0;", "    unordered_map<int, int> seen = {{cur, 1}};", "    for (int x : a) {", "        cur += x;", "        if (seen.count(cur - k)) hits += seen[cur - k];", "        seen[cur]++; }", "    return hits; }"], check: `assert(countSum({4, 4, 4, 4}, 8) == 3);
 assert(countSum({1}, 0) == 0);
 assert(countSum({3}, 3) == 1);`, why: "Add, look, store. If you store before you look, k = 0 counts empty stretches that do not exist." },
       { t: "out", d: 2, q: "`first` maps a total to its index. What does this print?", code: `unordered_map<int, int> first;
@@ -244,9 +244,9 @@ assert(pairOf({}, 0).empty());`, why: "The loop ends for one of two reasons: a p
       { t: "mcq", d: 3, q: "You count pairs with a sum below t in a sorted array. Now a[lo] + a[hi] < t. How many pairs does that settle at once?", o: ["hi - lo", "hi - lo + 1", "1", "n - lo"], why: "a[lo] also fits with everything between lo and hi, since those are no larger than a[hi]: hi - lo partners." },
     ],
     code: { title: "Rafts for Two", level: "Medium",
-      prompt: "A flock wants to cross the river. Each raft holds **at most two** ducks, and at most `limit` in weight.\n\nGiven the array `weights` (not sorted), return the smallest number of rafts that brings everybody across in one go. Every duck weighs at least 1 and at most `limit`.\n\nExample: `{3, 5, 3, 4}` with limit 5 needs 4 rafts, because no two of them fit together.\n\nThe flock can have 200,000 ducks.",
+      prompt: "A flock wants to cross the river. Each raft holds **at most two** ducks, and at most `limit` in weight.\n\nGiven the array `weights` (not sorted), return the smallest number of rafts that brings everybody across in one go. Every duck weighs at least 1 and at most `limit`.\n\nExample: `{6, 2, 6, 5}` with limit 7 needs 3 rafts: the 2 and the 5 share one, and each 6 gets its own.\n\nThe flock can have 200,000 ducks.",
       sig: "int countRafts(vector<int>& weights, int limit)",
-      tests: [{ args: [[1, 2, 3, 2], 4], out: 2 }, { args: [[3, 5, 3, 4], 5], out: 4 }, { args: [[1, 2], 3], out: 1 }, { args: [[], 5], out: 0 }, { args: [[4], 4], out: 1 }, { args: [[2, 2, 2], 6], out: 2 }, { args: [[5, 1, 4, 2, 3], 6], out: 3 }, { args: [[1, 1, 1, 1, 9], 10], out: 3 }, { args: [[8, 1, 2, 7, 5, 5], 9], out: 4 }],
+      tests: [{ args: [[4, 1, 2, 5], 6], out: 2 }, { args: [[6, 2, 6, 5], 7], out: 3 }, { args: [[2, 3], 6], out: 1 }, { args: [[], 5], out: 0 }, { args: [[4], 4], out: 1 }, { args: [[2, 2, 2], 6], out: 2 }, { args: [[5, 1, 4, 2, 3], 6], out: 3 }, { args: [[1, 1, 1, 1, 9], 10], out: 3 }, { args: [[8, 1, 2, 7, 5, 5], 9], out: 4 }, { args: [[5, 4, 6], 7], out: 3 }],
       perf: { make: () => { const a = []; for (let i = 0; i < 200000; i++) a.push(1 + ((i * 7919) % 30000)); return [a, 30000]; }, out: 100004, note: "200,000 ducks. Searching the whole flock again for every raft takes too long.",
         slow: `int countRafts(vector<int>& w, int limit) {
     int n = w.size(), left = n, rafts = 0;
@@ -302,7 +302,7 @@ for (int i = 0; i < kept; i++) cout << a[i] << " ";`, out: "5 5 7", key: "The re
         if (a[r] != a[w - 1]) a[w++] = a[r];
     return w;
 }
-vector<int> a = {1, 1, 2, 3, 3};
+vector<int> a = {2, 2, 5, 6, 6, 6};
 cout << dedupe(a);`, out: "3", key: "Compare with the last item you kept, a[w - 1]." },
       { h: "The leftovers", p: "After the loop only the first `w` places are valid. Behind them lies old stuff that nobody cleaned up.\n\n- Want a shorter vector? `a.resize(w)`.\n- Want zeros at the end? Fill the rest with 0, or **swap** instead of copying: `swap(a[w++], a[r])`. Then nothing gets lost and the zeros drift to the back." },
       { h: "The library does it too", p: "`remove(a.begin(), a.end(), 0)` is this very loop. Despite its name it does not shorten anything. It moves the keepers to the front and returns where the leftovers begin. Then `erase` cuts them off.\n\n`unique` does the same for doubles in a sorted vector. And since C++20, `erase(a, 0)` does both steps in one call.", code: `vector<int> a = {5, 0, 5, 0, 7};
@@ -321,11 +321,11 @@ for (int x : a)
     if (x != 3) a[w++] = x;
 a.resize(w);
 for (int x : a) cout << x << " ";`, o: ["8 4", "8 4 3 4", "3 3", "3 8"], why: "8 and 4 are kept and moved to the front. resize then cuts off the leftovers behind them." },
-      { t: "out", d: 2, q: "This keeps one of each. What does it print?", code: `vector<int> a = {1, 1, 2, 3, 3};
+      { t: "out", d: 2, q: "This keeps one of each. What does it print?", code: `vector<int> a = {4, 4, 6, 9, 9};
 int w = 1;
 for (int r = 1; r < 5; r++)
     if (a[r] != a[w - 1]) a[w++] = a[r];
-for (int x : a) cout << x << " ";`, o: ["1 2 3 3 3", "1 2 3", "1 2 3 0 0", "1 1 2 3 3"], why: "The answer is in the first w = 3 places. The vector itself keeps its length, with leftovers at the back." },
+for (int x : a) cout << x << " ";`, o: ["4 6 9 9 9", "4 6 9", "4 6 9 0 0", "4 4 6 9 9"], why: "The answer is in the first w = 3 places. The vector itself keeps its length, with leftovers at the back." },
       { t: "bug", d: 2, q: "a is sorted and not empty. Should move one of each value to the front and return how many. Which line is wrong?", code: `int dedupe(vector<int>& a) {
     int w = 1;
     for (int r = 1; r < (int)a.size(); r++)
@@ -336,7 +336,7 @@ for (int x : a) cout << x << " ";`, o: ["1 2 3 3 3", "1 2 3", "1 2 3 0 0", "1 1 
 assert(dedupe(a) == 2);
 assert(dedupe(b) == 3 && b[1] == 2 && b[2] == 5);
 assert(dedupe(c) == 1);`, why: "a[w] is the free place, with old stuff in it. The last item kept is one before that." },
-      { t: "order", d: 2, q: "Rebuild: move all zeros to the end and keep the others in order.", lines: ["vector<int> moveZeros(vector<int> a) {", "    int w = 0;", "    for (int r = 0; r < (int)a.size(); r++)", "        if (a[r] != 0)", "            swap(a[w++], a[r]);", "    return a;", "}"], check: `assert((moveZeros({0, 1, 0, 3}) == vector<int>{1, 3, 0, 0}));
+      { t: "order", d: 2, q: "Rebuild: move all zeros to the end and keep the others in order.", lines: ["vector<int> moveZeros(vector<int> a) {", "    int w = 0;", "    for (int r = 0; r < (int)a.size(); r++)", "        if (a[r] != 0)", "            swap(a[w++], a[r]);", "    return a;", "}"], check: `assert((moveZeros({0, 6, 0, 2, 8}) == vector<int>{6, 2, 8, 0, 0}));
 assert((moveZeros({0, 0}) == vector<int>{0, 0}));
 assert((moveZeros({4, 0, 5}) == vector<int>{4, 5, 0}));`, why: "Swap the keeper to the writer's place, then move the writer. Swapping instead of copying keeps the zeros." },
       { t: "mcq", d: 2, q: "Deleting every zero with a.erase(a.begin() + i) can take O(n²). Where does the time go?", o: ["Every erase shifts all items behind it", "Every erase starts reading at index 0", "Every erase sorts the vector again", "Every erase doubles the memory used"], why: "Up to n erases with up to n shifts each. Reader and writer move each keeper at most once." },
@@ -384,7 +384,7 @@ cout << a.size();`, a: 5, why: "remove only moves 0 and 9 to the front. The vect
     }
     return best;
 }
-cout << mostWater({1, 8, 6, 2, 5, 4, 8, 3, 7});`, out: "49", key: "Give up the wall that limits you: the shorter one." },
+cout << mostWater({3, 7, 2, 5, 9, 4, 6});`, out: "30", key: "Give up the wall that limits you: the shorter one." },
       { h: "Rain between the stones", p: "Now the stones are solid ground and it rains. How much water stays? Look at **one** place. Its water rises to the lower of two heights: the highest stone on its left and the highest on its right.\n\nWater there = `min(left max, right max) - height`.\n\nTwo markers do it in one pass. If the left max is the smaller one, the left place is settled, whatever is hidden further right.", code: `int trapped(const vector<int>& h) {
     int lo = 0, hi = (int)h.size() - 1;
     int left = 0, right = 0, water = 0;
@@ -426,7 +426,7 @@ cout << water;`, a: 7, why: "The water stands at 3 between the outer stones: 3 +
         else hi--;
     }
     return best;
-}`, line: 4, fix: `        int area = (hi - lo) * min(h[lo], h[hi]);`, check: `assert(mostWater({1, 8, 6, 2, 5, 4, 8, 3, 7}) == 49);
+}`, line: 4, fix: `        int area = (hi - lo) * min(h[lo], h[hi]);`, check: `assert(mostWater({2, 6, 3, 9, 4, 5}) == 20);
 assert(mostWater({1, 9}) == 1);
 assert(mostWater({5}) == 0);`, why: "Water cannot stand higher than the shorter wall. Between 1 and 9 there is room for 1, not 9." },
       { t: "multi", d: 2, q: "The array is {-2, -1, -1, 0, 2, 3}. Which triplets from it add up to 0? Pick all.", o: ["-2, -1, 3", "-2, 0, 2", "-1, -1, 2", "-1, 0, 2", "-2, -1, 2"], n: 3, why: "-2 - 1 + 3, -2 + 0 + 2 and -1 - 1 + 2 are all 0. But -1 + 0 + 2 = 1 and -2 - 1 + 2 = -1." },
@@ -435,9 +435,9 @@ assert(mostWater({5}) == 0);`, why: "Water cannot stand higher than the shorter 
       { t: "mcq", d: 3, q: "Trapped rain, two markers. Highest so far: 5 from the left, 8 from the right. Which place can you settle now?", o: ["The one at the left marker", "The one at the right marker", "Both places at once", "Neither, until the markers meet"], why: "On the left, 5 is the lower side for certain, as there is already an 8 on the right. The right place still depends on what lies between." },
     ],
     code: { title: "Light Enough to Float", level: "Medium",
-      prompt: "A raft carries exactly **three** ducks and floats only if their total weight is **strictly less** than `limit`.\n\nGiven the array `weights`, return how many different groups of three would float. A group is three different places in the array, so ducks of equal weight count as different ducks. Weights can be negative (balloon ducks again).\n\nExample: `{-2, 0, 1, 3}` with limit 2 gives 2: the groups -2, 0, 1 and -2, 0, 3.\n\nThe array can have 6,000 ducks, so there is time for `O(n²)` but not for `O(n³)`. The answer can be in the billions.",
+      prompt: "A raft carries exactly **three** ducks and floats only if their total weight is **strictly less** than `limit`.\n\nGiven the array `weights`, return how many different groups of three would float. A group is three different places in the array, so ducks of equal weight count as different ducks. Weights can be negative (balloon ducks again).\n\nExample: `{-3, 1, 2, 4}` with limit 3 gives 2: the groups -3, 1, 2 and -3, 1, 4.\n\nThe array can have 6,000 ducks, so there is time for `O(n²)` but not for `O(n³)`. The answer can be in the billions.",
       sig: "long long floatingTrios(vector<int>& weights, int limit)",
-      tests: [{ args: [[-2, 0, 1, 3], 2], out: 2 }, { args: [[5, 1, 3, 4], 9], out: 1 }, { args: [[1, 1, 1, 1], 4], out: 4 }, { args: [[], 0], out: 0 }, { args: [[1, 2], 100], out: 0 }, { args: [[0, 0, 0], 0], out: 0 }, { args: [[0, 0, 0], 1], out: 1 }, { args: [[3, 1, 0, -2], 4], out: 3 }, { args: [[-1, -1, -1, -1, -1], 0], out: 10 }, { args: [[10, 20, 30], 5], out: 0 }],
+      tests: [{ args: [[-3, 1, 2, 4], 3], out: 2 }, { args: [[6, 2, 5, 3], 11], out: 1 }, { args: [[1, 1, 1, 1], 4], out: 4 }, { args: [[], 0], out: 0 }, { args: [[1, 2], 100], out: 0 }, { args: [[0, 0, 0], 0], out: 0 }, { args: [[0, 0, 0], 1], out: 1 }, { args: [[-4, 7, 2, 0, 5], 6], out: 5 }, { args: [[-1, -1, -1, -1, -1], 0], out: 10 }, { args: [[10, 20, 30], 5], out: 0 }],
       perf: { make: () => { const a = []; for (let i = 0; i < 6000; i++) a.push(((i * 7919) % 12007) - 6000); return [a, 500]; }, out: 19071113487, note: "6,000 ducks make 36 billion trios. Do not visit them one by one.",
         slow: `long long floatingTrios(vector<int>& a, int limit) {
     int n = a.size();
@@ -602,7 +602,7 @@ cout << longest({2, 1, 3, 1, 1, 9}, 6);`, out: "4", key: "Right edge: always one
     }
     return best <= n ? best : 0;      // 0: there is none
 }
-cout << shortest({2, 3, 1, 2, 4, 3}, 7);`, out: "2" },
+cout << shortest({3, 1, 4, 2, 6, 5}, 10);`, out: "2" },
       { h: "Empty windows and size_t", p: "When everything has been dropped, `left` is one **past** `r`. With `int` markers, `r - left` is then -1, and the length `r - left + 1` comes out as 0. Fine.\n\nWith `size_t` markers, `r - left` wraps around to a gigantic number, and a test such as `r - left > 3` says yes to an empty window.", code: `size_t left = 5, r = 4;        // an empty window
 cout << (r - left > 3) << " ";
 int l = 5, e = 4;
@@ -905,7 +905,7 @@ for (int x : {5, 1, 4}) {
     }
     return best;
 }`, line: 5, fix: `        while (cur - a[left] >= t) cur -= a[left++];`, check: `assert(shortest({1, 1, 1, 9}, 9) == 1);
-assert(shortest({2, 3, 1, 2, 4, 3}, 7) == 2);
+assert(shortest({1, 5, 2, 3, 8, 4}, 12) == 2);
 assert(shortest({5}, 5) == 1);`, why: "One big item can allow several drops in a row. With if, the window sheds only one item per step." },
       { t: "out", d: 2, q: "What does this print?", code: `vector<int> a = {1, 2, 2, 5, 5, 5};
 int w = 1;
@@ -913,7 +913,7 @@ for (int x : a)
     if (x != a[w - 1]) a[w++] = x;
 cout << w << ":";
 for (int i = 0; i < w; i++) cout << " " << a[i];`, o: ["3: 1 2 5", "3: 1 2 2", "2: 1 2", "6: 1 2 5"], why: "The writer moves only for a value that differs from the last one kept, and there are three different values." },
-      { t: "order", d: 2, q: "Rebuild: the most water between two walls, closing in from both ends.", lines: ["int mostWater(const vector<int>& h) {", "    int lo = 0, hi = (int)h.size() - 1, best = 0;", "    while (lo < hi) {", "        best = max(best, (hi - lo) * min(h[lo], h[hi]));", "        if (h[lo] < h[hi]) lo++;", "        else hi--;", "    }", "    return best; }"], check: `assert(mostWater({1, 8, 6, 2, 5, 4, 8, 3, 7}) == 49);
+      { t: "order", d: 2, q: "Rebuild: the most water between two walls, closing in from both ends.", lines: ["int mostWater(const vector<int>& h) {", "    int lo = 0, hi = (int)h.size() - 1, best = 0;", "    while (lo < hi) {", "        best = max(best, (hi - lo) * min(h[lo], h[hi]));", "        if (h[lo] < h[hi]) lo++;", "        else hi--;", "    }", "    return best; }"], check: `assert(mostWater({4, 2, 8, 5, 7, 3}) == 16);
 assert(mostWater({2, 3}) == 2);
 assert(mostWater({4}) == 0);`, why: "Measure first, then give up the shorter wall." },
       { t: "mcq", d: 2, q: "The numbers may be negative. You count the stretches that add up to exactly k. Which tool?", o: ["Running totals in a hash map", "A stretchy window", "Sorting, then closing in", "A window of size k"], why: "With negatives a longer stretch may have a smaller sum, so a window is lost. Sorting destroys the stretches." },
@@ -950,9 +950,9 @@ cout << best;`, o: ["4", "2", "3", "5"], why: "The total is 4 at index 0 and aga
       { t: "mcq", d: 3, q: "You need the three numbers whose sum is closest to a target, out of 3,000. Which plan is both correct and quick enough?", o: ["Sort, fix one, close in on two: O(n²)", "Try all triplets in three loops: O(n³)", "Build prefix sums once: O(n)", "Slide a window of three items: O(n)"], why: "9 million steps are fine, 4.5 billion triplets are not. The two O(n) plans only see neighbours." },
     ],
     code: { title: "The Worm's Stripes", level: "Hard",
-      prompt: "The Long Worm has a colour on each segment, given as numbers in the array `stripes`.\n\nCount the stretches of neighbouring segments that show **exactly** `k` different colours. `k` is at least 1.\n\nExample: `{1, 2, 1, 2, 3}` with k = 2 has 7: every stretch of two or more within `1, 2, 1, 2` (that is 6), and `2, 3`.\n\nThe worm is up to 150,000 segments long, so the answer can be in the billions.",
+      prompt: "The Long Worm has a colour on each segment, given as numbers in the array `stripes`.\n\nCount the stretches of neighbouring segments that show **exactly** `k` different colours. `k` is at least 1.\n\nExample: `{4, 4, 7, 4, 9}` with k = 2 has 6: five stretches within `4, 4, 7, 4` that hold the 7 and a 4, and `4, 9`.\n\nThe worm is up to 150,000 segments long, so the answer can be in the billions.",
       sig: "long long stripedStretches(vector<int>& stripes, int k)",
-      tests: [{ args: [[1, 2, 1, 2, 3], 2], out: 7 }, { args: [[1, 2, 1, 3, 4], 3], out: 3 }, { args: [[5, 5, 5], 1], out: 6 }, { args: [[], 1], out: 0 }, { args: [[1, 2, 3], 4], out: 0 }, { args: [[7], 1], out: 1 }, { args: [[1, 2, 3], 1], out: 3 }, { args: [[1, 1, 2, 2], 2], out: 4 }, { args: [[4, 4, 1, 4, 2, 2, 1], 3], out: 10 }, { args: [[1, 2, 3, 4, 5], 5], out: 1 }],
+      tests: [{ args: [[4, 4, 7, 4, 9], 2], out: 6 }, { args: [[6, 1, 1, 9, 6], 3], out: 4 }, { args: [[5, 5, 5], 1], out: 6 }, { args: [[], 1], out: 0 }, { args: [[1, 2, 3], 4], out: 0 }, { args: [[7], 1], out: 1 }, { args: [[1, 2, 3], 1], out: 3 }, { args: [[1, 1, 2, 2], 2], out: 4 }, { args: [[4, 4, 1, 4, 2, 2, 1], 3], out: 10 }, { args: [[1, 2, 3, 4, 5], 5], out: 1 }],
       perf: { make: () => { const a = []; for (let i = 0; i < 150000; i++) a.push((i * 7919) % 30); return [a, 30]; }, out: 11245725406, note: "150,000 segments make 11 billion stretches. Count them in bulk.",
         slow: `long long stripedStretches(vector<int>& a, int k) {
     int n = a.size();

@@ -33,8 +33,9 @@
 /* the characters phone keyboards hide: seven across, two rows, on top of the keyboard while it is up */
 .edkeys{display:none;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}.edkeys button[aria-label]{font:700 14px var(--body)}
 .edkeys.dock{position:fixed;left:0;right:0;z-index:40;padding:6px 8px 9px;background:var(--foam2)}
-@media(max-width:760px),(pointer:coarse){#c-keys,[data-p=keys],.edkeys{display:grid}.edtip{display:none}
-.ed{--lh:24px}.edh,.edt,.edm{font-size:16px}/* smaller, and iPhones zoom in on every tap */}
+@media(max-width:760px),(pointer:coarse){#c-keys,[data-p=keys],.edkeys{display:grid}}@media(pointer:coarse){.edtip{display:none}}@media(max-width:760px),(pointer:coarse){
+.ed{--lh:24px}.edh,.edt,.edm,.svt{font-size:16px}/* smaller, and iPhones zoom in on every tap */}
+@media(max-width:374px){.edkeys{gap:4px 3px}.v-list{min-width:0!important}/* or the last node is cut off */}
 @media(max-width:760px){.cxget.slim:not(.going,.prep,.ready) .cxraft{height:auto;aspect-ratio:3/2}/* the whole raft, flag included */.ed{max-height:none}.edn{min-width:38px}.edn i{padding:0 7px 0 8px}.edh,.edt{padding-inline:10px}.edm u{left:calc(10px + var(--c)*1ch)}.trace{font-size:13px;padding:9px 11px}}
 /* on phones, code to read shrinks until its longest line fits, but never below 13px (the rest of these rules are in style.css) */
 @media(max-width:600px){.buglines .fix code{font-size:clamp(13px,calc((100vw - 116px)/(var(--ch,40)*.602)),15px)}}

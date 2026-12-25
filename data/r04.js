@@ -55,19 +55,19 @@ assert(toBinary(13) == "1101");`, why: "Save the remainder before you halve n. R
       { t: "multi", d: 2, q: "Which jobs suit a stack? Pick all.", o: ["Undoing the most recent edit", "Backing out of a maze to the last fork", "Serving customers in arrival order", "Finding the smallest of a million numbers"], n: 2, why: "Undo and backing out both need the newest item first. Arrival order needs oldest first, and a minimum needs no particular order." },
       { t: "mcq", d: 3, q: "1, 2, 3 are pushed in that order, with pops mixed in anywhere. Which pop order is impossible?", o: ["3, 1, 2", "3, 2, 1", "2, 3, 1", "1, 2, 3"], why: "If 3 comes out first, 1 and 2 are both still inside with 2 on top. So 2 must leave before 1." },
       { t: "num", d: 3, q: "C cancels the last score, D doubles it, + adds the last two. What is printed?", code: `vector<int> s;
-for (string op : {"5", "2", "C", "D", "+"}) {
+for (string op : {"4", "D", "7", "C", "+"}) {
     int n = s.size();
     if (op == "C") s.pop_back();
     else if (op == "D") s.push_back(2 * s[n - 1]);
     else if (op == "+") s.push_back(s[n - 1] + s[n - 2]);
     else s.push_back(stoi(op));
 }
-cout << accumulate(s.begin(), s.end(), 0);`, a: 30, run: true, why: "The 2 is cancelled. The stack grows 5, then 10 (double), then 15 (10 + 5), and 5 + 10 + 15 = 30." },
+cout << accumulate(s.begin(), s.end(), 0);`, a: 24, run: true, why: "The 7 is cancelled. The stack grows 4, then 8 (double), then 12 (8 + 4), and 4 + 8 + 12 = 24." },
     ],
     code: { title: "Twin Reeds", level: "Warm-up",
       prompt: "Reeds grow in a row, written as a string of lowercase letters. When two **equal** reeds stand side by side, both are pulled out and the gap closes. That can bring two more equal reeds together, and so on.\n\nReturn the string that is left when no two neighbours are equal.\n\nExample: `\"abba\"` loses `bb`, becomes `\"aa\"`, and then vanishes.\n\nUp to 400,000 letters, so rescanning the whole string after every removal is too slow.",
       sig: "string clearTwins(const string& reeds)",
-      tests: [{ args: ["abbaca"], out: "ca" }, { args: ["abba"], out: "" }, { args: ["duck"], out: "duck" }, { args: [""], out: "" }, { args: ["a"], out: "a" }, { args: ["aaa"], out: "a" }, { args: ["aaaa"], out: "" }, { args: ["azxxzy"], out: "ay" }, { args: ["mississippi"], out: "m" }],
+      tests: [{ args: ["swammaw"], out: "s" }, { args: ["abba"], out: "" }, { args: ["duck"], out: "duck" }, { args: [""], out: "" }, { args: ["a"], out: "a" }, { args: ["aaa"], out: "a" }, { args: ["aaaa"], out: "" }, { args: ["plnnlk"], out: "pk" }, { args: ["mississippi"], out: "m" }],
       perf: { make: () => { let s = ""; for (let i = 0; i < 200000; i++) s += "abc"[i % 3]; return [s + s.split("").reverse().join("")]; }, out: "", note: "400,000 reeds that cancel from the middle outwards. Rescanning after each removal will run out of time.",
         slow: `string clearTwins(const string& reeds) {
     string s = reeds;
@@ -438,7 +438,7 @@ for (int s : spans({7, 3, 5, 5, 9})) cout << s << " ";`, out: "1 1 2 3 5" },
     }
     return best;
 }
-cout << largestRectangle({2, 1, 5, 6, 2, 3});`, out: "10" },
+cout << largestRectangle({2, 6, 5, 7, 1, 3});`, out: "15" },
       { h: "Edges that bite", p: "**No shorter bar on the left.** The stack is empty after the pop. The bar reaches index 0, so its left limit is -1, not 0. And you must ask `empty()` before you read `top()`.\n\n**No shorter bar on the right.** Bars still on the stack at the end were never measured. A pretend bar of height 0 after the last one pops them all.\n\n**Big areas.** 100,000 bars of height 100,000 are too much for an `int`. Use `long long` then.", key: "Empty stack means the left limit is -1. A final 0 flushes the rest." },
       { h: "The idea behind the shape", p: "Strip away the drawing and this remains: *for each element, how far does it stay the minimum?* That question is everywhere.\n\n- the sum of the minimums of all subarrays\n- the largest block of 1s in a grid (one histogram per row)\n- the stretch where minimum times sum is largest\n\nWhen you catch yourself saying \"as long as nothing smaller gets in the way\", think of this stack." },
     ],
@@ -471,9 +471,9 @@ assert(popArea(st, {1, 3, 2, 0}, 3) == 3);`, why: "With nothing shorter on the l
       { t: "mcq", d: 3, q: "You want the largest block of 1s in a grid of 0s and 1s. How does the histogram help?", o: ["Each row is the floor of a new histogram", "Each row's number of 1s is one bar", "Each column's number of 1s is one bar", "The whole grid flattens into one histogram"], why: "For every row, a bar's height is the number of 1s in a row straight up from there. Solve each row's histogram: O(rows * columns) in total. Plain totals ignore gaps." },
     ],
     code: { title: "Steady Paddling", level: "Medium",
-      prompt: "A duck logs its paddling power each minute in `power`, a list of whole numbers, zero or more. The **score** of a stretch of neighbouring minutes is\n\n`(smallest power in the stretch) * (sum of the stretch)`\n\nReturn the best score of any non-empty stretch. Return `0` for an empty list.\n\nExample: in `{3, 1, 6, 4, 5, 2}` the stretch 6, 4, 5 scores 4 * 15 = 60.\n\nUp to 200,000 minutes, values up to 1,000. The best score can be far beyond an `int`, so it is a `long long`.",
+      prompt: "A duck logs its paddling power each minute in `power`, a list of whole numbers, zero or more. The **score** of a stretch of neighbouring minutes is\n\n`(smallest power in the stretch) * (sum of the stretch)`\n\nReturn the best score of any non-empty stretch. Return `0` for an empty list.\n\nExample: in `{6, 2, 7, 5, 8, 1}` the stretch 7, 5, 8 scores 5 * 20 = 100.\n\nUp to 200,000 minutes, values up to 1,000. The best score can be far beyond an `int`, so it is a `long long`.",
       sig: "long long steadyPaddling(const vector<int>& power)",
-      tests: [{ args: [[3, 1, 6, 4, 5, 2]], out: 60 }, { args: [[1, 2, 3, 2]], out: 14 }, { args: [[2, 3, 3, 1, 2]], out: 18 }, { args: [[]], out: 0 }, { args: [[5]], out: 25 }, { args: [[0, 0]], out: 0 }, { args: [[4, 4, 4]], out: 48 }, { args: [[1, 10, 1]], out: 100 }, { args: [[3, 1, 5, 6, 4, 2]], out: 60 }, { args: [[9, 0, 7, 7]], out: 98 }],
+      tests: [{ args: [[6, 2, 7, 5, 8, 1]], out: 100 }, { args: [[2, 4, 5, 1]], out: 36 }, { args: [[6, 1, 2, 2, 3]], out: 36 }, { args: [[]], out: 0 }, { args: [[5]], out: 25 }, { args: [[0, 0]], out: 0 }, { args: [[4, 4, 4]], out: 48 }, { args: [[1, 10, 1]], out: 100 }, { args: [[1, 8, 7, 2, 3]], out: 105 }, { args: [[9, 0, 7, 7]], out: 98 }],
       perf: { make: () => { const a = []; for (let i = 0; i < 200000; i++) a.push(1 + Math.floor(i / 200)); return [a]; }, out: 38581153200, note: "200,000 minutes of slowly rising power. Trying every stretch, or stretching out from every minute, is too slow.",
         slow: `long long steadyPaddling(const vector<int>& power) {
     int n = power.size();
@@ -572,10 +572,10 @@ cout << q.front();`, o: ["3", "5", "1", "2"], why: "The front one joins again at
 }`, line: 5, fix: `        head = (head + 1) % (int)b.size();`, check: `assert((drain({4, 5, 1, 2, 3}, 2, 5) == vector<int>{1, 2, 3, 4, 5}));
 assert((drain({7, 8, 9}, 0, 2) == vector<int>{7, 8}));`, why: "The items may continue at index 0 after the last slot. Without the remainder, `head` walks off the end and reads memory that is not ours." },
       { t: "order", d: 2, q: "Rebuild it: record a call at time t, forget calls more than 3000 ms old, return how many remain.", lines: ["int recent(queue<int>& q, int t) {", "    q.push(t);", "    while (q.front() < t - 3000)", "        q.pop();", "    return q.size();", "}"], check: `queue<int> q;
-assert(recent(q, 1) == 1);
-assert(recent(q, 100) == 2);
-assert(recent(q, 3001) == 3);
-assert(recent(q, 3002) == 3);
+assert(recent(q, 50) == 1);
+assert(recent(q, 700) == 2);
+assert(recent(q, 3050) == 3);
+assert(recent(q, 3051) == 3);
 assert(recent(q, 9000) == 1);`, why: "Times only grow, so the oldest calls are at the front. Pushing t first also guarantees that `q.front()` exists." },
       { t: "mcq", d: 3, q: "A program uses a huge `vector` as a line and calls `line.erase(line.begin())` a million times. What is the safer plan?", o: ["Move a head index forward instead", "Call `line.pop_back()` instead", "Reverse the vector before each erase", "Copy the rest into a new vector each time"], why: "A head index makes each dequeue O(1), and so does a `queue`. `pop_back` takes from the wrong end, and copying moves everything again." },
       { t: "mcq", d: 3, q: "A ring buffer stores only `head` and `tail` indices, no size. They are equal. What do you know?", o: ["It is either empty or full", "It is certainly empty", "It is certainly full", "It holds exactly one item"], why: "Tail catches head after filling up, and head catches tail after emptying. Keep a size, or leave one slot unused." },

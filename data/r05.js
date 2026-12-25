@@ -278,13 +278,13 @@ assert(rev(nullptr) == nullptr);`, why: "The loop quits on the last node before 
       { t: "order", d: 2, q: "Rebuild the reversal, using `head` itself as the moving finger.", lines: ["ListNode* rev(ListNode* head) {", "    ListNode* prev = nullptr;", "    while (head) {", "        ListNode* nxt = head->next;", "        head->next = prev;", "        prev = head;", "        head = nxt; }", "    return prev; }"], check: LL + `assert(rev(nullptr) == nullptr);
 assert((un(rev(mk({1, 2, 3}))) == vector<int>{3, 2, 1}));`, why: "Save, turn, step. Any other order loses the rest of the list or ties a node to the wrong place." },
       { t: "mcq", d: 2, q: "Reversing 5,000,000 nodes **recursively** crashes, the loop does not. Why?", o: ["Every node adds a call to the stack", "Recursion cannot change a rope", "Every call copies the whole list", "The running time is quadratic"], why: "The time is fine, O(n). But the calls pile up n deep, and the call stack has only a few megabytes." },
-      { t: "mcq", d: 3, q: "Reverse only the nodes 2 to 4 of 1 → 2 → 3 → 4 → 5. Which ropes join the edges?", o: ["1 points to 4, and 2 points to 5", "1 points to 2, and 4 points to 5", "1 points to 5, and 4 points to 2", "1 points to 4, and 4 points to 5"], why: "4 is now first in the piece and 2 is last. The result is 1 → 4 → 3 → 2 → 5." },
+      { t: "mcq", d: 3, q: "Reverse only the nodes 2 to 5 of 1 → 2 → 3 → 4 → 5 → 6. Which ropes join the edges?", o: ["1 points to 5, and 2 points to 6", "1 points to 2, and 5 points to 6", "1 points to 6, and 5 points to 2", "1 points to 5, and 5 points to 6"], why: "5 is now first in the piece and 2 is last. The result is 1 → 5 → 4 → 3 → 2 → 6." },
       { t: "num", d: 3, q: "1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 is reversed in groups of 3. An incomplete group stays as it is. What is the 4th value now?", a: 6, why: "The result is 3 2 1, 6 5 4, 7 8. The second group starts with 6." },
     ],
     code: { title: "Turn the Bow", level: "Easy",
-      prompt: "A raft is a linked list, given by `head`. Turn round its **first `k` logs** and leave the rest as it is. Return the new head.\n\nIf the raft has fewer than `k` logs, turn all of them. If `k` is 0 or 1, nothing changes.\n\nExample: 1 → 2 → 3 → 4 → 5 with `k = 3` becomes 3 → 2 → 1 → 4 → 5.\n\nRe-tie the ropes instead of copying values. A raft may be very long, so avoid recursion.",
+      prompt: "A raft is a linked list, given by `head`. Turn round its **first `k` logs** and leave the rest as it is. Return the new head.\n\nIf the raft has fewer than `k` logs, turn all of them. If `k` is 0 or 1, nothing changes.\n\nExample: 6 → 2 → 9 → 4 → 7 with `k = 3` becomes 9 → 2 → 6 → 4 → 7.\n\nRe-tie the ropes instead of copying values. A raft may be very long, so avoid recursion.",
       sig: "ListNode* turnBow(ListNode* head, int k)",
-      tests: [{ args: [[1, 2, 3, 4, 5], 3], out: [3, 2, 1, 4, 5] }, { args: [[1, 2], 5], out: [2, 1] }, { args: [[4, 8, 6], 1], out: [4, 8, 6] }, { args: [[], 3], out: [] }, { args: [[7], 1], out: [7] }, { args: [[1, 2, 3], 0], out: [1, 2, 3] }, { args: [[1, 2, 3], 3], out: [3, 2, 1] }, { args: [[5, 5, 1, 5], 2], out: [5, 5, 1, 5] }, { args: [[9, 8, 7, 6], 2], out: [8, 9, 7, 6] }],
+      tests: [{ args: [[6, 2, 9, 4, 7], 3], out: [9, 2, 6, 4, 7] }, { args: [[1, 2], 5], out: [2, 1] }, { args: [[4, 8, 6], 1], out: [4, 8, 6] }, { args: [[], 3], out: [] }, { args: [[7], 1], out: [7] }, { args: [[1, 2, 3], 0], out: [1, 2, 3] }, { args: [[1, 2, 3], 3], out: [3, 2, 1] }, { args: [[5, 5, 1, 5], 2], out: [5, 5, 1, 5] }, { args: [[9, 8, 7, 6], 2], out: [8, 9, 7, 6] }],
       hints: ["Start from the full reversal and stop it after k rounds.", "After the rounds, prev is the new front and cur is the start of the untouched rest. Which log must be tied to cur?", "If head is `nullptr` or k < 2, return head. Reverse while cur exists and k > 0. The old head is now the last turned log: `head->next = cur`. Return prev."],
       sol: `ListNode* turnBow(ListNode* head, int k) {
     if (!head || k < 2) return head;
@@ -316,8 +316,8 @@ assert((un(rev(mk({1, 2, 3}))) == vector<int>{3, 2, 1}));`, why: "Save, turn, st
     return slow;
 }
 ListNode* h = nullptr;
-for (int v = 5; v >= 1; v--) h = new ListNode(v, h);
-cout << middle(h)->val;        // 1 2 3 4 5`, out: "3" },
+for (int v = 7; v >= 1; v--) h = new ListNode(v, h);
+cout << middle(h)->val;        // 1 2 3 4 5 6 7`, out: "4" },
       { h: "Odd and even lengths", p: "With 5 nodes there is one middle: node 3. With 6 nodes there are two candidates, 3 and 4. The start position decides which one you get:\n\n- both start at the head: slow ends on the **second** middle, node 4\n- fast starts at `head->next`: slow ends on the **first** middle, node 3\n\nChoose on purpose. If you plan to cut the list in two, you want the first middle, because you must change **its** rope.", key: "Cutting the list? Start fast at head->next, so slow stops just before the cut." },
       { h: "What the middle is good for", p: "Once you can cut a list in half, several problems open up: merge sort on a list, pairing the first node with the last, or testing for a palindrome.\n\nHere the second half is reversed and then compared with the first, with O(1) extra space. Note that the list stays changed. If the caller still needs it, reverse the half back.", code: `bool isPalindrome(ListNode* head) {
     ListNode *slow = head, *fast = head;
@@ -377,9 +377,9 @@ assert(middle(mk({1}))->val == 1);`, why: "Start together, move while fast has t
       { t: "mcq", d: 3, q: "In one pass you want the node **one third** of the way along. What do you change?", o: ["Fast moves three nodes per slow step", "Fast starts three nodes ahead of slow", "Slow waits for the first three steps", "Slow moves two nodes and fast three"], why: "Slow must cover a third of fast's distance. A head start only gives a fixed gap, not a fixed share." },
     ],
     code: { title: "Partner Logs", level: "Medium",
-      prompt: "On a balanced raft the first log is partnered with the last, the second with the second to last, and so on. With an odd number of logs the middle one stands **alone**.\n\nGiven the `head` of a list with at least one log, return the largest partner weight: the sum of two partners, or the weight of the lone middle log by itself.\n\nExample: 5 → 4 → 2 → 1 has partners 5 + 1 and 4 + 2, so the answer is 6.\n\nWeights may be negative. Up to 200,000 logs, which is too deep for a recursive reversal: the call stack overflows. You may change the ropes. Can you do it with O(1) extra space?",
+      prompt: "On a balanced raft the first log is partnered with the last, the second with the second to last, and so on. With an odd number of logs the middle one stands **alone**.\n\nGiven the `head` of a list with at least one log, return the largest partner weight: the sum of two partners, or the weight of the lone middle log by itself.\n\nExample: 2 → 9 → 4 → 5 has partners 2 + 5 and 9 + 4, so the answer is 13.\n\nWeights may be negative. Up to 200,000 logs, which is too deep for a recursive reversal: the call stack overflows. You may change the ropes. Can you do it with O(1) extra space?",
       sig: "int bestPartners(ListNode* head)",
-      tests: [{ args: [[5, 4, 2, 1]], out: 6 }, { args: [[4, 2, 2, 3]], out: 7 }, { args: [[1, 9, 3]], out: 9 }, { args: [[8]], out: 8 }, { args: [[1, 100000]], out: 100001 }, { args: [[-5, -2, -3]], out: -2 }, { args: [[-5, -9, -1, -4]], out: -9 }, { args: [[0, 0, 0, 0, 0]], out: 0 }, { args: [[1, 2, 30, 4, 5, 6]], out: 34 }, { args: [[7, -8, 3, -8, 1]], out: 8 }],
+      tests: [{ args: [[2, 9, 4, 5]], out: 13 }, { args: [[6, 1, 3, 2]], out: 8 }, { args: [[1, 9, 3]], out: 9 }, { args: [[8]], out: 8 }, { args: [[400, 70000]], out: 70400 }, { args: [[-5, -2, -3]], out: -2 }, { args: [[-5, -9, -1, -4]], out: -9 }, { args: [[0, 0, 0, 0, 0]], out: 0 }, { args: [[1, 2, 30, 4, 5, 6]], out: 34 }, { args: [[7, -8, 3, -8, 1]], out: 8 }],
       perf: { make: () => { const a = []; for (let i = 0; i < 200000; i++) a.push((i * 7919) % 100003); return [a]; }, out: 144573, note: "200,000 logs. Walking to the partner of every log from the head is far too slow.",
         slow: `int bestPartners(ListNode* head) {
     int n = 0, best = INT_MIN;
@@ -468,13 +468,13 @@ cout << loopStart(a)->val;`, out: "2" },
       { t: "mcq", d: 1, q: "Both pointers are inside the loop. How does the gap between them change per step?", o: ["It shrinks by one node", "It is cut in half", "It shrinks by two nodes", "It stays the same"], why: "Fast gains 2, slow gains 1. A gap that falls by one at a time must hit zero." },
       { t: "num", d: 1, q: "1 → 2 → 3 → 4 → 5, and node 5 points back to node 3. How many nodes are in the loop?", a: 3, why: "3, 4 and 5 go round. Nodes 1 and 2 are the tail that leads in." },
       { t: "mcq", d: 1, q: "Finding a loop: a set of visited nodes or two pointers. How much extra space does each need?", o: ["Set O(n), pointers O(1)", "Set O(1), pointers O(n)", "Set O(n), pointers O(n)", "Set O(1), pointers O(1)"], why: "Both take O(n) time. The two pointers win on memory." },
-      { t: "out", d: 2, q: "A `do` loop runs its body once before it checks the condition for the first time. From place i you go to nxt[i]. Where do the pointers first meet?", code: `vector<int> nxt = {1, 2, 3, 4, 2};
+      { t: "out", d: 2, q: "A `do` loop runs its body once before it checks the condition for the first time. From place i you go to nxt[i]. Where do the pointers first meet?", code: `vector<int> nxt = {1, 2, 3, 4, 5, 2};
 int slow = 0, fast = 0;
 do {
     slow = nxt[slow];
     fast = nxt[nxt[fast]];
 } while (slow != fast);
-cout << slow;`, o: ["3", "2", "4", "0"], why: "Slow visits 1, 2, 3 while fast visits 2, 4, 3. They meet at 3, although the loop begins at 2." },
+cout << slow;`, o: ["4", "2", "3", "0"], why: "Slow visits 1, 2, 3, 4 while fast visits 2, 4, 2, 4. They meet at 4, although the loop begins at 2." },
       { t: "bug", d: 2, q: "Should say whether the list has a loop. Which line is wrong?", code: `bool hasLoop(ListNode* head) {
     ListNode *slow = head, *fast = head;
     while (fast && fast->next) {
@@ -693,9 +693,9 @@ cout << h->val;`, out: "1" },
     return dummy.next;
 }
 ListNode* h = nullptr;
-for (int v = 5; v >= 1; v--) h = new ListNode(v, h);
-for (h = dropNthFromEnd(h, 2); h; h = h->next)
-    cout << h->val << " ";`, out: "1 2 3 5" },
+for (int v = 6; v >= 1; v--) h = new ListNode(v, h);
+for (h = dropNthFromEnd(h, 3); h; h = h->next)
+    cout << h->val << " ";`, out: "1 2 3 5 6" },
       { h: "Two dummies, two lists", p: "Say all small logs should come before all large ones, with the order inside each group unchanged. Moving nodes around in one list is fiddly. Instead grow **two** lists, each with its own dummy and tail. Then tie the second behind the first.\n\nOne trap: the last large log may still point to an old neighbour. Set its `next` to `nullptr`, or you create a loop.", key: "When you build a list, end it: set the last next to nullptr." },
     ],
     questions: [
@@ -728,13 +728,13 @@ assert(dropNth(mk({1}), 1) == nullptr);`, why: "It works until the head itself i
 assert((un(removeAll(mk({6, 6, 1, 6}), 6)) == vector<int>{1}));
 assert((un(removeAll(mk({1, 2}), 6)) == vector<int>{1, 2}));`, why: "Look at the neighbour, step to it if it is fine, otherwise skip it and only then delete it. Return what follows the dummy." },
       { t: "mcq", d: 2, q: "No dummy: lead starts n nodes after `head`, then `while (lead->next)` runs. What if n equals the length?", o: ["Lead is `nullptr`, so it crashes", "Trail ends on the last node", "The loop runs for ever", "The last node is removed"], why: "n steps from the head lead past the end, and `nullptr` has no `next`. From a dummy the same n steps end on the last node." },
-      { t: "num", d: 3, q: "1 → 2 → 3 → 4 → 5 is rotated to the right by 12 places (the last node moves to the front, 12 times). Which value is the head now?", a: 4, why: "Five rotations change nothing, so 12 % 5 = 2 places count. The last two nodes move to the front: 4 5 1 2 3." },
+      { t: "num", d: 3, q: "6 → 3 → 8 → 1 is rotated to the right by 10 places (the last node moves to the front, 10 times). Which value is the head now?", a: 8, why: "Four rotations change nothing, so 10 % 4 = 2 places count. The last two nodes move to the front: 8 1 6 3." },
       { t: "mcq", d: 3, q: "Move all values below x to the front and keep the order inside both groups. What is the clean way?", o: ["Grow two lists from two dummies, then join", "Swap values from both ends, as in quick sort", "Move each small node to the front when met", "Sort the whole list, then cut it at x"], why: "Two lists keep both orders without effort. Moving nodes to the front one by one reverses the small group, and the other two mix up the order as well." },
     ],
     code: { title: "Spin the Raft", level: "Medium",
-      prompt: "One **turn** takes the last log of the raft and ties it to the front. Given the `head` of a linked list and a number `k`, return the head after `k` turns.\n\nExample: 1 → 2 → 3 → 4 → 5 with `k = 2` becomes 4 → 5 → 1 → 2 → 3.\n\nThe raft may be empty and `k` may be 0. `k` can be as large as 1,000,000,000, so do not make the turns one by one.",
+      prompt: "One **turn** takes the last log of the raft and ties it to the front. Given the `head` of a linked list and a number `k`, return the head after `k` turns.\n\nExample: 10 → 20 → 30 → 40 with `k = 3` becomes 20 → 30 → 40 → 10.\n\nThe raft may be empty and `k` may be 0. `k` can be as large as 1,000,000,000, so do not make the turns one by one.",
       sig: "ListNode* spinRaft(ListNode* head, int k)",
-      tests: [{ args: [[1, 2, 3, 4, 5], 2], out: [4, 5, 1, 2, 3] }, { args: [[0, 1, 2], 4], out: [2, 0, 1] }, { args: [[], 3], out: [] }, { args: [[7], 99], out: [7] }, { args: [[1, 2], 0], out: [1, 2] }, { args: [[1, 2, 3], 3], out: [1, 2, 3] }, { args: [[1, 2, 3, 4], 1], out: [4, 1, 2, 3] }, { args: [[5, 5, 6], 5], out: [5, 6, 5] }, { args: [[9, 8, 7, 6], 1000000], out: [9, 8, 7, 6] }],
+      tests: [{ args: [[10, 20, 30, 40], 3], out: [20, 30, 40, 10] }, { args: [[7, 8, 9], 5], out: [8, 9, 7] }, { args: [[], 3], out: [] }, { args: [[7], 99], out: [7] }, { args: [[1, 2], 0], out: [1, 2] }, { args: [[1, 2, 3], 3], out: [1, 2, 3] }, { args: [[1, 2, 3, 4], 1], out: [4, 1, 2, 3] }, { args: [[5, 5, 6], 5], out: [5, 6, 5] }, { args: [[9, 8, 7, 6], 1000000], out: [9, 8, 7, 6] }],
       perf: { make: () => { const a = []; for (let i = 0; i < 1000; i++) a.push(i); return [a, 999999937]; }, hash: "5gc3ir7c41", note: "Almost a billion turns. Doing them one at a time never ends.",
         slow: `ListNode* spinRaft(ListNode* head, int k) {
     if (!head || !head->next) return head;
@@ -982,8 +982,8 @@ cout << "/ " << *it;               // still on 2`, out: "1 3 4 2 / 2", key: "spl
     }
 };
 LRU c{2};
-c.put(1, 10); c.put(2, 20); c.get(1); c.put(3, 30);
-cout << c.get(1) << " " << c.get(2);`, out: "10 -1" },
+c.put(7, 50); c.put(4, 80); c.get(7); c.put(9, 60);
+cout << c.get(4) << " " << c.get(7);`, out: "-1 50" },
       { h: "By hand", p: "Interviewers like to say: \"and now without `list`\". You have all the parts from the last level.\n\n- A node with `key`, `val`, `prev`, `next`, and a sentinel at each end.\n- A map from key to `Node*`.\n- Two helpers: `unlink(x)` ties x's neighbours together, `tieIn(x)` puts x in front of the back sentinel.\n\nThen `get` is unlink plus tieIn. `put` ties in a new node, or changes the old one and moves it. Evicting is unlink, erase from the map, and `delete`: this time the nodes are yours." },
       { h: "Where people slip", p: "- Reading counts as using. A `get` must move the item too.\n- Updating an existing key makes it newest, but must **not** push anything out.\n- The node stores its **key** as well. When it is evicted, the key tells you which map entry to erase.\n- Read that key **before** `pop_front`. Afterwards the node is gone and so is the key.\n- `at[key]` for a missing key creates an entry with an iterator to nowhere. Ask with `count` or `find` first.", key: "Reading is using: a get moves the item to the newest end." },
     ],
@@ -1032,7 +1032,7 @@ cout << hits;`, a: 3, why: "Only the later requests for 1 are hits. 2 was pushed
       prompt: "Build an LRU cache with a fixed `capacity` (at least 1). Keys and values are 0 or more.\n\n- `get(key)` returns the value, or `-1` if the key is missing. A found key becomes the most recently used.\n- `put(key, value)` adds or updates a key and makes it the most recently used. If there are now more than `capacity` keys, drop the least recently used one.\n- `oldest()` returns the key that would be dropped next, or `-1` if the cache is empty. It does **not** count as a use.\n\nAll three must run in O(1) on average.",
       kind: "class", fn: "LRUCache", ctor: ["int capacity"], methods: ["int get(int key)", "void put(int key, int value)", "int oldest()"],
       tests: [
-        { ops: ["LRUCache", "put", "put", "get", "put", "get", "get"], args: [[2], [1, 10], [2, 20], [1], [3, 30], [2], [1]], out: [null, null, null, 10, null, -1, 10] },
+        { ops: ["LRUCache", "put", "put", "get", "put", "get", "get"], args: [[2], [8, 50], [6, 40], [8], [3, 70], [6], [8]], out: [null, null, null, 50, null, -1, 50] },
         { ops: ["LRUCache", "put", "put", "put", "oldest", "get", "oldest"], args: [[3], [5, 1], [6, 2], [7, 3], [], [5], []], out: [null, null, null, null, 5, 1, 6] },
         { ops: ["LRUCache", "oldest", "get", "put", "oldest"], args: [[2], [], [1], [1, 1], []], out: [null, -1, -1, null, 1] },
         { ops: ["LRUCache", "put", "put", "get", "get", "oldest"], args: [[1], [1, 1], [2, 2], [1], [2], []], out: [null, null, null, -1, 2, 2] },
@@ -1133,11 +1133,11 @@ ListNode* reverseAfter(ListNode* before, int k) {
     return first;
 }
 ListNode* h = nullptr;
-for (int v = 5; v >= 1; v--) h = new ListNode(v, h);
+for (int v = 6; v >= 1; v--) h = new ListNode(v, h);
 ListNode dummy(0, h);
-reverseAfter(&dummy, 3);
+reverseAfter(&dummy, 4);
 for (ListNode* p = dummy.next; p; p = p->next)
-    cout << p->val << " ";`, out: "3 2 1 4 5" },
+    cout << p->val << " ";`, out: "4 3 2 1 5 6" },
       { h: "Before you call it done", p: "Run your code in your head on four lists: empty, one node, two nodes, and one where the **head** is affected. Then ask:\n\n- Did I save `next` before I overwrote it?\n- Does the last node point to `nullptr`, or did I leave a loop?\n- Do I return `dummy.next`, not the old head?\n\nDraw it. Three boxes and some arrows on paper beat ten minutes of staring.", key: "Save next, end the list with nullptr, return the real head." },
       { h: "Whose node is it?", p: "Pointers do not say who has to clean up, so ask four questions.\n\n- Was it made with `new`? Then exactly one `delete`, after the last use.\n- Is it a plain variable, like `dummy`? Never `delete` it, and never return `&dummy`: it is gone when the function ends.\n- Is it in a `list`? Then the list owns it. Use `erase`.\n- Does anything still point to a node you deleted? That pointer **dangles**. Clear it or drop it, map entries too.", key: "Know who owns a node before you cut its rope." },
     ],
@@ -1205,9 +1205,9 @@ assert(split(h) == nullptr);`, why: "`slow = nullptr` only moves the finger. The
       { t: "mcq", d: 3, q: "Copy a list whose nodes also have a `random` rope to any node. How do you handle ropes to nodes not copied yet?", o: ["Map each old node to its copy, then tie", "Copy the nodes in order of their values", "Let a fast pointer copy the nodes first", "Point the copies at the old nodes instead"], why: "First make all copies and note old → new in an `unordered_map<Node*, Node*>`. Then every rope can be translated, wherever it leads." },
     ],
     code: { title: "Twist the Segments", level: "Hard",
-      prompt: "The centipede is a linked list, given by `head`. Reverse its nodes in **groups of `k`**: the first k nodes, then the next k, and so on. If fewer than `k` nodes are left at the end, they stay in their original order.\n\nReturn the new head. `k` is at least 1. Re-tie the ropes: do not copy values, and try to use only O(1) extra space.\n\nExample: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 with `k = 3` becomes 3 → 2 → 1 → 6 → 5 → 4 → 7 → 8.\n\nUp to 200,000 segments. Use a loop: one recursive call per group would overflow the call stack.",
+      prompt: "The centipede is a linked list, given by `head`. Reverse its nodes in **groups of `k`**: the first k nodes, then the next k, and so on. If fewer than `k` nodes are left at the end, they stay in their original order.\n\nReturn the new head. `k` is at least 1. Re-tie the ropes: do not copy values, and try to use only O(1) extra space.\n\nExample: 10 → 20 → 30 → 40 → 50 → 60 → 70 → 80 with `k = 3` becomes 30 → 20 → 10 → 60 → 50 → 40 → 70 → 80.\n\nUp to 200,000 segments. Use a loop: one recursive call per group would overflow the call stack.",
       sig: "ListNode* twistSegments(ListNode* head, int k)",
-      tests: [{ args: [[1, 2, 3, 4, 5, 6, 7, 8], 3], out: [3, 2, 1, 6, 5, 4, 7, 8] }, { args: [[1, 2, 3, 4], 2], out: [2, 1, 4, 3] }, { args: [[1, 2, 3], 4], out: [1, 2, 3] }, { args: [[], 2], out: [] }, { args: [[5, 6, 7], 1], out: [5, 6, 7] }, { args: [[1, 2, 3], 3], out: [3, 2, 1] }, { args: [[9], 1], out: [9] }, { args: [[1, 2, 3, 4, 5], 2], out: [2, 1, 4, 3, 5] }, { args: [[1, 1, 2, 2, 3, 3], 3], out: [2, 1, 1, 3, 3, 2] }, { args: [[4, 3, 2, 1, 0], 4], out: [1, 2, 3, 4, 0] }],
+      tests: [{ args: [[10, 20, 30, 40, 50, 60, 70, 80], 3], out: [30, 20, 10, 60, 50, 40, 70, 80] }, { args: [[5, 8, 3, 6], 2], out: [8, 5, 6, 3] }, { args: [[1, 2, 3], 4], out: [1, 2, 3] }, { args: [[], 2], out: [] }, { args: [[5, 6, 7], 1], out: [5, 6, 7] }, { args: [[1, 2, 3], 3], out: [3, 2, 1] }, { args: [[9], 1], out: [9] }, { args: [[9, 1, 8, 2, 7], 2], out: [1, 9, 2, 8, 7] }, { args: [[1, 1, 2, 2, 3, 3], 3], out: [2, 1, 1, 3, 3, 2] }, { args: [[4, 3, 2, 1, 0], 4], out: [1, 2, 3, 4, 0] }],
       perf: { make: () => { const a = []; for (let i = 0; i < 200000; i++) a.push(i); return [a, 2]; }, hash: "cwzsfi9ffu", note: "100,000 groups. Walking from the head to every group is too slow.",
         slow: `ListNode* twistSegments(ListNode* head, int k) {
     ListNode dummy(0, head);

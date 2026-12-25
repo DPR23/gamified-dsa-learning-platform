@@ -63,7 +63,7 @@ scope, everything after it goes into `main`. Print with `cout`. End of output ne
   ],
   questions: [ /* exactly 10; bosses exactly 16 */ ],
   code: { /* one coding problem */ },
-  side: [ { t: "Two Sum", slug: "two-sum", d: "Easy" }, ... ],  // 2-3 real, free LeetCode problems. Keep the ones that are there. Never repeat one across levels.
+  side: [ { t: "Two Sum", slug: "two-sum", d: "Easy" }, ... ],  // 2-3 real, free LeetCode problems. Keep the ones that are there. Never repeat one across levels. The iPhone app leaves them out.
 }
 ```
 
@@ -104,7 +104,7 @@ code: {
   cmp: "exact",                                // exact | set (top-level order ignored) | sets (order ignored at both levels) | float (1e-6)
   // class design problems, instead of sig: kind:"class", fn:"MinStack", ctor:["int capacity"], methods:["void push(int x)", "int pop()", "int getMin()"],
   //   tests: [{ ops:["MinStack","push","getMin"], args:[[8],[5],[]], out:[null,null,5] }]   void and the constructor give null
-  tests: [ { args: [[2,7,11,15], 9], out: [0,1] }, ... ],   // plain JSON: lists and trees as arrays (trees in level order with null). 7-12 tests; the first 3 are shown to the player, the rest are hidden: cover empty/single/duplicate/negative/large cases
+  tests: [ { args: [[3,8,10,14], 11], out: [0,1] }, ... ],   // plain JSON: lists and trees as arrays (trees in level order with null). 7-12 tests; the first 3 are shown to the player, the rest are hidden: cover empty/single/duplicate/negative/large cases
   perf: { make: () => { const a=[]; for (let i=0;i<200000;i++) a.push(i); return [a, 399997]; },   // pure JS arrow function, deterministic (no Math.random), returns the args array ({ops, args} for a class)
           out: [199998, 199999],               // the answer; or hash: "..." when it is long. The validator prints what to paste
           note: "200,000 numbers. An O(n²) scan will not make it.",
@@ -126,3 +126,7 @@ In `p`, `why`, `q` use normal double-quoted strings or template literals; no HTM
     node tools/validate.mjs 3 24     # just level 24 of region 3
 It compiles and runs everything with g++, address and overflow checks on. Results are cached, so a second run only compiles what changed.
 Zero errors required; fix warnings unless you have a good reason.
+
+## Where test data comes from
+
+Never use a published example from LeetCode or another site as a test or in a text, not even with the numbers in another order. Make up your own and let `node tools/validate.mjs` check it.

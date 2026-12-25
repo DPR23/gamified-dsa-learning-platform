@@ -622,15 +622,15 @@ if (!isAnagram("duck", "duke")) cout << "no";`, out: "yes no" },
 string key = word;               // a copy to sort
 sort(key.begin(), key.end());
 cout << word << " " << key;`, out: "tea aet", key: "Same group, same key. Different group, different key." },
-      { h: "Group with a map of vectors", p: "The map goes from signature to a vector of words. Here `[]` shines: for a new key, `groups[key]` creates an empty vector, and `push_back` drops the first word into it.\n\nTo sort letters by comparing costs `O(k log k)` for a word of k letters. For n words that is `O(n · k log k)` in all.", code: `vector<string> words = {"tea", "tan", "eat", "nat"};
+      { h: "Group with a map of vectors", p: "The map goes from signature to a vector of words. Here `[]` shines: for a new key, `groups[key]` creates an empty vector, and `push_back` drops the first word into it.\n\nTo sort letters by comparing costs `O(k log k)` for a word of k letters. For n words that is `O(n · k log k)` in all.", code: `vector<string> words = {"pots", "ring", "stop", "grin"};
 unordered_map<string, vector<string>> groups;
 for (const string& w : words) {
     string key = w;
     sort(key.begin(), key.end());
     groups[key].push_back(w);
 }
-for (const string& w : groups["ant"]) cout << w << " ";
-cout << groups.size();`, out: "tan nat 2" },
+for (const string& w : groups["opst"]) cout << w << " ";
+cout << groups.size();`, out: "pots stop 2" },
       { h: "Good keys and bad keys", p: "A key can fail in two ways. It can **mix strangers**: the sum of the letter codes is the same for *ad* and *bc*. Or it can **split a family**: the word itself puts *tea* and *eat* apart.\n\nWatch out when you glue numbers together. The counts 1, 11 and 11, 1 both give `\"111\"`. Put a comma between them.", key: "Test a key both ways: does it mix strangers, does it split families?" },
       { h: "A vector as the key", p: "The 26 letter counts make a fine signature too, and counting is quicker than sorting for long words. But `unordered_map` cannot hash a `vector`.\n\nThe sorted `map` can take it. It needs no hash, only a way to say which key is smaller, and vectors compare item by item, like words. So `map` wants `<`, and `unordered_map` wants a hash and `==`. The price is `O(log n)` comparisons per step.", code: `map<vector<int>, int> groups;
 for (string w : {"tea", "eat", "tee"}) {
@@ -672,9 +672,9 @@ assert(groupsOf({}) == 0);`, why: "Make the signature, then store it. `string w`
       { t: "mcq", d: 3, q: "You group words that match after shifting all letters equally, such as abc, bcd and xyz. Which key works?", o: ["The gaps between neighbouring letters", "The letters in alphabetical order", "The first letter and the size", "The number of different letters"], why: "A shift moves all letters by the same amount, so the gaps (taken around the alphabet, mod 26) stay as they are." },
     ],
     code: { title: "Same Tune", level: "Medium",
-      prompt: "Ducks sing in lowercase letters. Two songs have the **same tune** if you can turn one into the other by moving every letter the same number of steps along the alphabet, with `z` followed by `a`.\n\nSo `\"abc\"`, `\"bcd\"` and `\"yza\"` are the same tune, but `\"abd\"` is not.\n\nGroup the vector `songs` by tune and return the groups. The order of the groups does not matter, nor does the order within a group. If a song appears twice, it is in its group twice. Every song has at least one letter. There may be 100,000 songs.",
+      prompt: "Ducks sing in lowercase letters. Two songs have the **same tune** if you can turn one into the other by moving every letter the same number of steps along the alphabet, with `z` followed by `a`.\n\nSo `\"ace\"`, `\"bdf\"` and `\"yac\"` are the same tune, but `\"acd\"` is not.\n\nGroup the vector `songs` by tune and return the groups. The order of the groups does not matter, nor does the order within a group. If a song appears twice, it is in its group twice. Every song has at least one letter. There may be 100,000 songs.",
       sig: "vector<vector<string>> groupTunes(const vector<string>& songs)", cmp: "sets",
-      tests: [{ args: [["abc", "bcd", "abd", "yza"]], out: [["abc", "bcd", "yza"], ["abd"]] }, { args: [["a", "z", "m"]], out: [["a", "z", "m"]] }, { args: [["az", "ba", "ab"]], out: [["az", "ba"], ["ab"]] }, { args: [[]], out: [] }, { args: [["duck"]], out: [["duck"]] }, { args: [["aa", "bb", "aa"]], out: [["aa", "bb", "aa"]] }, { args: [["a", "aa", "aaa"]], out: [["a"], ["aa"], ["aaa"]] }, { args: [["abab", "cdcd", "aabb", "zaza"]], out: [["abab", "cdcd", "zaza"], ["aabb"]] }, { args: [["acf", "bdg", "xzc", "fca"]], out: [["acf", "bdg", "xzc"], ["fca"]] }],
+      tests: [{ args: [["ace", "bdf", "acd", "yac"]], out: [["ace", "bdf", "yac"], ["acd"]] }, { args: [["q", "e", "t"]], out: [["q", "e", "t"]] }, { args: [["by", "da", "yb"]], out: [["by", "da"], ["yb"]] }, { args: [[]], out: [] }, { args: [["duck"]], out: [["duck"]] }, { args: [["aa", "bb", "aa"]], out: [["aa", "bb", "aa"]] }, { args: [["a", "aa", "aaa"]], out: [["a"], ["aa"], ["aaa"]] }, { args: [["abab", "cdcd", "aabb", "zaza"]], out: [["abab", "cdcd", "zaza"], ["aabb"]] }, { args: [["acf", "bdg", "xzc", "fca"]], out: [["acf", "bdg", "xzc"], ["fca"]] }],
       perf: { make: () => { const a = []; for (let i = 0; i < 100000; i++) { let x = (i * 7919) % 456976, s = "a"; for (let j = 0; j < 4; j++) { s += String.fromCharCode(97 + (x % 26)); x = Math.floor(x / 26); } a.push(s); } return [a]; }, hash: "1p6pasniegv", note: "100,000 songs, all with a tune of their own. Comparing each song with every group is too slow.",
         slow: `bool same(const string& s, const string& t) {
     if (s.size() != t.size()) return false;

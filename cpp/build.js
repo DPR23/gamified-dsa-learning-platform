@@ -16,7 +16,7 @@
     for (let at = 0; at + 512 <= tar.length && tar[at]; ) { const name = str(at, 100), size = parseInt(str(at + 124, 12).trim(), 8) || 0; if (!name.endsWith("/")) files.set(name, tar.subarray(at + 512, at + 512 + size)); at += 512 + Math.ceil(size / 512) * 512; }
 
     /* libc++ says "out of bounds"; a learner also wants to know which index and how many elements there were */
-    const V = "include/c++/v1/", edit = (name, f) => { const a = text.decode(files.get(V + name)), b = f(a); if (a === b) throw new Error("libc++ has changed: cannot patch " + name); files.set(V + name, new TextEncoder().encode(b)); };
+    const V = "include/c++/v1/", edit = (name, f) => { const a = text.decode(files.get(V + name)), b = f(a); if (a === b) throw new Error("libc++ has changed: cannot patch " + name); files.set(V + name, new TextEncoder().encode("// Changed by Quack the Code, 2026. See NOTICE.txt.\n" + b)); };
     const index = (what, i, n, op = "<") => `(__builtin_expect(${i} ${op} ${n}, 1) ? (void)0 : __quack_index("${what}", (long)(${i}), (unsigned long)(${n})))`;
     edit("__assertion_handler", (s) => s.replace(/#if _LIBCPP_HARDENING_MODE == [\s\S]*#endif \/\/ _LIBCPP_HARDENING_MODE == _LIBCPP_HARDENING_MODE_DEBUG/, `extern "C" {
 __attribute__((import_module("quack"), import_name("check"), noreturn, cold)) void __quack_check(const char*);
