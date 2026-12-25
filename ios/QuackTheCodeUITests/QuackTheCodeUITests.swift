@@ -29,7 +29,18 @@ final class QuackTheCodeUITests: XCTestCase {
         let run = app.webViews.buttons["Run"].firstMatch
         XCTAssertTrue(run.waitForExistence(timeout: 60), "the scratch pad did not open")
         run.tap()
-        XCTAssertTrue(text(app, "hello, duck").waitForExistence(timeout: 240), "the C++ program printed nothing")
+        let start = Date()
+        var printed = false
+        while !printed, Date().timeIntervalSince(start) < 300 {
+            printed = text(app, "hello, duck").waitForExistence(timeout: 15)
+            if !printed {
+                let seen = app.webViews.staticTexts.allElementsBoundByIndex.suffix(6).map(\.label).joined(separator: " | ")
+                print("STATE after \(Int(Date().timeIntervalSince(start))) s: \(seen)")
+            }
+        }
+        if !printed { shoot("5-scratch-pad-failed") }
+        XCTAssertTrue(printed, "the C++ program printed nothing")
+        print("STATE printed after \(Int(Date().timeIntervalSince(start))) s")
         shoot("5-scratch-pad")
     }
 

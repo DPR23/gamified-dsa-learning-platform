@@ -56,7 +56,7 @@ jobs:
           id="$(xcrun simctl list devices available | grep -E '${{ matrix.device }}' | head -1 | grep -oE '[0-9A-F-]{36}')"
           xcrun simctl boot "$id"; xcrun simctl bootstatus "$id" -b >/dev/null
           xcrun simctl status_bar "$id" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
-          xcodebuild -project ios/QuackTheCode.xcodeproj -scheme QuackTheCode -destination "id=$id" -derivedDataPath ios/build/sim -resultBundlePath ios/build/run.xcresult -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 600 test | grep -E "Test Case|error:|Executed|TEST|warning: .*QuackTheCode/"
+          xcodebuild -project ios/QuackTheCode.xcodeproj -scheme QuackTheCode -destination "id=$id" -derivedDataPath ios/build/sim -resultBundlePath ios/build/run.xcresult -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 600 test | grep -E "Test Case|error:|Executed|TEST|STATE|warning: .*QuackTheCode/"
       - name: Keep the pictures
         if: always()
         run: |
