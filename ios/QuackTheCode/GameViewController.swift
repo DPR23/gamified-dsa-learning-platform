@@ -61,6 +61,11 @@ final class GameViewController: UIViewController {
         blockTheNetwork { [weak self] in self?.open() }
     }
 
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        Task { await AgeCheck.runWhereTheLawAsks(in: self) }
+    }
+
     private func open() {
         var url = GameFiles.home
         #if DEBUG
@@ -132,7 +137,7 @@ extension GameViewController: WKNavigationDelegate {
     func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
         guard let url = action.request.url else { return decisionHandler(.cancel) }
         if url.scheme == GameFiles.scheme { return decisionHandler(.allow) }
-        if url.scheme == "https", action.navigationType == .linkActivated { UIApplication.shared.open(url) }
+        if ["https", "mailto"].contains(url.scheme), action.navigationType == .linkActivated { UIApplication.shared.open(url) }
         decisionHandler(.cancel)
     }
 

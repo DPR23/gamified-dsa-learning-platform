@@ -2,5 +2,6 @@
 .sheet.paperbox{max-width:720px;width:100%}
 .paper{display:grid;gap:12px;font-size:16px;line-height:1.55;overflow-wrap:anywhere}.paper h1{font-size:32px}.paper h2{font-size:21px;margin-top:10px}.paper ul{padding-left:20px;display:grid;gap:6px}
 .paper pre{white-space:pre-wrap;font-size:12px;line-height:1.5;background:var(--foam);border-radius:12px;padding:12px}.paper summary{cursor:pointer;font-weight:700;padding:8px 0}.paper table{border-collapse:collapse}.paper td,.paper th{text-align:left;padding:6px 10px 6px 0;vertical-align:top}
+.tprv{margin:0}.tprv a{color:var(--ink2);font-size:14px;font-weight:600;display:inline-block;padding:4px 0}.sideq .tm{font-size:13px;color:var(--ink2)}
 .app{-webkit-tap-highlight-color:transparent}.app body{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .app :is(textarea,input,pre,code,.paper){-webkit-touch-callout:default;-webkit-user-select:text;user-select:text}

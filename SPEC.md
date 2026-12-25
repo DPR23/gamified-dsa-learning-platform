@@ -63,7 +63,7 @@ scope, everything after it goes into `main`. Print with `cout`. End of output ne
   ],
   questions: [ /* exactly 10; bosses exactly 16 */ ],
   code: { /* one coding problem */ },
-  side: [ { t: "Two Sum", slug: "two-sum", d: "Easy" }, ... ],  // 2-3 real, free LeetCode problems. Keep the ones that are there. Never repeat one across levels.
+  side: [ { t: "Two Sum", slug: "two-sum", d: "Easy" }, ... ],  // 2-3 real, free LeetCode problems. Keep the ones that are there. Never repeat one across levels. The iPhone app leaves them out.
 }
 ```
 
@@ -126,3 +126,7 @@ In `p`, `why`, `q` use normal double-quoted strings or template literals; no HTM
     node tools/validate.mjs 3 24     # just level 24 of region 3
 It compiles and runs everything with g++, address and overflow checks on. Results are cached, so a second run only compiles what changed.
 Zero errors required; fix warnings unless you have a good reason.
+
+## Where test data comes from
+
+Never use a published example from LeetCode or another site as a test or in a text, not even with the numbers in another order. Make up your own and let `node tools/validate.mjs` check it.

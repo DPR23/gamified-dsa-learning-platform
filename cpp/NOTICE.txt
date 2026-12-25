@@ -1,23 +1,37 @@
-cpp/dist/ holds a C++ compiler and its libraries, built for the browser. It comes from the npm package
-browsercc 0.1.1 (https://github.com/BertalanD/browsercc) and is unpacked by tools/get-cpp.sh.
+Third-party software in Quack the Code
+======================================
 
-- browsercc, by Daniel Bertalan: MIT License.
-- LLVM, Clang, compiler-rt, libc++ and libc++abi (https://llvm.org): Apache License 2.0 with LLVM Exceptions.
-  https://llvm.org/LICENSE.txt
-  Changed here: the index checks in a few libc++ headers also report the index and the size (see cpp/build.js).
-- wasi-libc (https://github.com/WebAssembly/wasi-libc): Apache License 2.0 with LLVM Exceptions, Apache License 2.0
-  or MIT. It contains parts of musl (https://musl.libc.org, MIT License) and cloudlibc (BSD 2-Clause License).
-- Emscripten's JavaScript runtime (https://emscripten.org): MIT License.
+cpp/dist/ holds a C++ compiler and its libraries, built for the browser. It comes from the npm package browsercc 0.1.1
+and is unpacked and changed by tools/get-cpp.sh and cpp/build.js. The full text of every licence is in the folder
+licences/, and the game shows all of it under Ship's log > Licences.
 
-MIT License, as it applies to browsercc, musl and Emscripten:
+CHANGES. This software was changed by the Quack the Code project in 2026:
+- libc++ headers __assertion_handler, __assert, vector, string, string_view, deque, array and bitset: failed checks call
+  the game and report the index and the size. Each of these files says so in its first line.
+- clang.wasm: its memory is imported instead of being its own, so that it can be used again without a second download.
+- Emscripten's clang.js: turned from a module into a plain script.
+The program that makes these changes is cpp/build.js.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
-documentation files (the "Software"), to deal in the Software without restriction, including without limitation the
-rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit
-persons to whom the Software is furnished to do so, subject to the following conditions: The above copyright notice
-and this permission notice shall be included in all copies or substantial portions of the Software.
+PARTS
+- browsercc 0.1.1, by Daniel Bertalan. https://github.com/BertalanD/browsercc
+  MIT License: licences/browsercc.txt
+- LLVM and Clang 20.1.2, compiler-rt, libc++ and libc++abi 19.1.5. https://llvm.org
+  Part of the LLVM Project, under the Apache License 2.0 with LLVM Exceptions, with older parts under the University of
+  Illinois/NCSA licence, Copyright (c) 2003-2019 University of Illinois at Urbana-Champaign, and contributors:
+  licences/LLVM.txt, licences/compiler-rt.txt, licences/libcxx.txt, licences/libcxxabi.txt
+- Regular expression code inside LLVM. Copyright 1992, 1993, 1994 Henry Spencer, and The Regents of the University of
+  California: licences/LLVM-regex.txt
+- xxHash inside LLVM. Copyright (C) 2012-2023, Yann Collet. BSD 2-Clause License: licences/xxHash.txt
+- Unicode data tables inside libc++. Copyright (c) 1991-2022 Unicode, Inc.: licences/Unicode.txt
+- wasi-libc. https://github.com/WebAssembly/wasi-libc
+  Apache License 2.0 with LLVM Exceptions, Apache License 2.0, or MIT: licences/wasi-libc.txt, licences/wasi-libc-MIT.txt
+  (the Apache text is in licences/LLVM.txt)
+- musl, inside wasi-libc and Emscripten. Copyright (c) 2005-2020 Rich Felker, et al. MIT License: licences/musl.txt
+- cloudlibc, inside wasi-libc. Copyright (c) 2015-2017 Nuxi and contributors. BSD 2-Clause License: licences/cloudlibc.txt
+- Emscripten's JavaScript runtime. Copyright (c) 2010-2014 Emscripten authors. MIT License, and the University of
+  Illinois/NCSA licence: licences/Emscripten.txt
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE
-WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
-COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
-OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+FONTS, in fonts/, each under the SIL Open Font License 1.1
+- Bagel Fat One. Copyright 2022 The Bagel Fat Project Authors: fonts/OFL-BagelFatOne.txt
+- Figtree. Copyright 2022 The Figtree Project Authors: fonts/OFL-Figtree.txt
+- JetBrains Mono. Copyright 2020 The JetBrains Mono Project Authors: fonts/OFL-JetBrainsMono.txt

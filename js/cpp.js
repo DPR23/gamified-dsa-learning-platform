@@ -5,7 +5,7 @@
    borrows its memory, its table and its functions. See tools() below. The files come from cpp/dist/ (tools/get-cpp.sh). */
 (function () {
   const Q = (window.Q = window.Q || {});
-  const CDN = ["https://cdn.jsdelivr.net/npm/browsercc@0.1.1/dist/", "https://unpkg.com/browsercc@0.1.1/dist/"];
+  const CDN = [/*web-only*/ "https://cdn.jsdelivr.net/npm/browsercc@0.1.1/dist/", "https://unpkg.com/browsercc@0.1.1/dist/" /*end-web-only*/]; /* only for someone who runs the source without tools/get-cpp.sh */
   const SIZES = { "clang.wasm": 42553880, "lld.wasm": 23202572, "sysroot.tar": 28620800 }, DISK = location.protocol === "file:";
   const HERE = new URL("../", (document.currentScript || {}).src || document.baseURI).href;
 
@@ -253,6 +253,7 @@
   const start = async () => {
     if (typeof WebAssembly !== "object" || typeof DecompressionStream !== "function") throw new Error("This browser is too old to run C++. Use a current Chrome, Edge, Firefox or Safari.");
     let boot; const base = HERE + "cpp/dist/", r = DISK ? null : await fetch(base + "manifest.json").catch(() => { throw new Error("The compiler could not be loaded. Is there an internet connection?"); });
+    if (!(r && r.ok) && !DISK && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) throw new Error("The compiler could not be loaded. Please try again in a minute."); /* the published game never sends a player to another company's server */
     if (r && r.ok) { const man = await r.json(), files = {}; for (const k in man.files) files[k] = { size: man.files[k].size, urls: man.files[k].parts.map((p) => base + p) }; boot = { files, args: man.args, pages: man.pages, version: man.version }; }
     else { const text = async (f, key) => { if (!DISK) return (await fetch(HERE + f)).text(); await script(f); return Q[key]; }; await script("cpp/build.js"); const hpp = await text("cpp/quack.hpp", "hpp"), rt = await text("cpp/runtime.cpp", "runtimeCpp"); boot = { cdn: CDN, sizes: SIZES, hpp, runtime: rt, version: hash(hpp + rt + Q.cppBuild) }; }
     const w = (cw = spawn(compilerMain, boot.cdn ? `self.cppBuild = ${Q.cppBuild};\nself.cppGlue = ${Q.cppGlue};\nself.cppShare = ${Q.cppShare};` : "")); w.onmessage = ({ data: m }) => { if (m.state) return say(m.state); if ("keeps" in m) return void (Q.cpp.keeps = m.keeps); const end = waiting.get(m.id); if (end) end(m); };

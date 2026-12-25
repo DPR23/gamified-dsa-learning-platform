@@ -102,7 +102,7 @@ if (none.size() - 1 > 1000) cout << "huge";`, out: "-1 huge", key: "Put the size
 }
 cout << findFirst({4, 7, 7}, 7) << " ";
 cout << findFirst({4, 7, 7}, 5);`, out: "1 -1", key: "Say yes inside the loop. Say no only after it." },
-      { h: "Three ways to hand over an array", p: "- `const vector<int>& a`: look, don't touch. No copy is made.\n- `vector<int>& a`: the caller's own array. What you change, the caller sees.\n- `vector<int> a`: a private copy. It costs one step per item, every time you call.\n\nLeetCode uses the plain `&` nearly everywhere. That is fine: it means you may change the array, not that you must.", code: `void feedCopy(vector<int> a) { a[0] = 9; }
+      { h: "Three ways to hand over an array", p: "- `const vector<int>& a`: look, don't touch. No copy is made.\n- `vector<int>& a`: the caller's own array. What you change, the caller sees.\n- `vector<int> a`: a private copy. It costs one step per item, every time you call.\n\nPractice sites use the plain `&` nearly everywhere. That is fine: it means you may change the array, not that you must.", code: `void feedCopy(vector<int> a) { a[0] = 9; }
 void feedReal(vector<int>& a) { a[0] = 9; }
 vector<int> w = {1, 2};
 feedCopy(w);
@@ -766,7 +766,7 @@ for (int x : {4, -6, 3, 3, -1}) {
     code: { title: "The Biggest Swing", level: "Medium",
       prompt: "`tide[i]` is how much the water rises (positive) or falls (negative) in hour `i`.\n\nPick any stretch of hours in a row, at least one hour long. Its **swing** is the size of its sum, no matter in which direction: a stretch that adds up to 7 and one that adds up to -7 both have a swing of 7.\n\nReturn the biggest swing. There is at least one hour, and there can be 200,000, so trying every stretch is too slow. Each value lies between -2,000,000,000 and 2,000,000,000: mind the type of your sums.",
       sig: "long long biggestSwing(const vector<int>& tide)",
-      tests: [{ args: [[3, -5, 4, 2, -1]], out: 6 }, { args: [[2, -5, 1, -4, 3]], out: 8 }, { args: [[-7]], out: 7 }, { args: [[0]], out: 0 }, { args: [[1, 2, 3]], out: 6 }, { args: [[-1, -2, -3]], out: 6 }, { args: [[5, -5, 5, -5]], out: 5 }, { args: [[10, -3, 4, -20, 6, -2]], out: 20 }, { args: [[0, 0, 0]], out: 0 }, { args: [[2000000000, 2000000000, -1, 5]], out: 4000000004 }, { args: [[-2000000000, -2000000000]], out: 4000000000 }],
+      tests: [{ args: [[3, -5, 4, 2, -1]], out: 6 }, { args: [[4, -6, 2, -7, 1]], out: 11 }, { args: [[-7]], out: 7 }, { args: [[0]], out: 0 }, { args: [[1, 2, 3]], out: 6 }, { args: [[-1, -2, -3]], out: 6 }, { args: [[5, -5, 5, -5]], out: 5 }, { args: [[10, -3, 4, -20, 6, -2]], out: 20 }, { args: [[0, 0, 0]], out: 0 }, { args: [[2000000000, 2000000000, -1, 5]], out: 4000000004 }, { args: [[-2000000000, -2000000000]], out: 4000000000 }],
       perf: { make: () => { const a = []; for (let i = 0; i < 200000; i++) a.push(((i * 7919) % 201) - 100); return [a]; }, out: 591, note: "200,000 hours. That is twenty billion stretches, so one pass will have to do.",
         slow: `long long biggestSwing(const vector<int>& tide) {
     int n = tide.size();

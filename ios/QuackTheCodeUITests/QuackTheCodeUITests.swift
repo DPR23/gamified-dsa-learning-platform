@@ -59,27 +59,27 @@ final class QuackTheCodeUITests: XCTestCase {
         shoot("9-privacy")
     }
 
-    func test4_PicturesForTheStore() {
-        for (name, place, wait) in [("1-river", "river", "Array Shallows"), ("2-level", "level-17", "Hour 17"), ("6-nest", "nest", "The nest"), ("7-bugs", "bugdex", "Bug cabinet"), ("8-log", "log", "Ship's log")] {
-            let app = open(place)
-            XCTAssertTrue(text(app, wait).waitForExistence(timeout: 60), "\(place) did not open")
-            sleep(2)
-            shoot(name)
-            if place == "level-17" {
-                for (stage, shot) in [("Learn", "3-learn"), ("Battle", "4-battle")] {
-                    let go = app.webViews.buttons.matching(NSPredicate(format: "label CONTAINS[c] %@", stage)).firstMatch
-                    guard go.waitForExistence(timeout: 10) else { continue }
-                    go.tap()
-                    sleep(4)
-                    shoot(shot)
-                    app.terminate()
-                    app.launch()
-                    _ = text(app, wait).waitForExistence(timeout: 60)
-                }
-            }
-            app.terminate()
+    /// One page, one start: the river is a big picture, and looking for things on it takes the test tool a while.
+    private func picture(_ name: String, at place: String, showing part: String, then stage: String? = nil) {
+        let app = open(place)
+        XCTAssertTrue(text(app, part).waitForExistence(timeout: 120), "\(place) did not open")
+        if let stage {
+            let go = app.webViews.buttons.matching(NSPredicate(format: "label BEGINSWITH[c] %@", stage)).firstMatch
+            XCTAssertTrue(go.waitForExistence(timeout: 30), "no way into \(stage)")
+            go.tap()
         }
+        sleep(4)
+        shoot(name)
+        app.terminate()
     }
+
+    func test4_River() { picture("1-river", at: "river", showing: "Array Shallows") }
+    func test4_Level() { picture("2-level", at: "level-17", showing: "Level 17 of 100") }
+    func test4_Learn() { picture("3-learn", at: "level-17", showing: "Level 17 of 100", then: "Learn") }
+    func test4_Battle() { picture("4-battle", at: "level-17", showing: "Level 17 of 100", then: "Battle") }
+    func test4_Nest() { picture("6-nest", at: "nest", showing: "The nest") }
+    func test4_Bugs() { picture("7-bugs", at: "bugdex", showing: "Bug cabinet") }
+    func test4_Log() { picture("8-log", at: "log", showing: "Ship's log") }
 
     /// A player some way down the river, so the pictures show a game in progress.
     private static let save: String = {
@@ -90,7 +90,7 @@ final class QuackTheCodeUITests: XCTestCase {
         let save: [String: Any] = [
             "v": 1, "e": 1, "t": 1, "intro": 1, "xp": 2600, "crumbs": 420, "spent": 0, "stars": stars, "bugs": bugs, "sec": 47000, "days": days,
             "acc": ["1": ["r": 141, "w": 19], "2": ["r": 63, "w": 14]], "seen": ["1.0": 1],
-            "ach": Dictionary(uniqueKeysWithValues: ["first", "ten", "half", "all", "boss1", "boss5", "boss10", "code1", "code25", "code100", "perf5", "perf25", "st3", "st7", "st30", "h1", "h25", "h100", "arc", "hat5", "side10", "stars"].map { ($0, 1) }),
+            "ach": Dictionary(uniqueKeysWithValues: ["first", "ten", "boss1", "code1", "h1"].map { ($0, 1) }),
             "set": ["sfx": 0, "music": 0, "calm": 1, "relaxed": 0, "roam": 1],
         ]
         return String(data: try! JSONSerialization.data(withJSONObject: save), encoding: .utf8)!

@@ -65,11 +65,14 @@
   /* the player's code, one entry per level ("17.cpp"), plus "pad.cpp" for the scratch pad */
   Q.saveCode = (n, src) => { const k = n + ".cpp"; if (S.code[k] === src) return; S.code[k] = src; Q.save(); if (codeRefs) codeRefs.doc("code-" + n + "-cpp").set({ src }).catch(() => {}); };
   Q.loadCode = async (n) => { const k = n + ".cpp"; if (S.code[k]) return S.code[k]; if (codeRefs) try { const s = await Promise.race([codeRefs.doc("code-" + n + "-cpp").get(), Q.wait(2500)]); if (s && s.exists) return (S.code[k] = String(s.data().src)); } catch (e) {} return null; };
+  Q.connect = () => {};
+  /*web-only*/
   Q.connect = async (onMerged) => { // cloud save, when the page runs somewhere that offers it
     try { if (!window.claude || !claude.use) return; const [d, u] = await Promise.all([claude.use("db"), claude.use("user")]); if (!d || !u) return; const id = await u.id(); if (!id) return;
       codeRefs = d.collection("data/users/" + id); const ref = codeRefs.doc("save"); let snap = await ref.get(); if (snap.metadata && snap.metadata.fromCache && !snap.exists) { await Q.wait(3000); snap = await ref.get(); if (snap.metadata && snap.metadata.fromCache && !snap.exists) return; }
       if (snap.exists) { const c = JSON.parse(JSON.stringify(snap.data())); if (c && c.v === 1) { const before = JSON.stringify(S); adopt(Q.merge(S, fill(c))); write(); if (JSON.stringify(S) !== before && onMerged) onMerged(); } }
       docRef = ref; Q.saveState = "cloud"; if (S.xp || S.intro) { dirty = 1; push(); } } catch (e) { console.warn("Cloud save unavailable", e); } };
+  /*end-web-only*/
   Q.exportSave = () => { const c = cloudCopy(); c.code = S.code; return btoa(unescape(encodeURIComponent(JSON.stringify(c)))); };
   Q.importSave = (txt) => { const j = JSON.parse(decodeURIComponent(escape(atob(txt.trim())))); if (!j || j.v !== 1 || typeof j.stars !== "object") throw new Error("bad"); S = fill(j); S.e = Date.now(); Q.save(true); };
   Q.resetSave = () => { S = fresh(); S.e = Date.now(); Q.save(true); };
