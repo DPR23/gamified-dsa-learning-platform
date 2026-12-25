@@ -73,7 +73,7 @@ final class QuackTheCodeUITests: XCTestCase {
         app.terminate()
     }
 
-    func test4_River() { picture("1-river", at: "river", showing: "Array Shallows") }
+    func test4_River() { picture("1-river", at: "river", showing: "The complement trick") }
     func test4_Level() { picture("2-level", at: "level-17", showing: "Level 17 of 100") }
     func test4_Learn() { picture("3-learn", at: "level-17", showing: "Level 17 of 100", then: "Learn") }
     func test4_Battle() { picture("4-battle", at: "level-17", showing: "Level 17 of 100", then: "Battle") }

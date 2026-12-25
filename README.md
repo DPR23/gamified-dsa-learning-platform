@@ -41,6 +41,10 @@ Progress is saved in your browser. The log page can copy it out as text and load
 
 The browser build is 32-bit and has no exceptions, threads or files.
 
+## The iPhone and iPad app
+
+`ios/` holds the same game as an app that works without the internet. `ios/setup.sh` gets it ready and opens Xcode. [ios/SUBMIT.md](ios/SUBMIT.md) is the way to the App Store.
+
 ## What is where
 
 | Path | What it holds |
@@ -52,6 +56,7 @@ The browser build is 32-bit and has no exceptions, threads or files.
 | `js/cpp.js`, `js/harness.js`, `cpp/` | the compiler, the code runner and the test harness |
 | `js/art.js` | every drawing, as SVG |
 | `SPEC.md`, `docs/ARCHITECTURE.md` | the format of a level, and how the game is built |
+| `papers/` | privacy policy, terms and help. `node tools/papers.mjs` makes the pages from them |
 | `tools/` | checks and helpers |
 
 ## Checks
@@ -76,6 +81,6 @@ node tools/play.mjs 1-10 0.85 390 844
 
 The first compiles and runs every snippet and solution with memory and overflow checks, and proves that the slow solutions really are too slow. The second fuzzes the drills, the third runs the solutions in the browser's own compiler, and the fourth is a bot that plays levels in a real browser.
 
-## Licences of what it uses
+## Licences
 
-`tools/get-cpp.sh` fetches Clang and libc++ (Apache 2.0 with LLVM exceptions), wasi-libc and browsercc (MIT). See `cpp/NOTICE.txt`.
+The game itself: see [LICENSE](LICENSE). The compiler and the fonts belong to other people and keep their own licences: see [cpp/NOTICE.txt](cpp/NOTICE.txt), `licences/` and `fonts/`.
