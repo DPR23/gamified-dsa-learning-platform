@@ -73,7 +73,14 @@ final class QuackTheCodeUITests: XCTestCase {
         app.terminate()
     }
 
-    func test4_River() { picture("1-river", at: "river", showing: "The complement trick") }
+    func test4_River() {
+        let app = open("river")
+        let here = app.webViews.links.matching(NSPredicate(format: "label CONTAINS 'The complement trick'")).firstMatch
+        let found = here.waitForExistence(timeout: 120)
+        sleep(4)
+        shoot("1-river")
+        XCTAssertTrue(found, "the river did not open at the player's level")
+    }
     func test4_Level() { picture("2-level", at: "level-17", showing: "Level 17 of 100") }
     func test4_Learn() { picture("3-learn", at: "level-17", showing: "Level 17 of 100", then: "Learn") }
     func test4_Battle() { picture("4-battle", at: "level-17", showing: "Level 17 of 100", then: "Battle") }
