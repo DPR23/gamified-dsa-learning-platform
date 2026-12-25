@@ -20,7 +20,7 @@ const has = (n, st) => p.evaluate(([n, st]) => { const C = Q.content[n]; return 
 const learn = async () => {
   for (let i = 0; i < 20; i++) {
     await check(where + ' card ' + i); const b = await p.evaluate(() => (document.querySelector('#l-next') || {}).textContent); if (!b) return;
-    if (!(await tap(p, '#l-next', where))) return no('STUCK', where, 'card', i); if (b.startsWith('Done')) return;
+    if (!(await tap(p, '#l-next', where))) return no('STUCK', where, 'card', i); if (b.startsWith('Done')) return p.waitForTimeout(200);
     await p.waitForTimeout(410); /* two clicks in one spot within 400 ms count as one */
   }
 };
@@ -37,8 +37,8 @@ const fight = async (st, n) => {
     if (s === 'go') await tap(p, '#go-on', where); else if (s === 'atk') await tap(p, `.atk:nth-child(${1 + Math.floor(rnd() * 3)})`, where); else if (s === 'ask') await play(p, rnd() < +skill, where);
     if (shots && k === 6) await snap(`${st}-${n}-${w}`);
     const now = await p.evaluate(() => bot.state() + bot.n); stuck = now === before ? stuck + 1 : 0; before = now;
-    if (stuck > 200 || ++k > 3000) { no(stuck > 200 ? 'STUCK' : 'ENDLESS', where, now, (await p.innerText('#screen')).slice(0, 300)); break; }
-    await p.waitForTimeout(stuck ? 40 : 10);
+    if (stuck > 40 || ++k > 3000) { no(stuck > 40 ? 'STUCK' : 'ENDLESS', where, now, (await p.innerText('#screen')).slice(0, 300)); break; }
+    await p.waitForTimeout(stuck > 5 ? 420 : stuck ? 40 : 10); /* 420: past the guard against double clicks */
   }
   await check(where + ' end'); console.log(where, '-', await p.evaluate(() => (document.querySelector('.endcard h2') || {}).innerText), `(${((Date.now() - t0) / 1000).toFixed(1)} s)`); if (shots) await snap(`${st}-${n}-${w}-end`);
 };

@@ -306,30 +306,116 @@ assert((un(rev(mk({1, 2, 3}))) == vector<int>{3, 2, 1}));`, why: "Save, turn, st
     goal: "Send one pointer at double speed and find the middle in a single pass.",
     bug: { name: "Midpoint Midge", blurb: "Always lands one log beside the middle, but only when the length is even." },
     lesson: [
-      { h: "Half the speed, half the way", p: "A list does not know its length. To find the middle you could walk once to count, then walk half the way again.\n\nOr send two ducks. The fast one swims two logs per step, the slow one swims one. When the fast duck reaches the end, the slow duck has covered exactly half the distance. It is standing in the middle.", key: "When fast reaches the end, slow is in the middle." },
-      { h: "The code", p: "Fast needs two ropes ahead of it, so check both `fast` and `fast.next` before each step.", code: { py: `def middle(head):\n    slow = fast = head\n    while fast and fast.next:\n        slow = slow.next\n        fast = fast.next.next\n    return slow`, js: `function middle(head) {\n  let slow = head, fast = head;\n  while (fast && fast.next) {\n    slow = slow.next;\n    fast = fast.next.next;\n  }\n  return slow;\n}` } },
-      { h: "Odd and even lengths", p: "With 5 nodes there is one middle: node 3. With 6 nodes there are two candidates, 3 and 4. The start position decides which one you get:\n\n- both start at the head: slow ends on the **second** middle, node 4\n- fast starts at `head.next`: slow ends on the **first** middle, node 3\n\nChoose on purpose. If you plan to cut the list in two, you want the first middle, because you must change **its** rope.", key: "Cutting the list? Start fast at head.next, so slow stops just before the cut." },
-      { h: "What the middle is good for", p: "Once you can cut a list in half, several problems open up:\n\n- merge sort on a list: split, sort both halves, merge\n- is it a palindrome? Reverse the second half and compare it with the first\n- pair the first node with the last, the second with the second to last\n\nAll of them use O(1) extra space, because nothing is copied.", code: { py: `def is_palindrome(head):\n    mid = middle(head)\n    a, b = head, reverse(mid)     # from the last level\n    while b:\n        if a.val != b.val:\n            return False\n        a, b = a.next, b.next\n    return True`, js: `function isPalindrome(head) {\n  const mid = middle(head);\n  let a = head, b = reverse(mid);  // from the last level\n  while (b) {\n    if (a.val !== b.val) return false;\n    a = a.next;\n    b = b.next;\n  }\n  return true;\n}` } },
+      { h: "Half the speed, half the way", p: "A linked list does not know its length. To find the middle you could walk once to count, then walk half the way again.\n\nOr send two ducks. The fast one swims two logs per step, the slow one swims one. When the fast duck reaches the end, the slow duck has covered exactly half the distance. It is standing in the middle.", key: "When fast reaches the end, slow is in the middle." },
+      { h: "The code", p: "Fast needs two ropes ahead of it, so check both `fast` and `fast->next` before each step, in that order. If `fast` is `nullptr`, `&&` stops and `fast->next` is never read.\n\nBoth pointers only look. No node is changed, created or deleted.", code: `ListNode* middle(ListNode* head) {
+    ListNode *slow = head, *fast = head;
+    while (fast && fast->next) {
+        slow = slow->next;
+        fast = fast->next->next;
+    }
+    return slow;
+}
+ListNode* h = nullptr;
+for (int v = 5; v >= 1; v--) h = new ListNode(v, h);
+cout << middle(h)->val;        // 1 2 3 4 5`, out: "3" },
+      { h: "Odd and even lengths", p: "With 5 nodes there is one middle: node 3. With 6 nodes there are two candidates, 3 and 4. The start position decides which one you get:\n\n- both start at the head: slow ends on the **second** middle, node 4\n- fast starts at `head->next`: slow ends on the **first** middle, node 3\n\nChoose on purpose. If you plan to cut the list in two, you want the first middle, because you must change **its** rope.", key: "Cutting the list? Start fast at head->next, so slow stops just before the cut." },
+      { h: "What the middle is good for", p: "Once you can cut a list in half, several problems open up: merge sort on a list, pairing the first node with the last, or testing for a palindrome.\n\nHere the second half is reversed and then compared with the first, with O(1) extra space. Note that the list stays changed. If the caller still needs it, reverse the half back.", code: `bool isPalindrome(ListNode* head) {
+    ListNode *slow = head, *fast = head;
+    while (fast && fast->next) {
+        slow = slow->next;
+        fast = fast->next->next;
+    }
+    ListNode* back = nullptr;   // reverse from the middle
+    while (slow) {
+        ListNode* nxt = slow->next;
+        slow->next = back;
+        back = slow;
+        slow = nxt;
+    }
+    for (; back; back = back->next, head = head->next)
+        if (back->val != head->val) return false;
+    return true;
+}
+ListNode* h = new ListNode(3, new ListNode(8));
+h->next->next = new ListNode(3);
+cout << isPalindrome(h);`, out: "1" },
     ],
     questions: [
       { t: "mcq", d: 1, q: "Fast moves two nodes per step, slow moves one. Fast reaches the end. Where is slow?", o: ["In the middle", "At the end as well", "Back at the head", "One node behind fast"], why: "Slow always covers half the distance that fast covers." },
       { t: "num", d: 1, q: "The list is 1 → 2 → 3 → 4 → 5 → 6 → 7 and both pointers start at the head. Which value does slow stop on?", a: 4, why: "Fast visits 1, 3, 5, 7 in three steps. Slow takes three steps too and stands on 4." },
-      { t: "mcq", d: 1, q: "Why does the loop test `fast and fast.next`, not just `fast`?", o: ["Because it reads fast.next.next", "Because slow could be None", "Because it makes fast start earlier", "Because it saves one step at the end"], why: "If fast.next is None, reading its next would crash. Fast jumps two ropes, so both must be checked." },
+      { t: "mcq", d: 1, q: "Why does the loop test `fast && fast->next`, not just `fast`?", o: ["Because it reads fast->next->next", "Because slow could be nullptr", "Because it makes fast start earlier", "Because it saves one step at the end"], why: "If `fast->next` is `nullptr`, reading its `next` would crash. Fast jumps two ropes, so both must be checked." },
       { t: "mcq", d: 1, q: "The list has 6 nodes and both pointers start at the head. On which node does slow stop?", o: ["Node 4", "Node 3", "Node 5", "Node 6"], why: "Fast goes 1, 3, 5, then off the end: three steps. Slow goes from 1 to 4, the second of the two middles." },
-      { t: "out", d: 2, q: "Here fast starts one node ahead. What does this print?", code: `class N:\n    def __init__(s, v, n=None): s.v, s.next = v, n\nh = N(3, N(8, N(1, N(6))))\nslow, fast = h, h.next\nwhile fast and fast.next:\n    slow, fast = slow.next, fast.next.next\nprint(slow.v)`, o: ["8", "1", "3", "6"], why: "Fast goes from node 2 to node 4 and has to stop. Slow took one step, to the first of the two middles." },
-      { t: "bug", d: 2, q: "Should cut a list of 2 or more nodes into two halves. Which line is wrong?", code: `def split(head):\n    slow, fast = head, head.next\n    while fast and fast.next:\n        slow = slow.next\n        fast = fast.next.next\n    second = slow\n    slow.next = None\n    return head, second`, line: 6, fix: `    second = slow.next`, check: LL + `a, b = split(mk([1, 2, 3, 4]))\nassert (un(a), un(b)) == ([1, 2], [3, 4])\na, b = split(mk([1, 2, 3]))\nassert (un(a), un(b)) == ([1, 2], [3])`, why: "Slow is the last node of the first half. The second half begins one node later, and it is lost if you do not save it before the cut." },
-      { t: "order", d: 2, q: "Rebuild the search for the middle node.", lines: ["def middle(head):", "    slow = fast = head", "    while fast and fast.next:", "        slow, fast = slow.next, fast.next.next", "    return slow"], check: LL + `assert middle(mk([1, 2, 3])).val == 2\nassert middle(mk([1, 2, 3, 4])).val == 3\nassert middle(mk([1])).val == 1\nassert middle(None) is None`, why: "Start together, move while fast has two ropes ahead, and answer with slow." },
-      { t: "multi", d: 2, q: "Both pointers start at the head. For which list lengths does slow stop on node 3? Pick all.", o: ["4", "5", "3", "6"], n: 2, why: "Slow stops on node n // 2 + 1. That is 3 for n = 4 and for n = 5." },
-      { t: "mcq", d: 3, q: "Is a singly linked list a palindrome? You may use only O(1) extra space. What follows after finding the middle?", o: ["Reverse the second half and compare", "Copy the first half to an array and compare", "Walk back from the tail and compare", "Compare each node with the one after it"], why: "Turned round, the second half can be read from the tail inwards. Copying needs O(n) space, and ropes do not lead back." },
+      { t: "out", d: 2, q: "The list is 3 → 8 → 1 → 6, and fast starts one node ahead. What does this print?", code: `ListNode* h = nullptr;
+for (int v : {6, 1, 8, 3}) h = new ListNode(v, h);
+ListNode *slow = h, *fast = h->next;
+while (fast && fast->next) {
+    slow = slow->next;
+    fast = fast->next->next;
+}
+cout << slow->val;`, o: ["8", "1", "3", "6"], why: "Fast goes from node 2 to node 4 and has to stop. Slow took one step, to the first of the two middles." },
+      { t: "bug", d: 2, q: "Should cut a list of 2 or more nodes in half and return the second half. Which line is wrong?", code: `ListNode* split(ListNode* head) {
+    ListNode *slow = head, *fast = head->next;
+    while (fast && fast->next) {
+        slow = slow->next;
+        fast = fast->next->next;
+    }
+    ListNode* second = slow;
+    slow->next = nullptr;
+    return second;
+}`, line: 7, fix: `    ListNode* second = slow->next;`, check: LL + `ListNode* a = mk({1, 2, 3, 4});
+ListNode* b = split(a);
+assert((un(a) == vector<int>{1, 2} && un(b) == vector<int>{3, 4}));
+a = mk({1, 2, 3});
+b = split(a);
+assert((un(a) == vector<int>{1, 2} && un(b) == vector<int>{3}));`, why: "Slow is the last node of the first half. The second half begins one node later, and it is lost if you do not save it before the cut." },
+      { t: "order", d: 2, q: "Rebuild the search for the middle node.", lines: ["ListNode* middle(ListNode* head) {", "    ListNode *slow = head, *fast = head;", "    for (; fast && fast->next; fast = fast->next->next)", "        slow = slow->next;", "    return slow;", "}"], check: LL + `assert(middle(nullptr) == nullptr);
+assert(middle(mk({1, 2, 3}))->val == 2);
+assert(middle(mk({1, 2, 3, 4}))->val == 3);
+assert(middle(mk({1}))->val == 1);`, why: "Start together, move while fast has two ropes ahead, and answer with slow." },
+      { t: "multi", d: 2, q: "Both pointers start at the head. For which list lengths does slow stop on node 3? Pick all.", o: ["4", "5", "3", "6"], n: 2, why: "Slow stops on node n / 2 + 1, with integer division. That is 3 for n = 4 and for n = 5." },
+      { t: "mcq", d: 3, q: "Is a singly linked list a palindrome? You may use only O(1) extra space. What follows after finding the middle?", o: ["Reverse the second half and compare", "Copy the first half to a vector and compare", "Walk back from the tail and compare", "Compare each node with the one after it"], why: "Turned round, the second half can be read from the tail inwards. Copying needs O(n) space, and ropes do not lead back." },
       { t: "mcq", d: 3, q: "In one pass you want the node **one third** of the way along. What do you change?", o: ["Fast moves three nodes per slow step", "Fast starts three nodes ahead of slow", "Slow waits for the first three steps", "Slow moves two nodes and fast three"], why: "Slow must cover a third of fast's distance. A head start only gives a fixed gap, not a fixed share." },
     ],
     code: { title: "Partner Logs", level: "Medium",
-      prompt: "On a balanced raft the first log is partnered with the last, the second with the second to last, and so on. With an odd number of logs the middle one stands **alone**.\n\nGiven the `head` of a list with at least one log, return the largest partner weight: the sum of two partners, or the weight of the lone middle log by itself.\n\nExample: 5 → 4 → 2 → 1 has partners 5 + 1 and 4 + 2, so the answer is 6.\n\nWeights may be negative. Can you do it with O(1) extra space?",
-      fn: "bestPartners", args: ["head"], types: ["list"],
+      prompt: "On a balanced raft the first log is partnered with the last, the second with the second to last, and so on. With an odd number of logs the middle one stands **alone**.\n\nGiven the `head` of a list with at least one log, return the largest partner weight: the sum of two partners, or the weight of the lone middle log by itself.\n\nExample: 5 → 4 → 2 → 1 has partners 5 + 1 and 4 + 2, so the answer is 6.\n\nWeights may be negative. Up to 200,000 logs. You may change the ropes. Can you do it with O(1) extra space?",
+      sig: "int bestPartners(ListNode* head)",
       tests: [{ args: [[5, 4, 2, 1]], out: 6 }, { args: [[4, 2, 2, 3]], out: 7 }, { args: [[1, 9, 3]], out: 9 }, { args: [[8]], out: 8 }, { args: [[1, 100000]], out: 100001 }, { args: [[-5, -2, -3]], out: -2 }, { args: [[-5, -9, -1, -4]], out: -9 }, { args: [[0, 0, 0, 0, 0]], out: 0 }, { args: [[1, 2, 30, 4, 5, 6]], out: 34 }, { args: [[7, -8, 3, -8, 1]], out: 8 }],
-      perf: { make: () => { const a = []; for (let i = 0; i < 60000; i++) a.push((i * 7919) % 100003); return [a]; }, note: "60,000 logs. Walking to the partner of every log from the head is far too slow." },
-      hints: ["You need to read the second half backwards. What could you do to its ropes?", "Find the middle, reverse the part after it, then walk both halves together.", "Start fast at head.next so that slow ends on the last node of the first half. Reverse slow.next. Walk a from the head and b from the reversed half. If the length is odd, slow is the lone middle log."],
-      sol: { py: `def bestPartners(head):\n    slow, fast = head, head.next\n    while fast and fast.next:\n        slow, fast = slow.next, fast.next.next\n    # fast is None exactly when the length is odd\n    best = slow.val if fast is None else None\n    prev, cur = None, slow.next       # reverse the second half\n    while cur:\n        cur.next, prev, cur = prev, cur, cur.next\n    a, b = head, prev\n    while b:\n        pair = a.val + b.val\n        if best is None or pair > best:\n            best = pair\n        a, b = a.next, b.next\n    return best`, js: `function bestPartners(head) {\n  let slow = head, fast = head.next;\n  while (fast && fast.next) {\n    slow = slow.next;\n    fast = fast.next.next;\n  }\n  // fast is null exactly when the length is odd\n  let best = fast === null ? slow.val : -Infinity;\n  let prev = null, cur = slow.next;    // reverse the second half\n  while (cur) {\n    const nxt = cur.next;\n    cur.next = prev;\n    prev = cur;\n    cur = nxt;\n  }\n  for (let a = head, b = prev; b; a = a.next, b = b.next) {\n    best = Math.max(best, a.val + b.val);\n  }\n  return best;\n}` },
+      perf: { make: () => { const a = []; for (let i = 0; i < 200000; i++) a.push((i * 7919) % 100003); return [a]; }, out: 144573, note: "200,000 logs. Walking to the partner of every log from the head is far too slow.",
+        slow: `int bestPartners(ListNode* head) {
+    int n = 0, best = INT_MIN;
+    for (ListNode* p = head; p; p = p->next) n++;
+    ListNode* a = head;
+    for (int i = 0; i < (n + 1) / 2; i++) {
+        ListNode* b = head;
+        for (int k = 0; k < n - 1 - i; k++) b = b->next;
+        best = max(best, a == b ? a->val : a->val + b->val);
+        a = a->next;
+    }
+    return best;
+}` },
+      hints: ["You need to read the second half backwards. What could you do to its ropes?", "Find the middle, reverse the part after it, then walk both halves together.", "Start fast at `head->next` so that slow ends on the last node of the first half. Reverse from `slow->next`. Walk a from the head and b from the reversed half. If the length is odd, slow is the lone middle log. Start `best` at `INT_MIN`, not at 0."],
+      sol: `int bestPartners(ListNode* head) {
+    ListNode *slow = head, *fast = head->next;
+    while (fast && fast->next) {
+        slow = slow->next;
+        fast = fast->next->next;
+    }
+    // fast is nullptr exactly when the length is odd
+    int best = fast ? INT_MIN : slow->val;
+    ListNode *prev = nullptr, *cur = slow->next;
+    while (cur) {              // reverse the second half
+        ListNode* nxt = cur->next;
+        cur->next = prev;
+        prev = cur;
+        cur = nxt;
+    }
+    ListNode* a = head;
+    for (ListNode* b = prev; b; b = b->next) {
+        best = max(best, a->val + b->val);
+        a = a->next;
+    }
+    return best;
+}`,
       cx: { t: "O(n)", s: "O(1)" } },
     side: [{ t: "Middle of the Linked List", slug: "middle-of-the-linked-list", d: "Easy" }, { t: "Palindrome Linked List", slug: "palindrome-linked-list", d: "Easy" }, { t: "Delete the Middle Node of a Linked List", slug: "delete-the-middle-node-of-a-linked-list", d: "Medium" }],
   },
@@ -338,31 +424,112 @@ assert((un(rev(mk({1, 2, 3}))) == vector<int>{3, 2, 1}));`, why: "Save, turn, st
     goal: "Detect a loop with two pointers, then find the node where it begins.",
     bug: { name: "Whirligig", blurb: "A beetle that swims in circles. Follows next for ever, because nobody told it the end is tied to the middle." },
     lesson: [
-      { h: "A list without an end", p: "If the last log is tied to an earlier one, `while p: p = p.next` never stops. There is no None to find.\n\nThe simple defence is to remember every node you visited in a set. Meet one again and you have a loop. It works in O(n) time but needs O(n) space. (Remember the **nodes**, not their values: values may repeat.)" },
-      { h: "The tortoise and the hare", p: "Send two pointers at different speeds. Without a loop, the fast one falls off the end. With a loop, both end up going round inside it, and the fast one catches up.", key: "No loop: fast reaches None. Loop: fast meets slow.", code: { py: `def has_loop(head):\n    slow = fast = head\n    while fast and fast.next:\n        slow = slow.next\n        fast = fast.next.next\n        if slow is fast:          # the same node\n            return True\n    return False`, js: `function hasLoop(head) {\n  let slow = head, fast = head;\n  while (fast && fast.next) {\n    slow = slow.next;\n    fast = fast.next.next;\n    if (slow === fast) return true;   // the same node\n  }\n  return false;\n}` } },
+      { h: "A list without an end", p: "If the last log is tied to an earlier one, `while (p) p = p->next;` never stops. There is no `nullptr` to find. A loop that deletes the list would even delete a node twice.\n\nThe simple defence is to remember every node you visited in an `unordered_set<ListNode*>`. Meet one again and you have a loop. That is O(n) time but also O(n) space. The set holds **addresses**, not values: values may repeat." },
+      { h: "The tortoise and the hare", p: "Send two pointers at different speeds. Without a loop, the fast one falls off the end. With a loop, both end up going round inside it, and the fast one catches up.\n\n`slow == fast` compares two addresses. It asks \"is it the same node?\", not \"is it the same value?\"", key: "No loop: fast reaches nullptr. Loop: fast meets slow.", code: `bool hasLoop(ListNode* head) {
+    ListNode *slow = head, *fast = head;
+    while (fast && fast->next) {
+        slow = slow->next;
+        fast = fast->next->next;
+        if (slow == fast) return true;   // the same node
+    }
+    return false;
+}
+ListNode* c = new ListNode(3);
+ListNode* b = new ListNode(2, c);
+ListNode* a = new ListNode(1, b);
+cout << hasLoop(a) << " ";
+c->next = b;                  // tie the end to the middle
+cout << hasLoop(a);`, out: "0 1" },
       { h: "Why they must meet", p: "Could the fast one jump over the slow one for ever? Look at the gap between them, measured round the loop. In each step fast gains two and slow gains one, so the gap shrinks by exactly **one**. A number that falls by one each step cannot skip zero.\n\nSo after slow enters the loop, they meet within one lap. Total time O(n), extra space O(1)." },
-      { h: "Where does the loop begin?", p: "They meet somewhere inside the loop, usually not at its entrance. Now move one pointer back to the head and let **both** walk one step at a time. They meet again exactly at the entrance.\n\nWhy? Say the entrance is `a` steps from the head and they met `b` steps into the loop. Slow walked a + b, fast walked twice that. The difference, a + b, is a whole number of laps. So from the meeting point, `a` more steps also end at the entrance.", key: "After they meet: one back to the head, both at speed one, and they meet at the entrance.", code: { py: `def loop_start(head):\n    slow = fast = head\n    while fast and fast.next:\n        slow, fast = slow.next, fast.next.next\n        if slow is fast:\n            slow = head\n            while slow is not fast:\n                slow, fast = slow.next, fast.next\n            return slow\n    return None`, js: `function loopStart(head) {\n  let slow = head, fast = head;\n  while (fast && fast.next) {\n    slow = slow.next;\n    fast = fast.next.next;\n    if (slow === fast) {\n      slow = head;\n      while (slow !== fast) { slow = slow.next; fast = fast.next; }\n      return slow;\n    }\n  }\n  return null;\n}` } },
+      { h: "Where does the loop begin?", p: "They meet somewhere inside the loop, usually not at its entrance. Now move one pointer back to the head and let **both** walk one step at a time. They meet again exactly at the entrance.\n\nWhy? Say the entrance is `a` steps from the head and they met `b` steps into the loop. Slow walked a + b, fast walked twice that. The difference, a + b, is a whole number of laps. So from the meeting point, `a` more steps also end at the entrance.", key: "After they meet: one back to the head, both at speed one, and they meet at the entrance.", code: `ListNode* loopStart(ListNode* head) {
+    ListNode *slow = head, *fast = head;
+    while (fast && fast->next) {
+        slow = slow->next;
+        fast = fast->next->next;
+        if (slow != fast) continue;
+        slow = head;              // now both at speed one
+        while (slow != fast) {
+            slow = slow->next;
+            fast = fast->next;
+        }
+        return slow;
+    }
+    return nullptr;               // no loop
+}
+ListNode* c = new ListNode(3);
+ListNode* b = new ListNode(2, c);
+ListNode* a = new ListNode(1, b);
+c->next = b;
+cout << loopStart(a)->val;`, out: "2" },
       { h: "Loops without ropes", p: "Anything of the form \"from here, exactly one next place\" behaves like a linked list. An array where `a[i]` is the next index. A rule that turns one number into another. If there are only finitely many places, you must repeat one sooner or later.\n\nThat is how you find a duplicate in an array of n + 1 numbers from 1 to n without extra memory: two positions with the same value lead to the same next place, which is the entrance of a loop." },
     ],
     questions: [
-      { t: "mcq", d: 1, q: "The list has **no** loop. How do the two pointers find out?", o: ["Fast reaches None", "Fast meets slow", "Slow returns to the head", "Both stop at the same time"], why: "Without a loop there is an end, and the fast pointer gets there first." },
+      { t: "mcq", d: 1, q: "The list has **no** loop. How do the two pointers find out?", o: ["Fast reaches `nullptr`", "Fast meets slow", "Slow returns to the head", "Both stop at the same time"], why: "Without a loop there is an end, and the fast pointer gets there first." },
       { t: "mcq", d: 1, q: "Both pointers are inside the loop. How does the gap between them change per step?", o: ["It shrinks by one node", "It is cut in half", "It shrinks by two nodes", "It stays the same"], why: "Fast gains 2, slow gains 1. A gap that falls by one at a time must hit zero." },
       { t: "num", d: 1, q: "1 → 2 → 3 → 4 → 5, and node 5 points back to node 3. How many nodes are in the loop?", a: 3, why: "3, 4 and 5 go round. Nodes 1 and 2 are the tail that leads in." },
       { t: "mcq", d: 1, q: "Finding a loop: a set of visited nodes or two pointers. How much extra space does each need?", o: ["Set O(n), pointers O(1)", "Set O(1), pointers O(n)", "Set O(n), pointers O(n)", "Set O(1), pointers O(1)"], why: "Both take O(n) time. The two pointers win on memory." },
-      { t: "out", d: 2, q: "From place i you go to nxt[i]. Where do the pointers first meet?", code: `nxt = [1, 2, 3, 4, 2]\nslow = fast = 0\nwhile True:\n    slow = nxt[slow]\n    fast = nxt[nxt[fast]]\n    if slow == fast: break\nprint(slow)`, o: ["3", "2", "4", "0"], why: "Slow visits 1, 2, 3 while fast visits 2, 4, 3. They meet at 3, although the loop begins at 2." },
-      { t: "bug", d: 2, q: "Should say whether the list has a loop. Which line is wrong?", code: `def has_loop(head):\n    slow = fast = head\n    while fast and fast.next:\n        slow = slow.next\n        fast = fast.next.next\n        if slow.val == fast.val:\n            return True\n    return False`, line: 6, fix: `        if slow is fast:`, check: LL + `assert has_loop(mk([7, 1, 7, 7, 7])) is False\nh = mk([1, 2, 3]); h.next.next.next = h.next\nassert has_loop(h) is True`, why: "Different nodes may hold equal values, so ask whether it is the same **node**. Also, fast may just have reached None, and then `fast.val` crashes." },
-      { t: "order", d: 2, q: "`meet` is where fast and slow met. Rebuild the search for the entrance of the loop.", lines: ["def entrance(head, meet):", "    p = head", "    while p is not meet:", "        p, meet = p.next, meet.next", "    return p"], check: LL + `ns = [N(i) for i in range(5)]\nfor i in range(4): ns[i].next = ns[i + 1]\nns[4].next = ns[2]\nassert entrance(ns[0], ns[3]) is ns[2]`, why: "Both walk at speed one. They are the same number of steps away from the entrance." },
+      { t: "out", d: 2, q: "From place i you go to nxt[i]. Where do the pointers first meet?", code: `vector<int> nxt = {1, 2, 3, 4, 2};
+int slow = 0, fast = 0;
+do {
+    slow = nxt[slow];
+    fast = nxt[nxt[fast]];
+} while (slow != fast);
+cout << slow;`, o: ["3", "2", "4", "0"], why: "Slow visits 1, 2, 3 while fast visits 2, 4, 3. They meet at 3, although the loop begins at 2." },
+      { t: "bug", d: 2, q: "Should say whether the list has a loop. Which line is wrong?", code: `bool hasLoop(ListNode* head) {
+    ListNode *slow = head, *fast = head;
+    while (fast && fast->next) {
+        slow = slow->next;
+        fast = fast->next->next;
+        if (slow->val == fast->val) return true;
+    }
+    return false;
+}`, line: 6, fix: `        if (slow == fast) return true;`, check: LL + `assert(!hasLoop(mk({7, 1, 7, 7, 7})));
+ListNode* h = mk({1, 2, 3});
+h->next->next->next = h->next;
+assert(hasLoop(h));`, why: "Different nodes may hold equal values, so compare the addresses. Also, fast may just have become `nullptr`, and then `fast->val` crashes." },
+      { t: "order", d: 2, q: "`meet` is where fast and slow met. Rebuild the search for the entrance of the loop.", lines: ["ListNode* entrance(ListNode* head, ListNode* meet) {", "    ListNode* p = head;", "    for (; p != meet; p = p->next)", "        meet = meet->next;", "    return p;", "}"], check: LL + `ListNode* h = mk({0, 1, 2, 3, 4});
+ListNode* two = h->next->next;
+ListNode* three = two->next;
+three->next->next = two;
+assert(entrance(h, three) == two);`, why: "Both walk at speed one. They are the same number of steps away from the entrance." },
       { t: "num", d: 2, q: "The loop begins 4 steps after the head. Slow and fast have met. One goes back to the head and both walk one step at a time. After how many steps do they meet?", a: 4, why: "The pointer from the head needs 4 steps to the entrance, and the other one arrives there at the same moment." },
       { t: "mcq", d: 3, q: "Why can fast never jump over slow for ever?", o: ["Seen from slow, it moves one node per step", "It visits every second node, so it meets slow", "The loop is always longer than the tail", "Slow stops when it enters the loop"], why: "Only the relative speed counts: 2 - 1 = 1. Moving one node at a time, it cannot skip slow." },
       { t: "mcq", d: 3, q: "An array of n + 1 numbers from 1 to n: go from i to a[i]. Why does the loop's entrance give the duplicate?", o: ["Two indices lead to the same next place", "Every number points back to itself", "The largest number closes the loop", "The array is sorted by the walk"], why: "The entrance has two ways in: from the tail and from the loop. Two indices that lead to the same place hold the same value." },
     ],
     code: { title: "The Whirlpool", level: "Medium",
-      prompt: "Stones are numbered from 0. From stone `i` the current carries the duck to stone `nxt[i]`, or out to open water if `nxt[i]` is `-1`.\n\nThe duck starts on stone 0. If it goes round for ever, return the **first stone it visits twice** (the entrance of the whirlpool). If it reaches open water, return `-1`. If there are no stones, return `-1`.\n\nExample: `[1, 2, 3, 1]` goes 0, 1, 2, 3, 1, ... so the answer is 1.\n\nUp to 100,000 stones. Try to use O(1) extra space.",
-      fn: "whirlpool", args: ["nxt"],
+      prompt: "Stones are numbered from 0. From stone `i` the current carries the duck to stone `nxt[i]`, or out to open water if `nxt[i]` is `-1`.\n\nThe duck starts on stone 0. If it goes round for ever, return the **first stone it visits twice** (the entrance of the whirlpool). If it reaches open water, return `-1`. If there are no stones, return `-1`.\n\nExample: `{1, 2, 3, 1}` goes 0, 1, 2, 3, 1, ... so the answer is 1.\n\nUp to 300,000 stones. Try to use O(1) extra space.",
+      sig: "int whirlpool(const vector<int>& nxt)",
       tests: [{ args: [[1, 2, 3, 1]], out: 1 }, { args: [[1, 2, -1]], out: -1 }, { args: [[1, 2, 0]], out: 0 }, { args: [[]], out: -1 }, { args: [[0]], out: 0 }, { args: [[-1]], out: -1 }, { args: [[2, 1, 4, 3, -1]], out: -1 }, { args: [[3, 0, 2, 5, 1, 4, 2]], out: 0 }, { args: [[4, 2, 1, 1, 3]], out: 1 }, { args: [[1, 1]], out: 1 }],
-      perf: { make: () => { const a = []; for (let i = 0; i < 100000; i++) a.push(i + 1); a[99999] = 70000; return [a]; }, note: "100,000 stones in one long current. Searching a list of visited stones at every step is too slow." },
-      hints: ["This is a linked list in disguise: `nxt[i]` is the rope of stone i.", "Run a slow and a fast pointer. If either reaches -1, there is no whirlpool.", "slow = fast = 0. Move slow once and fast twice, checking for -1 after each move of fast. When they meet, set slow = 0 and move both by one until they are equal."],
-      sol: { py: `def whirlpool(nxt):\n    if not nxt:\n        return -1\n    slow = fast = 0\n    while True:\n        for _ in range(2):             # fast moves twice\n            fast = nxt[fast]\n            if fast == -1:\n                return -1              # open water\n        slow = nxt[slow]\n        if slow == fast:\n            break\n    slow = 0                           # now both at speed one\n    while slow != fast:\n        slow, fast = nxt[slow], nxt[fast]\n    return slow`, js: `function whirlpool(nxt) {\n  if (!nxt.length) return -1;\n  let slow = 0, fast = 0;\n  do {\n    for (let step = 0; step < 2; step++) {   // fast moves twice\n      fast = nxt[fast];\n      if (fast === -1) return -1;            // open water\n    }\n    slow = nxt[slow];\n  } while (slow !== fast);\n  slow = 0;                                  // now both at speed one\n  while (slow !== fast) {\n    slow = nxt[slow];\n    fast = nxt[fast];\n  }\n  return slow;\n}` },
+      perf: { make: () => { const a = []; for (let i = 0; i < 300000; i++) a.push(i + 1); a[299999] = 210000; return [a]; }, out: 210000, note: "300,000 stones in one long current. Searching a list of visited stones at every step is too slow.",
+        slow: `int whirlpool(const vector<int>& nxt) {
+    if (nxt.empty()) return -1;
+    vector<int> seen;
+    int at = 0;
+    while (at != -1) {
+        for (int s : seen) if (s == at) return at;
+        seen.push_back(at);
+        at = nxt[at];
+    }
+    return -1;
+}` },
+      hints: ["This is a linked list in disguise: `nxt[i]` is the rope of stone i.", "Run a slow and a fast index. If fast reaches -1, there is no whirlpool.", "slow = fast = 0. Move fast twice and slow once, checking for -1 after each move of fast. When they are equal, set slow = 0 and move both by one until they are equal again."],
+      sol: `int whirlpool(const vector<int>& nxt) {
+    if (nxt.empty()) return -1;
+    int slow = 0, fast = 0;
+    do {
+        for (int step = 0; step < 2; step++) {
+            fast = nxt[fast];
+            if (fast == -1) return -1;   // open water
+        }
+        slow = nxt[slow];
+    } while (slow != fast);
+    slow = 0;                     // now both at speed one
+    while (slow != fast) {
+        slow = nxt[slow];
+        fast = nxt[fast];
+    }
+    return slow;
+}`,
       cx: { t: "O(n)", s: "O(1)" } },
     side: [{ t: "Linked List Cycle", slug: "linked-list-cycle", d: "Easy" }, { t: "Linked List Cycle II", slug: "linked-list-cycle-ii", d: "Medium" }, { t: "Find the Duplicate Number", slug: "find-the-duplicate-number", d: "Medium" }],
   },
@@ -372,30 +539,120 @@ assert((un(rev(mk({1, 2, 3}))) == vector<int>{3, 2, 1}));`, why: "Save, turn, st
     bug: { name: "Unzipped Moth", blurb: "Merges two lists neatly, then flies off without the tail that was left over." },
     lesson: [
       { h: "Only the fronts matter", p: "Two rafts are sorted from light to heavy. You want one sorted raft. Which log comes first? It must be one of the two **front** logs, because everything else is at least as heavy as one of them.\n\nTake the lighter front, move that raft up by one, and ask the same question again. That is the whole algorithm." },
-      { h: "A dummy node to build on", p: "The first log needs something to be tied to. Start with a throwaway **dummy** node and keep a finger called `tail` on the end of the result. In the end the real list begins at `dummy.next`.", code: { py: `def merge(a, b):\n    dummy = tail = ListNode(0)\n    while a and b:\n        if a.val <= b.val:\n            tail.next = a\n            a = a.next\n        else:\n            tail.next = b\n            b = b.next\n        tail = tail.next\n    tail.next = a or b          # the leftover part\n    return dummy.next`, js: `function merge(a, b) {\n  const dummy = new ListNode(0);\n  let tail = dummy;\n  while (a && b) {\n    if (a.val <= b.val) {\n      tail.next = a;\n      a = a.next;\n    } else {\n      tail.next = b;\n      b = b.next;\n    }\n    tail = tail.next;\n  }\n  tail.next = a || b;           // the leftover part\n  return dummy.next;\n}` } },
+      { h: "A dummy node to build on", p: "The first log needs something to be tied to. Start with a throwaway **dummy** node and keep a pointer `tail` on the end of the result.\n\n`ListNode dummy;` is a node itself, not a pointer: it needs no `new` and no `delete`, and it vanishes when the function ends. So write `dummy.next` with a dot, and `&dummy` for its address. The real list begins at `dummy.next`. Never return `&dummy`.", code: `ListNode* mergeLists(ListNode* a, ListNode* b) {
+    ListNode dummy;
+    ListNode* tail = &dummy;     // the end of the result
+    while (a && b) {
+        if (a->val <= b->val) {
+            tail->next = a;
+            a = a->next;
+        } else {
+            tail->next = b;
+            b = b->next;
+        }
+        tail = tail->next;
+    }
+    tail->next = a ? a : b;      // the leftover part
+    return dummy.next;
+}
+ListNode* a = new ListNode(2, new ListNode(9));
+ListNode* b = new ListNode(5);
+for (ListNode* p = mergeLists(a, b); p; p = p->next)
+    cout << p->val << " ";`, out: "2 5 9" },
       { h: "The leftover is free", p: "When one list runs out, the other may still hold thousands of logs. They are already sorted and already tied together. One rope attaches them all: O(1), where an array would have to copy each item.\n\nThe total time is O(m + n), because each comparison places one log for good. The extra space is O(1): no node is copied, only ropes are re-tied.", key: "Compare the fronts, take the smaller, and tie on the leftover in one move." },
       { h: "Merging many lists", p: "With k sorted lists you could merge them one after another into a growing result. But the early logs are then walked again in every merge: O(N * k) for N logs in total.\n\nMerge in **pairs** instead, like a tournament. After each round half as many lists remain, so there are about log k rounds, and each round touches every log once: O(N log k).", key: "Merge in pairs, not one after another: O(N log k)." },
-      { h: "Merge sort for lists", p: "You can now sort any list: find the middle, cut, sort both halves, merge. That is O(n log n), and it never jumps to an index, which lists are bad at.", code: { py: `def sort_list(head):\n    if not head or not head.next:\n        return head\n    slow, fast = head, head.next       # first middle\n    while fast and fast.next:\n        slow, fast = slow.next, fast.next.next\n    second, slow.next = slow.next, None   # cut\n    return merge(sort_list(head), sort_list(second))`, js: `function sortList(head) {\n  if (!head || !head.next) return head;\n  let slow = head, fast = head.next;   // first middle\n  while (fast && fast.next) {\n    slow = slow.next;\n    fast = fast.next.next;\n  }\n  const second = slow.next;\n  slow.next = null;                    // cut\n  return merge(sortList(head), sortList(second));\n}` } },
+      { h: "Merge sort for lists", p: "You can now sort any list: find the middle, cut, sort both halves, merge. That is O(n log n), and it never jumps to an index, which lists are bad at.\n\nTo keep the card short, the merge here is recursive. On long lists use the loop from before, because a recursive merge goes one call deeper for every node.", code: `ListNode* mergeLists(ListNode* a, ListNode* b) {
+    if (!a || !b) return a ? a : b;
+    if (b->val < a->val) swap(a, b);
+    a->next = mergeLists(a->next, b);
+    return a;
+}
+ListNode* sortList(ListNode* head) {
+    if (!head || !head->next) return head;
+    ListNode *slow = head, *fast = head->next;
+    while (fast && fast->next) {
+        slow = slow->next;
+        fast = fast->next->next;
+    }
+    ListNode* second = slow->next;
+    slow->next = nullptr;         // cut
+    return mergeLists(sortList(head), sortList(second));
+}
+ListNode* h = nullptr;
+for (int v : {4, 9, 1, 6}) h = new ListNode(v, h);
+for (h = sortList(h); h; h = h->next)
+    cout << h->val << " ";`, out: "1 4 6 9" },
     ],
     questions: [
       { t: "num", d: 1, q: "You merge 2 → 5 → 9 with 1 → 6. What is the third value of the result?", a: 5, why: "The merged list is 1, 2, 5, 6, 9." },
-      { t: "mcq", d: 1, q: "One of the two lists runs out during the merge. What next?", o: ["Tie on the rest of the other list", "Stop, because the merge is finished", "Compare the rest with the dummy node", "Start again from the two heads"], why: "The rest is sorted already and larger than everything placed, so one rope is enough." },
+      { t: "mcq", d: 1, q: "One of the two lists runs out during the merge. What next?", o: ["Tie on the rest of the other list", "Stop, because the merge is finished", "Compare the rest with the dummy node", "Start again from the two heads"], why: "The rest is sorted already and at least as large as everything placed, so one rope is enough." },
       { t: "mcq", d: 1, q: "How long does it take to merge sorted lists of lengths m and n?", o: ["O(m + n)", "O(m * n)", "O(log(m + n))", "O(m log n)"], why: "Every comparison puts one node in its final place." },
-      { t: "mcq", d: 1, q: "What is the dummy node for?", o: ["The first result node has something to follow", "It marks where the merged list comes to an end", "It keeps a copy of the smaller of the two heads", "It counts how many nodes have been merged"], why: "With a dummy, `tail.next = ...` works from the first round on. No special case for an empty result." },
-      { t: "out", d: 2, q: "What does this print?", code: `a, b, out = [2, 6, 7], [1, 6, 8, 9], []\nwhile a and b:\n    side = a if a[0] <= b[0] else b\n    out.append(side.pop(0))\nprint(out, a, b)`, o: ["[1, 2, 6, 6, 7] [] [8, 9]", "[1, 2, 6, 6, 7, 8, 9] [] []", "[1, 2, 6, 7] [] [6, 8, 9]", "[1, 2, 6, 6] [7] [8, 9]"], why: "The loop ends when `a` is empty. 8 and 9 were never moved, which is why the leftover has to be attached afterwards." },
-      { t: "bug", d: 2, q: "Should merge two sorted lists. Which line is wrong?", code: `def merge(a, b):\n    dummy = tail = N(0)\n    while a and b:\n        if a.val <= b.val: tail.next, a = a, a.next\n        else: tail.next, b = b, b.next\n        tail = tail.next\n    tail.next = a and b\n    return dummy.next`, line: 7, fix: `    tail.next = a or b`, check: LL + `assert un(merge(mk([1, 4]), mk([2, 3, 5, 6]))) == [1, 2, 3, 4, 5, 6]\nassert un(merge(mk([]), mk([1]))) == [1]`, why: "After the loop one of them is None, so `a and b` is always None and the leftover is lost. `a or b` picks the one that still has nodes." },
-      { t: "order", d: 2, q: "Rebuild the recursive merge.", lines: ["def merge(a, b):", "    if not a or not b:", "        return a or b", "    if b.val < a.val:", "        a, b = b, a", "    a.next = merge(a.next, b)", "    return a"], check: LL + `assert un(merge(mk([1, 4]), mk([2, 3, 5]))) == [1, 2, 3, 4, 5]\nassert un(merge(mk([3]), mk([1, 2]))) == [1, 2, 3]\nassert un(merge(None, mk([1]))) == [1]\nassert merge(None, None) is None`, why: "Handle empty lists, make `a` the one with the smaller front, then let the rest be merged behind it." },
+      { t: "mcq", d: 1, q: "What is the dummy node for?", o: ["The first result node has something to follow", "It marks where the merged list comes to an end", "It keeps a copy of the smaller of the two heads", "It counts how many nodes have been merged"], why: "With a dummy, `tail->next = ...` works from the first round on. No special case for an empty result." },
+      { t: "out", d: 2, q: "What does this print?", code: `vector<int> a = {2, 6, 7}, b = {1, 6, 8, 9};
+int i = 0, j = 0;
+while (i < 3 && j < 4) {
+    if (a[i] <= b[j]) cout << a[i++] << " ";
+    else cout << b[j++] << " ";
+}`, o: ["1 2 6 6 7", "1 2 6 6 7 8 9", "1 2 6 7", "1 2 6 6"], why: "The loop ends when `a` is used up. 8 and 9 were never reached, which is why the leftover has to be attached afterwards." },
+      { t: "bug", d: 2, q: "Should merge two sorted lists. Which line is wrong?", code: `ListNode* mergeLists(ListNode* a, ListNode* b) {
+    ListNode dummy, *tail = &dummy;
+    while (a && b) {
+        if (b->val < a->val) swap(a, b);
+        tail->next = a;
+        tail = a;
+        a = a->next;
+    }
+    tail->next = a;
+    return dummy.next;
+}`, line: 9, fix: `    tail->next = a ? a : b;`, check: LL + `assert((un(mergeLists(mk({1, 4}), mk({2, 3, 5, 6}))) == vector<int>{1, 2, 3, 4, 5, 6}));
+assert((un(mergeLists(mk({}), mk({1}))) == vector<int>{1}));
+assert((un(mergeLists(mk({1}), mk({2, 3}))) == vector<int>{1, 2, 3}));`, why: "The loop ends because one of the two ran out, and that is often `a`. Then the rest sits in `b`. Tie on whichever still has nodes." },
+      { t: "order", d: 2, q: "Rebuild the recursive merge.", lines: ["ListNode* mergeLists(ListNode* a, ListNode* b) {", "    if (!a || !b) return a ? a : b;", "    if (b->val < a->val) swap(a, b);", "    a->next = mergeLists(a->next, b);", "    return a;", "}"], check: LL + `assert(mergeLists(nullptr, nullptr) == nullptr);
+assert((un(mergeLists(nullptr, mk({1}))) == vector<int>{1}));
+assert((un(mergeLists(mk({1, 4}), mk({2, 3, 5}))) == vector<int>{1, 2, 3, 4, 5}));
+assert((un(mergeLists(mk({3}), mk({1, 2}))) == vector<int>{1, 2, 3}));`, why: "Handle empty lists, make `a` the one with the smaller front, then let the rest be merged behind it." },
       { t: "mcq", d: 2, q: "k sorted lists hold N nodes in total. You merge them in pairs, round after round. The cost is", o: ["O(N log k)", "O(N * k)", "O(k log N)", "O(N + k)"], why: "About log k rounds, and every round touches all N nodes once." },
       { t: "num", d: 3, q: "You merge sorted lists of 5 and 3 nodes. What is the largest number of value comparisons that can happen?", a: 7, why: "Each comparison places one of the 8 nodes, and the last node is placed without one. In general at most m + n - 1." },
       { t: "mcq", d: 3, q: "Merging 100 equal lists one after another into a growing result is slow. Why?", o: ["Early nodes are walked again and again", "The result must be sorted after each merge", "Longer lists need slower comparisons", "Each merge copies all of its nodes"], why: "Nodes from the first list take part in all 99 merges. In pairs, each node takes part in only about 7." },
     ],
     code: { title: "One Clean Raft", level: "Medium",
-      prompt: "Two rafts, `a` and `b`, are linked lists sorted in ascending order. Join them into one ascending raft in which **every weight appears only once**, even if it appears several times in one raft or in both.\n\nReturn the head of the new raft. Either raft, or both, may be empty.\n\nExample: 1 → 3 → 3 → 8 and 2 → 3 → 9 give 1 → 2 → 3 → 8 → 9.\n\nUp to 40,000 logs in each raft.",
-      fn: "cleanRaft", args: ["a", "b"], types: ["list", "list"], ret: "list",
+      prompt: "Two rafts, `a` and `b`, are linked lists sorted in ascending order. Join them into one ascending raft in which **every weight appears only once**, even if it appears several times in one raft or in both.\n\nReturn the head of the new raft. Either raft, or both, may be empty. Re-use the logs, and `delete` the repeats you drop.\n\nExample: 1 → 3 → 3 → 8 and 2 → 3 → 9 give 1 → 2 → 3 → 8 → 9.\n\nUp to 150,000 logs in each raft.",
+      sig: "ListNode* cleanRaft(ListNode* a, ListNode* b)",
       tests: [{ args: [[1, 3, 3, 8], [2, 3, 9]], out: [1, 2, 3, 8, 9] }, { args: [[], [4, 4]], out: [4] }, { args: [[1, 2, 3], [1, 2, 3]], out: [1, 2, 3] }, { args: [[], []], out: [] }, { args: [[5], []], out: [5] }, { args: [[7, 7, 7], [7]], out: [7] }, { args: [[-3, 0, 0, 2], [-3, -1, 5, 5]], out: [-3, -1, 0, 2, 5] }, { args: [[10, 11], [1, 2]], out: [1, 2, 10, 11] }, { args: [[0], [0, 0, 1]], out: [0, 1] }],
-      perf: { make: () => { const a = [], b = []; for (let i = 0; i < 40000; i++) { a.push(i * 2); b.push(i * 2 + 1); } return [a, b]; }, note: "80,000 logs. Walking to the end of the result before each step makes this quadratic." },
-      hints: ["Merge as usual, but look at the last log you placed before you add another.", "Every log you take is either new (larger than the last placed value) or a repeat that you drop.", "While a or b: take the smaller front (or the only one left) and advance that raft. If the result is empty or the value differs from tail.val, attach it. At the end set tail.next to None."],
-      sol: { py: `def cleanRaft(a, b):\n    dummy = tail = ListNode(0)\n    while a or b:\n        if not b or (a and a.val <= b.val):\n            node, a = a, a.next\n        else:\n            node, b = b, b.next\n        if tail is dummy or node.val != tail.val:   # not a repeat\n            tail.next = node\n            tail = node\n    tail.next = None            # cut off dropped repeats\n    return dummy.next`, js: `function cleanRaft(a, b) {\n  const dummy = new ListNode(0);\n  let tail = dummy;\n  while (a || b) {\n    let node;\n    if (!b || (a && a.val <= b.val)) {\n      node = a;\n      a = a.next;\n    } else {\n      node = b;\n      b = b.next;\n    }\n    if (tail === dummy || node.val !== tail.val) {   // not a repeat\n      tail.next = node;\n      tail = node;\n    }\n  }\n  tail.next = null;             // cut off dropped repeats\n  return dummy.next;\n}` },
+      perf: { make: () => { const a = [], b = []; for (let i = 0; i < 150000; i++) { a.push(i * 2); b.push(i * 2 + 1); } return [a, b]; }, hash: "1j5dhy5nsw8", note: "300,000 logs. Walking to the end of the result before each step makes this quadratic.",
+        slow: `ListNode* cleanRaft(ListNode* a, ListNode* b) {
+    ListNode dummy;
+    while (a || b) {
+        if (!a || (b && b->val < a->val)) swap(a, b);
+        ListNode* node = a;
+        a = a->next;
+        node->next = nullptr;
+        ListNode* p = &dummy;     // walk to the end again
+        while (p->next) p = p->next;
+        if (p == &dummy || p->val != node->val)
+            p->next = node;
+    }
+    return dummy.next;
+}` },
+      hints: ["Merge as usual, but look at the last log you placed before you add another.", "Every log you take is either new (larger than the last placed value) or a repeat that you drop.", "While `a || b`: take the smaller front (or the only one left) and advance that raft. If the result is still empty or the value differs from `tail->val`, attach it, otherwise delete it. At the end set `tail->next = nullptr`."],
+      sol: `ListNode* cleanRaft(ListNode* a, ListNode* b) {
+    ListNode dummy;
+    ListNode* tail = &dummy;
+    while (a || b) {
+        // make a the raft with the lighter front
+        if (!a || (b && b->val < a->val)) swap(a, b);
+        ListNode* node = a;
+        a = a->next;
+        if (tail != &dummy && node->val == tail->val) {
+            delete node;          // a repeat
+        } else {
+            tail->next = node;
+            tail = node;
+        }
+    }
+    tail->next = nullptr;      // no rope to a deleted log
+    return dummy.next;
+}`,
       cx: { t: "O(m + n)", s: "O(1)" } },
     side: [{ t: "Merge Two Sorted Lists", slug: "merge-two-sorted-lists", d: "Easy" }, { t: "Sort List", slug: "sort-list", d: "Medium" }, { t: "Merge In Between Linked Lists", slug: "merge-in-between-linked-lists", d: "Medium" }],
   },
@@ -404,30 +661,110 @@ assert((un(rev(mk({1, 2, 3}))) == vector<int>{3, 2, 1}));`, why: "Save, turn, st
     goal: "Use a dummy head and a fixed gap to edit any node, even the first or the nth from the end.",
     bug: { name: "Headless Fly", blurb: "Handles every node except the first. Ask it to delete the head and it falls apart." },
     lesson: [
-      { h: "Give the head a neighbour", p: "Most list bugs come from one fact: the head has no node before it. So put one there. Create a **dummy** node whose `next` is the head. Now every real node has a predecessor and the special case is gone.\n\nAt the end return `dummy.next`, not `head`. The old head may have been removed.", key: "With a dummy in front, the first node is just another node.", code: { py: `def remove_all(head, bad):\n    dummy = ListNode(0, head)\n    p = dummy\n    while p.next:\n        if p.next.val == bad:\n            p.next = p.next.next\n        else:\n            p = p.next\n    return dummy.next`, js: `function removeAll(head, bad) {\n  const dummy = new ListNode(0, head);\n  let p = dummy;\n  while (p.next) {\n    if (p.next.val === bad) p.next = p.next.next;\n    else p = p.next;\n  }\n  return dummy.next;\n}` } },
+      { h: "Give the head a neighbour", p: "Most list bugs come from one fact: the head has no node before it. So put one there. `ListNode dummy(0, head);` is a node whose `next` is the head. Now every real node has one before it and the special case is gone.\n\nAt the end return `dummy.next`, not `head`. The old head may have been deleted, and then `head` is a dangling pointer.", key: "With a dummy in front, the first node is just another node.", code: `ListNode* removeAll(ListNode* head, int bad) {
+    ListNode dummy(0, head);
+    ListNode* p = &dummy;
+    while (p->next) {
+        ListNode* q = p->next;
+        if (q->val == bad) {
+            p->next = q->next;     // skip it
+            delete q;              // free it, stay on p
+        } else {
+            p = q;                 // step
+        }
+    }
+    return dummy.next;
+}
+ListNode* h = new ListNode(6, new ListNode(1));
+h = removeAll(h, 6);
+cout << h->val;`, out: "1" },
       { h: "The nth node from the end", p: "You cannot count backwards in a singly linked list. But you can hold a **gap**. Send `lead` ahead by n nodes, then move `lead` and `trail` together. When `lead` stands on the last node, `trail` is n nodes behind it.\n\nIt is like two ducks tied together with a rope of length n. When the first one touches the shore, you know where the second one is.", key: "A fixed gap of n turns \"from the end\" into one forward pass." },
-      { h: "Stop one node early", p: "To delete a node you need the one **before** it. Start both pointers at the dummy, and that is exactly where `trail` stops. It even works when the head itself must go.", code: { py: `def drop_nth_from_end(head, n):\n    dummy = ListNode(0, head)\n    lead = trail = dummy\n    for _ in range(n):\n        lead = lead.next\n    while lead.next:              # until lead is the last node\n        lead, trail = lead.next, trail.next\n    trail.next = trail.next.next\n    return dummy.next`, js: `function dropNthFromEnd(head, n) {\n  const dummy = new ListNode(0, head);\n  let lead = dummy, trail = dummy;\n  for (let i = 0; i < n; i++) lead = lead.next;\n  while (lead.next) {             // until lead is the last node\n    lead = lead.next;\n    trail = trail.next;\n  }\n  trail.next = trail.next.next;\n  return dummy.next;\n}` } },
-      { h: "Two dummies, two lists", p: "Say all small logs should come before all large ones, with the order inside each group unchanged. Moving nodes around in one list is fiddly. Instead grow **two** lists, each with its own dummy and tail. Then tie the second behind the first.\n\nOne trap: the last large log may still point to an old neighbour. Set its `next` to None, or you create a loop.", key: "When you build a list, end it: set the last next to None." },
+      { h: "Stop one node early", p: "To delete a node you need the one **before** it. Start both pointers at the dummy, and that is exactly where `trail` stops. It even works when the head itself must go. (Here n is between 1 and the length.)", code: `ListNode* dropNthFromEnd(ListNode* head, int n) {
+    ListNode dummy(0, head);
+    ListNode *lead = &dummy, *trail = &dummy;
+    for (int i = 0; i < n; i++) lead = lead->next;
+    while (lead->next) {    // until lead is the last node
+        lead = lead->next;
+        trail = trail->next;
+    }
+    ListNode* gone = trail->next;
+    trail->next = gone->next;
+    delete gone;
+    return dummy.next;
+}
+ListNode* h = nullptr;
+for (int v = 5; v >= 1; v--) h = new ListNode(v, h);
+for (h = dropNthFromEnd(h, 2); h; h = h->next)
+    cout << h->val << " ";`, out: "1 2 3 5" },
+      { h: "Two dummies, two lists", p: "Say all small logs should come before all large ones, with the order inside each group unchanged. Moving nodes around in one list is fiddly. Instead grow **two** lists, each with its own dummy and tail. Then tie the second behind the first.\n\nOne trap: the last large log may still point to an old neighbour. Set its `next` to `nullptr`, or you create a loop.", key: "When you build a list, end it: set the last next to nullptr." },
     ],
     questions: [
-      { t: "mcq", d: 1, q: "You worked with a dummy node in front of the list. What do you return?", o: ["dummy.next", "dummy", "head", "head.next"], why: "The old head may be gone. `dummy.next` always points to the current first node." },
+      { t: "mcq", d: 1, q: "You worked with `ListNode dummy(0, head);`. What do you return?", o: ["dummy.next", "&dummy", "head", "head->next"], why: "`dummy.next` always points to the current first node. The old head may be gone, and `&dummy` is dangling as soon as the function ends." },
       { t: "mcq", d: 1, q: "Lead is n nodes ahead of trail and stands on the last node. Where is trail?", o: ["Just before the nth node from the end", "On the nth node from the end", "Just after the nth node from the end", "On the nth node from the start"], why: "With n = 1 trail is on the second to last node, one before the last. That is the place you need for a delete." },
       { t: "num", d: 1, q: "The list is 4 → 8 → 15 → 16 → 23 → 42. What is the 2nd value from the end?", a: 23, why: "42 is the 1st from the end and 23 is the 2nd." },
       { t: "mcq", d: 1, q: "Why does a dummy node remove special cases?", o: ["Every real node now has one before it", "The list now ends where it begins", "The list is kept sorted at all times", "The length is stored in the dummy"], why: "Deleting or inserting always changes the rope of the node before. Now the first node has one too." },
-      { t: "out", d: 2, q: "What does this print?", code: `class N:\n    def __init__(s, v, n=None): s.v, s.next = v, n\nh = N(1, N(2, N(3, N(4, N(5)))))\nlead = trail = h\nfor _ in range(3): lead = lead.next\nwhile lead.next:\n    lead, trail = lead.next, trail.next\nprint(trail.v, trail.next.v)`, o: ["2 3", "3 4", "1 2", "2 5"], why: "Lead starts on 4 and moves once to 5. Trail moves once to 2, right before 3, the 3rd from the end." },
-      { t: "bug", d: 2, q: "Should remove the nth node from the end. Which line is wrong?", code: `def drop_nth(head, n):\n    dummy = N(0, head)\n    lead = trail = dummy\n    for _ in range(n):\n        lead = lead.next\n    while lead.next:\n        lead, trail = lead.next, trail.next\n    trail.next = trail.next.next\n    return head`, line: 9, fix: `    return dummy.next`, check: LL + `assert un(drop_nth(mk([1, 2, 3]), 2)) == [1, 3]\nassert un(drop_nth(mk([1, 2]), 2)) == [2]\nassert drop_nth(mk([1]), 1) is None`, why: "It works until the head itself is removed. `head` still names the old first node, which is no longer part of the list." },
-      { t: "order", d: 2, q: "Rebuild it: remove every node with value x, using a dummy.", lines: ["def remove(head, x):", "    p = dummy = N(0, head)", "    while p.next:", "        if p.next.val == x: p.next = p.next.next", "        else: p = p.next", "    return dummy.next"], check: LL + `assert un(remove(mk([6, 6, 1, 6]), 6)) == [1]\nassert un(remove(mk([1, 2]), 6)) == [1, 2]\nassert remove(None, 1) is None`, why: "Look at the neighbour, skip it or step to it, and return what follows the dummy." },
-      { t: "mcq", d: 2, q: "No dummy: lead starts n nodes after `head`, then `while lead.next:` runs. What if n equals the length?", o: ["Lead is None, so it crashes", "Trail ends on the last node", "The loop runs for ever", "The last node is removed"], why: "n steps from the head lead past the end, and None has no next. From a dummy the same n steps end on the last node." },
+      { t: "out", d: 2, q: "The list is 1 → 2 → 3 → 4 → 5. What does this print?", code: `ListNode* h = nullptr;
+for (int v = 5; v >= 1; v--) h = new ListNode(v, h);
+ListNode *lead = h, *trail = h;
+for (int i = 0; i < 3; i++) lead = lead->next;
+while (lead->next) {
+    lead = lead->next;
+    trail = trail->next;
+}
+cout << trail->val << " " << trail->next->val;`, o: ["2 3", "3 4", "1 2", "2 5"], why: "Lead starts on 4 and moves once to 5. Trail moves once to 2, right before 3, the 3rd from the end." },
+      { t: "bug", d: 2, q: "Should remove the nth node from the end. Which line is wrong?", code: `ListNode* dropNth(ListNode* head, int n) {
+    ListNode dummy(0, head), *lead = &dummy, *trail = lead;
+    for (; n > 0; n--) lead = lead->next;
+    for (; lead->next; lead = lead->next)
+        trail = trail->next;
+    ListNode* gone = trail->next;
+    trail->next = gone->next;
+    delete gone;
+    return head;
+}`, line: 9, fix: `    return dummy.next;`, check: LL + `assert((un(dropNth(mk({1, 2, 3}), 2)) == vector<int>{1, 3}));
+assert((un(dropNth(mk({1, 2}), 2)) == vector<int>{2}));
+assert(dropNth(mk({1}), 1) == nullptr);`, why: "It works until the head itself is removed. Then `head` is a dangling pointer to a deleted node, and `dummy.next` is the real first one." },
+      { t: "order", d: 2, q: "Rebuild it: remove every node with value x, using a dummy.", lines: ["ListNode* removeAll(ListNode* head, int x) {", "    ListNode dummy(0, head), *p = &dummy;", "    while (p->next) {", "        ListNode* q = p->next;", "        if (q->val != x) { p = q; continue; }", "        p->next = q->next;", "        delete q; }", "    return dummy.next; }"], check: LL + `assert(removeAll(nullptr, 1) == nullptr);
+assert((un(removeAll(mk({6, 6, 1, 6}), 6)) == vector<int>{1}));
+assert((un(removeAll(mk({1, 2}), 6)) == vector<int>{1, 2}));`, why: "Look at the neighbour, step to it if it is fine, otherwise skip it and only then delete it. Return what follows the dummy." },
+      { t: "mcq", d: 2, q: "No dummy: lead starts n nodes after `head`, then `while (lead->next)` runs. What if n equals the length?", o: ["Lead is `nullptr`, so it crashes", "Trail ends on the last node", "The loop runs for ever", "The last node is removed"], why: "n steps from the head lead past the end, and `nullptr` has no `next`. From a dummy the same n steps end on the last node." },
       { t: "num", d: 3, q: "1 → 2 → 3 → 4 → 5 is rotated to the right by 12 places (the last node moves to the front, 12 times). Which value is the head now?", a: 4, why: "Five rotations change nothing, so 12 % 5 = 2 places count. The last two nodes move to the front: 4 5 1 2 3." },
       { t: "mcq", d: 3, q: "Move all values below x to the front and keep the order inside both groups. What is the clean way?", o: ["Grow two lists from two dummies, then join", "Swap values from both ends, as in quick sort", "Move each small node to the front when met", "Sort the whole list, then cut it at x"], why: "Two lists keep both orders without effort. Moving nodes to the front one by one reverses the small group, and the other two mix up the order as well." },
     ],
     code: { title: "Spin the Raft", level: "Medium",
       prompt: "One **turn** takes the last log of the raft and ties it to the front. Given the `head` of a linked list and a number `k`, return the head after `k` turns.\n\nExample: 1 → 2 → 3 → 4 → 5 with `k = 2` becomes 4 → 5 → 1 → 2 → 3.\n\nThe raft may be empty and `k` may be 0. `k` can be as large as 1,000,000,000, so do not make the turns one by one.",
-      fn: "spinRaft", args: ["head", "k"], types: ["list", "json"], ret: "list",
-      tests: [{ args: [[1, 2, 3, 4, 5], 2], out: [4, 5, 1, 2, 3] }, { args: [[0, 1, 2], 4], out: [2, 0, 1] }, { args: [[], 3], out: [] }, { args: [[7], 99], out: [7] }, { args: [[1, 2], 0], out: [1, 2] }, { args: [[1, 2, 3], 3], out: [1, 2, 3] }, { args: [[1, 2, 3, 4], 1], out: [4, 1, 2, 3] }, { args: [[5, 5, 6], 5], out: [5, 6, 5] }, { args: [[9, 8, 7, 6], 1000000000], out: [9, 8, 7, 6] }],
-      perf: { make: () => { const a = []; for (let i = 0; i < 1000; i++) a.push(i); return [a, 999999937]; }, note: "Almost a billion turns. Doing them one at a time never ends." },
-      hints: ["After as many turns as there are logs, everything is back where it began.", "Only k % length turns matter. Then the last k logs move to the front together.", "Walk to the tail and count n. If k % n is 0, return head. Otherwise tie the tail to the head, walk n - k % n - 1 steps from the head to the new tail, take the next node as the new head and cut there."],
-      sol: { py: `def spinRaft(head, k):\n    if not head:\n        return None\n    n, tail = 1, head\n    while tail.next:\n        tail = tail.next\n        n += 1\n    k %= n\n    if k == 0:\n        return head\n    tail.next = head                 # close the ring\n    p = head\n    for _ in range(n - k - 1):       # walk to the new tail\n        p = p.next\n    new_head, p.next = p.next, None  # cut\n    return new_head`, js: `function spinRaft(head, k) {\n  if (!head) return null;\n  let n = 1, tail = head;\n  while (tail.next) {\n    tail = tail.next;\n    n++;\n  }\n  k %= n;\n  if (k === 0) return head;\n  tail.next = head;                  // close the ring\n  let p = head;\n  for (let i = 0; i < n - k - 1; i++) p = p.next;   // walk to the new tail\n  const newHead = p.next;\n  p.next = null;                     // cut\n  return newHead;\n}` },
+      sig: "ListNode* spinRaft(ListNode* head, int k)",
+      tests: [{ args: [[1, 2, 3, 4, 5], 2], out: [4, 5, 1, 2, 3] }, { args: [[0, 1, 2], 4], out: [2, 0, 1] }, { args: [[], 3], out: [] }, { args: [[7], 99], out: [7] }, { args: [[1, 2], 0], out: [1, 2] }, { args: [[1, 2, 3], 3], out: [1, 2, 3] }, { args: [[1, 2, 3, 4], 1], out: [4, 1, 2, 3] }, { args: [[5, 5, 6], 5], out: [5, 6, 5] }, { args: [[9, 8, 7, 6], 1000000], out: [9, 8, 7, 6] }],
+      perf: { make: () => { const a = []; for (let i = 0; i < 1000; i++) a.push(i); return [a, 999999937]; }, hash: "5gc3ir7c41", note: "Almost a billion turns. Doing them one at a time never ends.",
+        slow: `ListNode* spinRaft(ListNode* head, int k) {
+    if (!head || !head->next) return head;
+    for (; k > 0; k--) {
+        ListNode* p = head;
+        while (p->next->next) p = p->next;
+        p->next->next = head;
+        head = p->next;
+        p->next = nullptr;
+    }
+    return head;
+}` },
+      hints: ["After as many turns as there are logs, everything is back where it began.", "Only `k % length` turns matter. Then the last k logs move to the front together.", "Walk to the tail and count n. If `k % n` is 0, return head. Otherwise tie the tail to the head, walk n - k % n - 1 steps from the head to the new tail, take the next node as the new head and cut there."],
+      sol: `ListNode* spinRaft(ListNode* head, int k) {
+    if (!head) return nullptr;
+    int n = 1;
+    ListNode* tail = head;
+    while (tail->next) {
+        tail = tail->next;
+        n++;
+    }
+    k %= n;
+    if (k == 0) return head;
+    tail->next = head;             // close the ring
+    ListNode* p = head;            // walk to the new tail
+    for (int i = 0; i < n - k - 1; i++) p = p->next;
+    ListNode* newHead = p->next;
+    p->next = nullptr;             // cut
+    return newHead;
+}`,
       cx: { t: "O(n)", s: "O(1)" } },
     side: [{ t: "Remove Nth Node From End of List", slug: "remove-nth-node-from-end-of-list", d: "Medium" }, { t: "Partition List", slug: "partition-list", d: "Medium" }, { t: "Swapping Nodes in a Linked List", slug: "swapping-nodes-in-a-linked-list", d: "Medium" }],
   },
@@ -436,40 +773,180 @@ assert((un(rev(mk({1, 2, 3}))) == vector<int>{3, 2, 1}));`, why: "Save, turn, st
     goal: "Give every node a rope in both directions, and keep the two in agreement.",
     bug: { name: "Half-Hitch Louse", blurb: "Updates next and forgets prev. Fine on the way out, lost on the way back." },
     lesson: [
-      { h: "A rope in each direction", p: "In a **doubly linked list** each node has `next` and `prev`. You can walk both ways. More important: a node you hold can remove **itself**, because it knows both neighbours. In a singly linked list you would have to walk from the head to find the one before.\n\nThe price is one more pointer per node, and one more thing to forget.", key: "With prev and next, any node you hold can be removed in O(1)." },
-      { h: "Removing a node", p: "The two neighbours take each other's hand and the node drops out. Notice that the lines change the **neighbours'** ropes, not the node's own.", code: { py: `def remove(node):\n    node.prev.next = node.next\n    node.next.prev = node.prev\n\ndef insert_after(p, node):\n    node.prev = p             # the new node's own ropes first\n    node.next = p.next\n    p.next.prev = node        # then the neighbours\n    p.next = node`, js: `function remove(node) {\n  node.prev.next = node.next;\n  node.next.prev = node.prev;\n}\n\nfunction insertAfter(p, node) {\n  node.prev = p;              // the new node's own ropes first\n  node.next = p.next;\n  p.next.prev = node;         // then the neighbours\n  p.next = node;\n}` } },
-      { h: "Four ropes, one safe order", p: "An insert writes four ropes: two in the new node, one in each neighbour. A safe habit: first fill in the new node, which harms nobody. Then change the far neighbour, and change `p.next` **last**, because until then it is your only way to the rest.\n\nTo test it, check that `node.next.prev is node` for every node.", key: "Fill in the new node first. Change `p.next` last." },
-      { h: "Sentinels at both ends", p: "The code above crashes at the ends, where a neighbour is missing. The cure is a dummy at **each** end, called sentinels. They hold no data and never leave. Every real node now has two neighbours, and no line needs an `if`.\n\nAn empty list is simply the two sentinels tied to each other.", code: { py: `class Node:\n    def __init__(self, val=None):\n        self.val, self.prev, self.next = val, None, None\n\nclass DList:\n    def __init__(self):\n        self.head, self.tail = Node(), Node()    # sentinels\n        self.head.next = self.tail\n        self.tail.prev = self.head\n\n    def push_front(self, val):\n        node = Node(val)\n        insert_after(self.head, node)\n        return node                  # keep it to remove it later\n\n    def is_empty(self):\n        return self.head.next is self.tail`, js: `class Node {\n  constructor(val = null) { this.val = val; this.prev = null; this.next = null; }\n}\n\nclass DList {\n  constructor() {\n    this.head = new Node();          // sentinels\n    this.tail = new Node();\n    this.head.next = this.tail;\n    this.tail.prev = this.head;\n  }\n\n  pushFront(val) {\n    const node = new Node(val);\n    insertAfter(this.head, node);\n    return node;                     // keep it to remove it later\n  }\n\n  isEmpty() { return this.head.next === this.tail; }\n}` } },
-      { h: "Finding the node to remove", p: "Removing is O(1) only if you already **hold** the node. Searching for it is still O(n). So a doubly linked list is usually paired with a hash map from key to node. The map finds the node, the list removes or moves it.\n\nThat pair gives you \"remove from anywhere\" and \"keep an order\" at the same time. You will build a cache with it in the next level." },
+      { h: "A rope in each direction", p: "In a **doubly linked list** each node has a `next` and a `prev`. You can walk both ways. More important: a node you hold can take **itself** out, because it knows both neighbours. In a singly linked list you would have to walk from the head to find the one before.\n\nThe price is one more pointer per node, and one more thing to forget.", key: "With prev and next, any node you hold can be removed in O(1)." },
+      { h: "Four ropes, one safe order", p: "To insert, fill in the new node first. That harms nobody. Then change the far neighbour, and change `p->next` **last**, because until then it is your only way to the rest.\n\nTo remove, let the two neighbours take each other's hand. These lines change the **neighbours'** ropes, not the node's own. Then `delete` it.\n\n`new Node{2}` fills the fields in order. The ones you leave out start as `nullptr`.", code: `struct Node { int val; Node *prev, *next; };
+
+void insertAfter(Node* p, Node* x) {
+    x->prev = p;            // the new node first
+    x->next = p->next;
+    p->next->prev = x;      // the far neighbour
+    p->next = x;            // p->next last
+}
+void removeNode(Node* x) {
+    x->prev->next = x->next;
+    x->next->prev = x->prev;
+    delete x;
+}
+Node *a = new Node{1}, *c = new Node{3};
+a->next = c;
+c->prev = a;
+insertAfter(a, new Node{2});
+cout << a->next->val << " " << c->prev->val << " ";
+removeNode(c->prev);
+cout << a->next->val;`, out: "2 2 3", key: "Fill in the new node first. Change p->next last." },
+      { h: "Sentinels at both ends", p: "The code above crashes at the ends, where a neighbour is missing. The cure is a dummy at **each** end, called a sentinel. They hold no data and never leave. Now every real node has two neighbours, and no line needs an `if`. An empty list is the two sentinels tied to each other.\n\n`DList()` is the **constructor**: it runs when a list is made. `~DList()` is the **destructor**: it runs when the list goes away.", code: `struct Node { int val; Node *prev, *next; };
+struct DList {
+    Node *head = new Node{0}, *tail = new Node{0};
+    DList() { head->next = tail; tail->prev = head; }
+    ~DList() {
+        while (head) {
+            Node* gone = head;
+            head = head->next;
+            delete gone;
+        }
+    }
+    void pushBack(int v) {
+        Node* x = new Node{v, tail->prev, tail};
+        tail->prev->next = x;
+        tail->prev = x;
+    }
+    bool empty() { return head->next == tail; }
+};
+DList d;
+cout << d.empty() << " ";
+d.pushBack(5);
+cout << d.empty() << " " << d.head->next->val;`, out: "1 0 5" },
+      { h: "Who deletes what", p: "Every `new` needs exactly one `delete`, so decide who **owns** the nodes. Here it is the list.\n\n- The function that takes a node out deletes it.\n- The destructor deletes all that are left, sentinels too.\n- A pointer you merely keep, say in a map, owns nothing.\n\nThe trap is copying. `DList e = d;` copies two pointers, not the nodes. Both lists then delete the same nodes: undefined behaviour. So pass it by reference. `DList(const DList&) = delete;` inside the struct forbids this copy.", key: "One new, one delete, one owner." },
+      { h: "The library's list", p: "`list<T>` is a ready-made doubly linked list. It owns its nodes, so you write no `new` and no `delete`. `push_front`, `push_back`, `pop_front` and `pop_back` are O(1), and there is no `[]`.\n\nAn iterator is your finger. `*it` is the value, `next(it)` and `prev(it)` are its neighbours. `insert(it, x)` puts x **in front of** `it`, and `erase(it)` takes `it` out.\n\nNodes never move. So an iterator stays good until its **own** node is erased. A `vector` cannot promise that.", code: `list<string> line = {"Moss", "Fern"};
+auto fern = next(line.begin());   // a finger on Fern
+line.insert(fern, "Ash");         // in front of Fern
+line.push_front("Reed");
+line.erase(line.begin());         // Reed goes again
+cout << *fern << " " << *prev(fern) << " ";
+cout << line.size();`, out: "Fern Ash 3", key: "A list iterator stays good until its own node is erased." },
+      { h: "Finding the node", p: "Removing is O(1) only if you already **hold** the node. Searching for it is still O(n). So a doubly linked list is usually paired with a hash map from key to node. The map finds the node, the list moves or removes it.\n\nFor your own nodes the map is an `unordered_map<string, Node*>`. For a `list<string>` it holds iterators, and their type is written `list<string>::iterator`.\n\nWhen a node goes, its map entry must go as well, or the map keeps a dangling pointer." },
     ],
     questions: [
       { t: "num", d: 1, q: "How many ropes (`prev` and `next`) are written to insert one node between two others in a doubly linked list?", a: 4, why: "Two in the new node, one in the left neighbour, one in the right neighbour." },
       { t: "mcq", d: 1, q: "What can a doubly linked list do in O(1) that a singly linked one cannot?", o: ["Remove the last node when you hold it", "Find a node by the value it stores", "Jump to the node in the middle", "Insert a new node at the front"], why: "The last node knows its predecessor. In a singly linked list you must walk there. Inserting at the front is O(1) in both." },
-      { t: "mcq", d: 1, q: "In a healthy doubly linked list, what is `node.next.prev` ?", o: ["node itself", "node.next", "node.prev", "Always None"], why: "One step forward and one step back brings you home. It is a good test for broken ropes." },
-      { t: "mcq", d: 1, q: "What does the second rope cost?", o: ["One more pointer per node", "O(n) more time per insert", "O(log n) more time per delete", "A second copy of each value"], why: "A constant amount of memory per node. Inserting and removing remain O(1)." },
-      { t: "out", d: 2, q: "One rope is changed at the end. What does this print?", code: `class N:\n    prev = next = None\n    def __init__(s, v): s.v = v\na, b, c = N(1), N(2), N(3)\na.next, b.prev = b, a\nb.next, c.prev = c, b\na.next = c\nprint(a.next.v, c.prev.v, b.next.v)`, o: ["3 2 3", "3 1 3", "2 2 3", "3 1 2"], why: "Only `a.next` was changed. `c.prev` still points to b, so the list is broken: forward skips b, backward does not." },
-      { t: "bug", d: 2, q: "Should insert `node` between p and p.next. Which line is wrong?", code: `def insert_after(p, node):\n    node.prev = p\n    node.next = p.next\n    p.next = node\n    p.next.prev = node`, line: 5, fix: `    node.next.prev = node`, check: `class N:\n    prev = next = None\na, b, x = N(), N(), N()\na.next, b.prev = b, a\ninsert_after(a, x)\nassert a.next is x and x.next is b\nassert b.prev is x and x.prev is a`, why: "After `p.next = node`, `p.next` is the new node itself, so its prev now points to itself. The right neighbour is `node.next`." },
-      { t: "order", d: 2, q: "Rebuild it: collect all values from back to front. `tail` and the first node are sentinels.", lines: ["def backwards(tail):", "    out, p = [], tail.prev", "    while p.prev:", "        out.append(p.val)", "        p = p.prev", "    return out"], check: `class N:\n    def __init__(s, v): s.val, s.prev, s.next = v, None, None\nns = [N(v) for v in [None, 1, 2, 3, None]]\nfor x, y in zip(ns, ns[1:]): x.next, y.prev = y, x\nassert backwards(ns[-1]) == [3, 2, 1]\ne = [N(None), N(None)]; e[1].prev = e[0]\nassert backwards(e[1]) == []`, why: "Only the front sentinel has no prev, so the loop stops there without collecting it." },
-      { t: "mcq", d: 2, q: "A list has sentinels `head` and `tail`. What does it look like when it is empty?", o: ["head.next is tail", "head.next is None", "head is None", "head is tail"], why: "The sentinels never leave. With nothing between them they are neighbours." },
-      { t: "mcq", d: 3, q: "`x.prev.next = x.next` and `x.next.prev = x.prev` remove x. Why does either order work?", o: ["Neither line changes x's own ropes", "Both lines write to the same rope", "The second line repairs the first", "x is deleted only after both lines"], why: "Both lines read x.prev and x.next, and neither of them writes to x. So the first line cannot spoil the second." },
-      { t: "mcq", d: 3, q: "Python's `deque` is a doubly linked list of **blocks** with many items each, not of single items. What is gained?", o: ["Fewer pointers and better cache use", "O(1) access to any index", "Items that are kept in sorted order", "O(1) removal from the middle"], why: "One pair of pointers serves a whole block, and neighbours sit side by side in memory. Middle access is still O(n)." },
+      { t: "mcq", d: 1, q: "x is a node in the middle of a healthy doubly linked list. What is `x->next->prev`?", o: ["x itself", "x->next", "x->prev", "Always nullptr"], why: "One step forward and one step back brings you home. It is a good test for broken ropes." },
+      { t: "mcq", d: 1, q: "You take a node made with `new` out of your own list and nothing else needs it. Who gives its memory back?", o: ["You do, with delete", "The list, on the next walk", "The compiler, at the end of the function", "Its two neighbours, once they are tied"], why: "C++ does not clean up after `new`. Without a `delete` the node stays in memory although nobody can reach it: a leak." },
+      { t: "out", d: 2, q: "One rope is changed at the end. What does this print?", code: `struct N { int v; N *prev, *next; };
+N *a = new N{1}, *b = new N{2}, *c = new N{3};
+a->next = b; b->prev = a;
+b->next = c; c->prev = b;
+a->next = c;
+cout << a->next->v << " " << c->prev->v << " ";
+cout << b->next->v;`, o: ["3 2 3", "3 1 3", "2 2 3", "3 1 2"], why: "Only `a->next` was changed. `c->prev` still points to b, so the list is broken: forward skips b, backward does not." },
+      { t: "bug", d: 2, q: "Should put x between p and the node after it. Which line writes to the wrong node?", code: `struct Node { int val; Node *prev, *next; };
+void insertAfter(Node* p, Node* x) {
+    x->prev = p;
+    x->next = p->next;
+    p->next = x;
+    p->next->prev = x;
+}`, line: 6, fix: `    x->next->prev = x;`, check: `Node *a = new Node{1}, *b = new Node{2}, *x = new Node{9};
+a->next = b;
+b->prev = a;
+insertAfter(a, x);
+assert(a->next == x && x->next == b);
+assert(b->prev == x && x->prev == a);`, why: "After `p->next = x`, `p->next` is x itself, so x ends up as its own `prev`. The right neighbour is now `x->next`." },
+      { t: "order", d: 2, q: "Rebuild it: collect all values from back to front. `tail` and the first node are sentinels.", lines: ["struct Node { int val; Node *prev, *next; };", "vector<int> backwards(Node* tail) {", "    vector<int> out;", "    for (Node* p = tail->prev; p->prev; p = p->prev)", "        out.push_back(p->val);", "    return out;", "}"], check: `Node *h = new Node{0}, *t = new Node{0};
+h->next = t;
+t->prev = h;
+assert(backwards(t).empty());
+for (int v : {1, 2, 3}) {
+    Node* x = new Node{v, t->prev, t};
+    t->prev->next = x;
+    t->prev = x;
+}
+for (int round = 0; round < 2; round++)
+    assert((backwards(t) == vector<int>{3, 2, 1}));`, why: "Only the front sentinel has no `prev`, so the loop stops there without collecting it." },
+      { t: "mcq", d: 2, q: "A list has sentinels `head` and `tail`. What is true when it is empty?", o: ["head->next == tail", "head->next == nullptr", "head == nullptr", "head == tail"], why: "The sentinels never leave. With nothing between them they are neighbours." },
+      { t: "mcq", d: 3, q: "`x->prev->next = x->next;` and `x->next->prev = x->prev;` take x out. Why does either order work?", o: ["Neither line changes x's own ropes", "Both lines write to the same rope", "The second line repairs the first", "x is deleted only after both lines"], why: "Both lines read `x->prev` and `x->next`, and neither of them writes to x. So the first line cannot spoil the second." },
+      { t: "mcq", d: 3, q: "`it` is an iterator to an element of a `list<int>`. You erase a **different** element. What about `it`?", o: ["Still valid, list nodes never move", "Invalid, as it would be in a vector", "It now points to the next element", "Valid only if it was before the erased one"], why: "Erasing a node changes only the ropes of its neighbours. In a vector the items slide, so there an iterator behind the erased place is invalid." },
     ],
     code: { title: "The Lock Keeper's Line", level: "Medium",
-      prompt: "Boats wait in line at a lock. Every name is unique. Build `BoatLine`:\n\n- `join(name)` puts a boat at the back.\n- `cut(name, other)` puts a **new** boat directly in front of `other`, which is in the line.\n- `leave(name)` takes a boat out of the line, wherever it is.\n- `ahead(name)` returns the boat directly in front of `name`, or `null` / `None` if `name` is first.\n- `line()` returns all names, front to back.\n\nAll except `line` should be O(1). `name` in `leave` and `ahead` is always in the line. A boat that left may come back later.",
-      kind: "class", fn: "BoatLine", ctor: [], methods: { join: ["name"], cut: ["name", "other"], leave: ["name"], ahead: ["name"], line: [] },
+      prompt: "Boats wait in line at a lock. Every name is unique and not empty. Build `BoatLine`:\n\n- `join(name)` puts a boat at the back.\n- `cut(name, other)` puts a **new** boat directly in front of `other`, which is in the line.\n- `leave(name)` takes a boat out of the line, wherever it is.\n- `ahead(name)` returns the boat directly in front of `name`, or `\"\"` if `name` is first.\n- `line()` returns all names, front to back.\n\nAll except `line` should be O(1). `name` in `leave` and `ahead` is always in the line. A boat that left may come back later.\n\nBuild it from your own nodes, or from a `list`. Both work.",
+      kind: "class", fn: "BoatLine", ctor: [], methods: ["void join(const string& name)", "void cut(const string& name, const string& other)", "void leave(const string& name)", "string ahead(const string& name)", "vector<string> line()"],
       tests: [
         { ops: ["BoatLine", "join", "join", "cut", "line"], args: [[], ["Moss"], ["Fern"], ["Ash", "Fern"], []], out: [null, null, null, null, ["Moss", "Ash", "Fern"]] },
-        { ops: ["BoatLine", "join", "join", "ahead", "ahead"], args: [[], ["Moss"], ["Fern"], ["Fern"], ["Moss"]], out: [null, null, null, "Moss", null] },
+        { ops: ["BoatLine", "join", "join", "ahead", "ahead"], args: [[], ["Moss"], ["Fern"], ["Fern"], ["Moss"]], out: [null, null, null, "Moss", ""] },
         { ops: ["BoatLine", "join", "join", "join", "leave", "ahead", "line"], args: [[], ["a"], ["b"], ["c"], ["b"], ["c"], []], out: [null, null, null, null, null, "a", ["a", "c"]] },
         { ops: ["BoatLine", "line"], args: [[], []], out: [null, []] },
         { ops: ["BoatLine", "join", "leave", "line", "join", "line"], args: [[], ["a"], ["a"], [], ["b"], []], out: [null, null, null, [], null, ["b"]] },
-        { ops: ["BoatLine", "join", "cut", "cut", "ahead", "ahead", "line"], args: [[], ["z"], ["y", "z"], ["x", "y"], ["x"], ["y"], []], out: [null, null, null, null, null, "x", ["x", "y", "z"]] },
+        { ops: ["BoatLine", "join", "cut", "cut", "ahead", "ahead", "line"], args: [[], ["z"], ["y", "z"], ["x", "y"], ["x"], ["y"], []], out: [null, null, null, null, "", "x", ["x", "y", "z"]] },
         { ops: ["BoatLine", "join", "join", "join", "leave", "leave", "line", "join", "ahead", "line"], args: [[], ["a"], ["b"], ["c"], ["a"], ["c"], [], ["a"], ["a"], []], out: [null, null, null, null, null, null, ["b"], null, "b", ["b", "a"]] },
         { ops: ["BoatLine", "join", "join", "leave", "cut", "line", "ahead"], args: [[], ["a"], ["b"], ["a"], ["a", "b"], [], ["b"]], out: [null, null, null, null, null, ["a", "b"], "a"] },
       ],
-      perf: { make: () => { const ops = ["BoatLine"], args = [[]], n = 15000; for (let i = 0; i < n; i++) { ops.push("join"); args.push(["b" + i]); } for (let i = 0; i < n; i++) { const j = (i * 7) % n; ops.push("cut", "ahead", "leave"); args.push(["c" + j, "b" + j], ["b" + j], ["b" + j]); } ops.push("line"); args.push([]); return { ops, args }; }, note: "60,000 operations in a line of 15,000 boats. Searching an array for each name is too slow." },
-      hints: ["Which structure lets you take out an element in the middle in O(1), if you are already holding it?", "Use a doubly linked list with sentinels, and a map from name to node so that you never search.", "Write one helper that puts a new node between two neighbours. join uses (tail.prev, tail), cut uses (other.prev, other). leave ties the two neighbours together and removes the name from the map."],
-      sol: { py: `class _Boat:\n    def __init__(self, name):\n        self.name, self.prev, self.next = name, None, None\n\nclass BoatLine:\n    def __init__(self):\n        self.head, self.tail = _Boat(None), _Boat(None)   # sentinels\n        self.head.next, self.tail.prev = self.tail, self.head\n        self.where = {}                                   # name -> node\n\n    def _put_before(self, name, right):\n        node, left = _Boat(name), right.prev\n        node.prev, node.next = left, right\n        left.next = right.prev = node\n        self.where[name] = node\n\n    def join(self, name):\n        self._put_before(name, self.tail)\n\n    def cut(self, name, other):\n        self._put_before(name, self.where[other])\n\n    def leave(self, name):\n        node = self.where.pop(name)\n        node.prev.next, node.next.prev = node.next, node.prev\n\n    def ahead(self, name):\n        return self.where[name].prev.name      # the sentinel's name is None\n\n    def line(self):\n        out, p = [], self.head.next\n        while p is not self.tail:\n            out.append(p.name)\n            p = p.next\n        return out`, js: `class BoatLine {\n  constructor() {\n    this.head = { name: null };                 // sentinels\n    this.tail = { name: null, prev: this.head };\n    this.head.next = this.tail;\n    this.where = new Map();                     // name -> node\n  }\n\n  putBefore(name, right) {\n    const left = right.prev;\n    const node = { name, prev: left, next: right };\n    left.next = node;\n    right.prev = node;\n    this.where.set(name, node);\n  }\n\n  join(name) { this.putBefore(name, this.tail); }\n\n  cut(name, other) { this.putBefore(name, this.where.get(other)); }\n\n  leave(name) {\n    const node = this.where.get(name);\n    this.where.delete(name);\n    node.prev.next = node.next;\n    node.next.prev = node.prev;\n  }\n\n  ahead(name) { return this.where.get(name).prev.name; }  // the sentinel's name is null\n\n  line() {\n    const out = [];\n    for (let p = this.head.next; p !== this.tail; p = p.next) out.push(p.name);\n    return out;\n  }\n}` },
+      perf: { make: () => { const ops = ["BoatLine"], args = [[]], n = 40000; for (let i = 0; i < n; i++) { ops.push("join"); args.push(["b" + i]); } for (let i = 0; i < n; i++) { const j = (i * 7) % n; ops.push("cut", "ahead", "leave"); args.push(["c" + j, "b" + j], ["b" + j], ["b" + j]); } ops.push("line"); args.push([]); return { ops, args }; }, hash: "1j9qdfa4lw", note: "160,000 operations in a line of 40,000 boats. Searching a vector for each name is too slow.",
+        slow: `class BoatLine {
+    vector<string> row;
+    int at(const string& name) {
+        return find(row.begin(), row.end(), name) - row.begin();
+    }
+
+public:
+    BoatLine() {}
+    void join(const string& name) { row.push_back(name); }
+    void cut(const string& name, const string& other) {
+        row.insert(row.begin() + at(other), name);
+    }
+    void leave(const string& name) {
+        row.erase(row.begin() + at(name));
+    }
+    string ahead(const string& name) {
+        int i = at(name);
+        return i == 0 ? "" : row[i - 1];
+    }
+    vector<string> line() { return row; }
+};` },
+      hints: ["Which structure lets you take out an element in the middle in O(1), if you are already holding it?", "Use a doubly linked list with sentinels, and an unordered_map from name to node so that you never search.", "Write one helper that puts a new node in front of a given one. join uses it with tail, cut with the node of other. leave ties the two neighbours together, removes the name from the map and deletes the node. With a front sentinel named \"\", ahead needs no if."],
+      sol: `struct Boat { string name; Boat *prev, *next; };
+
+class BoatLine {
+    Boat *head = new Boat{""}, *tail = new Boat{""};
+    unordered_map<string, Boat*> where;   // owns nothing
+
+    void putBefore(Boat* right, const string& name) {
+        Boat* x = new Boat{name, right->prev, right};
+        right->prev->next = x;
+        right->prev = x;
+        where[name] = x;
+    }
+
+public:
+    BoatLine() {
+        head->next = tail;
+        tail->prev = head;
+    }
+    ~BoatLine() {                 // the line owns its nodes
+        while (head) {
+            Boat* gone = head;
+            head = head->next;
+            delete gone;
+        }
+    }
+    void join(const string& name) { putBefore(tail, name); }
+    void cut(const string& name, const string& other) {
+        putBefore(where[other], name);
+    }
+    void leave(const string& name) {
+        Boat* x = where[name];
+        x->prev->next = x->next;
+        x->next->prev = x->prev;
+        where.erase(name);        // no dangling entry
+        delete x;
+    }
+    string ahead(const string& name) {
+        return where[name]->prev->name;   // or the sentinel
+    }
+    vector<string> line() {
+        vector<string> out;
+        for (Boat* p = head->next; p != tail; p = p->next)
+            out.push_back(p->name);
+        return out;
+    }
+};`,
       cx: { t: "O(1) per operation, O(n) for line", s: "O(n)" } },
     side: [{ t: "Flatten a Multilevel Doubly Linked List", slug: "flatten-a-multilevel-doubly-linked-list", d: "Medium" }, { t: "All O`one Data Structure", slug: "all-oone-data-structure", d: "Hard" }],
   },
@@ -479,39 +956,159 @@ assert((un(rev(mk({1, 2, 3}))) == vector<int>{3, 2, 1}));`, why: "Save, turn, st
     bug: { name: "Cache Cricket", blurb: "Throws out the item you used one second ago and proudly keeps the one from last year." },
     lesson: [
       { h: "A small shelf near the door", p: "A **cache** keeps a few items close by because fetching them again is slow. The shelf has room for `capacity` items. When it is full and something new arrives, one item must go.\n\nWhich one? A good guess: the one nobody has touched for the longest time. That rule is called **LRU**, least recently used. Browsers, databases and processors use it or something close to it." },
-      { h: "Two questions, two structures", p: "Every operation asks two things: *where is this key?* and *which item is the oldest?*\n\n- A **hash map** answers the first in O(1), but knows nothing about order.\n- A **doubly linked list** keeps the order. The newest item is at one end and the oldest at the other. Any node can be moved in O(1), if you hold it.\n\nLet the map point at the list's nodes, and each covers the other's weakness.", key: "The map finds the node. The list knows the age." },
-      { h: "Put together", p: "Every `get` and `put` moves its item to the newest end. When there is one item too many, the node at the oldest end is removed from the list **and** from the map.", code: { py: `# Node(key, val) also has .prev and .next\nclass LRUCache:\n    def __init__(self, capacity):\n        self.cap, self.map = capacity, {}\n        self.old, self.new = Node(), Node()   # sentinels\n        self.old.next, self.new.prev = self.new, self.old\n\n    def _touch(self, node):                   # tie in at the newest end\n        node.prev, node.next = self.new.prev, self.new\n        node.prev.next = node.next.prev = node\n\n    def _remove(self, node):\n        node.prev.next, node.next.prev = node.next, node.prev\n\n    def get(self, key):\n        if key not in self.map:\n            return -1\n        node = self.map[key]\n        self._remove(node)\n        self._touch(node)\n        return node.val\n\n    def put(self, key, val):\n        if key in self.map:\n            self._remove(self.map[key])\n        node = self.map[key] = Node(key, val)\n        self._touch(node)\n        if len(self.map) > self.cap:\n            oldest = self.old.next\n            self._remove(oldest)\n            del self.map[oldest.key]`, js: `// Node(key, val) also has .prev and .next\nclass LRUCache {\n  constructor(capacity) {\n    this.cap = capacity;\n    this.map = new Map();\n    this.old = new Node();                    // sentinels\n    this.new = new Node();\n    this.old.next = this.new;\n    this.new.prev = this.old;\n  }\n  touch(node) {                               // tie in at the newest end\n    node.prev = this.new.prev;\n    node.next = this.new;\n    node.prev.next = node;\n    this.new.prev = node;\n  }\n  remove(node) {\n    node.prev.next = node.next;\n    node.next.prev = node.prev;\n  }\n  get(key) {\n    if (!this.map.has(key)) return -1;\n    const node = this.map.get(key);\n    this.remove(node);\n    this.touch(node);\n    return node.val;\n  }\n  put(key, val) {\n    if (this.map.has(key)) this.remove(this.map.get(key));\n    const node = new Node(key, val);\n    this.map.set(key, node);\n    this.touch(node);\n    if (this.map.size > this.cap) {\n      const oldest = this.old.next;\n      this.remove(oldest);\n      this.map.delete(oldest.key);\n    }\n  }\n}` } },
-      { h: "The shortcut your language offers", p: "Python's `OrderedDict` and JavaScript's `Map` remember insertion order and find keys fast. Take a key out and put it back, and it becomes the newest. The first key is the oldest. Learn the long version first: interviewers often ask for it.", code: { py: `from collections import OrderedDict\n\ncache = OrderedDict()\n\ndef get(key):\n    if key not in cache:\n        return -1\n    cache.move_to_end(key)            # newest now\n    return cache[key]\n\ndef put(key, val, capacity):\n    cache[key] = val\n    cache.move_to_end(key)\n    if len(cache) > capacity:\n        cache.popitem(last=False)     # drop the oldest`, js: `const cache = new Map();\n\nfunction get(key) {\n  if (!cache.has(key)) return -1;\n  const val = cache.get(key);\n  cache.delete(key);                  // newest now\n  cache.set(key, val);\n  return val;\n}\n\nfunction put(key, val, capacity) {\n  cache.delete(key);\n  cache.set(key, val);\n  if (cache.size > capacity) {\n    cache.delete(cache.keys().next().value);   // drop the oldest\n  }\n}` } },
-      { h: "Where people slip", p: "- Reading counts as using. A `get` must move the item too.\n- Updating an existing key makes it newest, but must **not** push anything out.\n- The node needs to store its **key**, not only its value. When you evict it, you must delete that key from the map.\n- A failed `get` changes nothing.", key: "Reading is using: a get moves the item to the newest end." },
+      { h: "Two questions, two structures", p: "Every operation asks two things: *where is this key?* and *which item is the oldest?*\n\n- An `unordered_map` answers the first in O(1), but knows nothing about order.\n- A `list` keeps the order. The oldest item is at the front and the newest at the back. Any node can be moved in O(1), if you hold it.\n\nLet the map hold an **iterator** to each list node, and each covers the other's weakness. This is safe because list nodes never move in memory.", key: "The map finds the node. The list knows the age." },
+      { h: "splice: move without copying", p: "To make an item the newest, its node must go to the back. `a.splice(where, a, it)` does exactly that: it unties the node at `it` and ties it in, in front of `where`. With `a.end()` that means at the very back.\n\nOnly ropes change. Nothing is copied, nothing is created or deleted, and `it` stays valid and still points to the same node. So the map needs no update.", code: `list<int> a = {1, 2, 3, 4};
+auto it = next(a.begin());         // a finger on 2
+a.splice(a.end(), a, it);          // 2 goes to the back
+for (int x : a) cout << x << " ";
+cout << "/ " << *it;               // still on 2`, out: "1 3 4 2 / 2", key: "splice moves the node itself, so old iterators stay good." },
+      { h: "Put together", p: "Each list node holds a pair: the key and the value. In the code, `node->second` is the value in the list, and `at[key]` is the way to that node.\n\n`get` moves its node to the back. `put` throws an old entry out of the list, adds the new one at the back and writes down where it is. When there is one key too many, the front node goes, from the map **and** from the list.", code: `struct LRU {
+    int cap;
+    list<pair<int, int>> order;   // key, value; newest last
+    unordered_map<int, list<pair<int, int>>::iterator> at;
+    int get(int key) {
+        if (!at.count(key)) return -1;
+        auto node = at[key];
+        order.splice(order.end(), order, node);
+        return node->second;
+    }
+    void put(int key, int val) {
+        if (at.count(key)) order.erase(at[key]);
+        order.push_back({key, val});
+        at[key] = prev(order.end());
+        if ((int)at.size() <= cap) return;
+        at.erase(order.front().first);
+        order.pop_front();
+    }
+};
+LRU c{2};
+c.put(1, 10); c.put(2, 20); c.get(1); c.put(3, 30);
+cout << c.get(1) << " " << c.get(2);`, out: "10 -1" },
+      { h: "By hand", p: "Interviewers like to say: \"and now without `list`\". You have all the parts from the last level.\n\n- A node with `key`, `val`, `prev`, `next`, and a sentinel at each end.\n- A map from key to `Node*`.\n- Two helpers: `unlink(x)` ties x's neighbours together, `tieIn(x)` puts x in front of the back sentinel.\n\nThen `get` is unlink plus tieIn. `put` ties in a new node, or changes the old one and moves it. Evicting is unlink, erase from the map, and `delete`: this time the nodes are yours." },
+      { h: "Where people slip", p: "- Reading counts as using. A `get` must move the item too.\n- Updating an existing key makes it newest, but must **not** push anything out.\n- The node stores its **key** as well. When it is evicted, the key tells you which map entry to erase.\n- Read that key **before** `pop_front`. Afterwards the node is gone and so is the key.\n- `at[key]` for a missing key creates an entry with an iterator to nowhere. Ask with `count` or `find` first.", key: "Reading is using: a get moves the item to the newest end." },
     ],
     questions: [
       { t: "mcq", d: 1, q: "The capacity is 2. You put A, put B, get A, put C. Which item is thrown out?", o: ["B", "A", "C", "Neither, both stay"], why: "Reading A made it newer than B, so B is the least recently used." },
       { t: "mcq", d: 1, q: "Which two structures together give O(1) `get` and `put`?", o: ["Hash map and doubly linked list", "Hash map and sorted array", "Two stacks, inbox and outbox", "Doubly linked list and binary search"], why: "The map finds an item at once, and the list can move or drop it at once." },
       { t: "mcq", d: 1, q: "A `get` finds its key. What changes in the cache?", o: ["The item becomes the newest", "Nothing, it only reads", "The item is taken out", "The oldest item is dropped"], why: "Reading counts as using. Without the move you would evict popular items." },
       { t: "num", d: 1, q: "The capacity is 3. You put 5 different keys and do nothing else. How many items were thrown out?", a: 2, why: "The first three fit. The fourth and the fifth each push one out." },
-      { t: "out", d: 2, q: "What does this print, from oldest to newest?", code: `from collections import OrderedDict\nc = OrderedDict()\nfor k in "abcadb":\n    if k in c: c.move_to_end(k)\n    c[k] = 1\n    if len(c) > 3: c.popitem(last=False)\nprint("".join(c))`, o: ["adb", "cad", "bda", "abd"], why: "a b c, then a is used: b c a. d pushes out b: c a d. b returns and pushes out c: a d b." },
-      { t: "bug", d: 2, q: "`c` is an OrderedDict, oldest first. Should put a key into the LRU cache. Which line is wrong?", code: `def put(c, cap, k, v):\n    if k in c:\n        c.move_to_end(k)\n    elif len(c) >= cap:\n        c.popitem()\n    c[k] = v`, line: 5, fix: `        c.popitem(last=False)`, check: `from collections import OrderedDict\nc = OrderedDict()\nfor k in [1, 2, 3]: put(c, 2, k, k)\nassert list(c) == [2, 3]\nput(c, 2, 2, 9)\nassert list(c.items()) == [(3, 3), (2, 9)]`, why: "`popitem()` takes the **last** pair, the newest one. The oldest is at the front, which needs `last=False`." },
-      { t: "order", d: 2, q: "`c` is a plain dict, oldest key first. Rebuild the `get` that also marks the key as newest.", lines: ["def get(c, k):", "    if k not in c:", "        return -1", "    v = c.pop(k)", "    c[k] = v", "    return v"], check: `c = {1: 10, 2: 20}\nassert get(c, 1) == 10\nassert list(c) == [2, 1]\nassert get(c, 9) == -1\nassert list(c) == [2, 1]`, why: "Dicts keep insertion order. Taking the key out and putting it back moves it to the newest end." },
-      { t: "mcq", d: 2, q: "Why does every list node store its key and not only its value?", o: ["To delete the key from the map later", "To keep the list sorted by key", "To let get work without the map", "To tell equal values apart"], why: "On eviction you reach the node through the list. Its key tells you which map entry must go too." },
+      { t: "out", d: 2, q: "`remove(k)` takes every k out of a list. What does this print, from oldest to newest?", code: `list<char> c;
+for (char k : string("abcadb")) {
+    c.remove(k);
+    c.push_back(k);
+    if (c.size() > 3) c.pop_front();
+}
+for (char k : c) cout << k;`, o: ["adb", "cad", "bda", "abd"], why: "a b c, then a is used: b c a. d pushes out b: c a d. b returns and pushes out c: a d b." },
+      { t: "bug", d: 2, q: "`order` holds the keys of an LRU cache, newest at the back. Which line of this `use` is wrong?", code: `void use(list<int>& order, int cap, int key) {
+    order.remove(key);
+    order.push_back(key);
+    if ((int)order.size() > cap)
+        order.pop_back();
+}`, line: 5, fix: `        order.pop_front();`, check: `list<int> o;
+for (int k : {1, 2, 3}) use(o, 2, k);
+assert((o == list<int>{2, 3}));
+use(o, 2, 2);
+assert((o == list<int>{3, 2}));`, why: "`pop_back` throws out the key that has just been used. The oldest one waits at the front." },
+      { t: "order", d: 2, q: "Rebuild the `get`: look the key up, make it newest (at the back), return its value.", lines: ["using Entries = list<pair<int, int>>;", "using Where = unordered_map<int, Entries::iterator>;", "int get(Entries& all, Where& at, int key) {", "    auto it = at.find(key);", "    if (it == at.end()) return -1;", "    all.splice(all.end(), all, it->second);", "    return it->second->second;", "}"], check: `Entries all = {{1, 10}, {2, 20}};
+Where at;
+at[1] = all.begin();
+at[2] = next(all.begin());
+assert(get(all, at, 1) == 10);
+assert(all.back().first == 1 && all.front().first == 2);
+assert(get(all, at, 9) == -1 && at.size() == 2);`, why: "`it` leads to the map entry, `it->second` to the list node, and `it->second->second` to the value in it. Use `it` only after you know that it is not `end()`." },
+      { t: "mcq", d: 2, q: "Why does every list node store its key and not only its value?", o: ["To erase the key from the map later", "To keep the list sorted by key", "To let get work without the map", "To tell equal values apart"], why: "On eviction you reach the node through the list. Its key tells you which map entry must go too." },
       { t: "mcq", d: 3, q: "The cache is full. You `put` a key that is **already** in it. What should happen?", o: ["Update it, make it newest, evict nothing", "Evict the oldest item, then update it", "Update it and leave its age as it was", "Refuse it, since there is no free place"], why: "The number of keys does not grow, so nothing has to leave. Writing counts as using." },
-      { t: "num", d: 3, q: "How many requests find their item in the cache? The capacity is 3.", code: `cache, hits = [], 0\nfor k in [1, 2, 3, 1, 4, 2, 1, 5, 1]:\n    if k in cache:\n        hits += 1\n        cache.remove(k)\n    elif len(cache) == 3: cache.pop(0)\n    cache.append(k)\nprint(hits)`, a: 3, run: true, why: "Only the later requests for 1 are hits. 2 was pushed out by 4 just before it was needed again." },
+      { t: "num", d: 3, run: true, q: "How many requests find their item in the cache? The capacity is 3.", code: `list<int> cache;
+int hits = 0;
+for (int k : {1, 2, 3, 1, 4, 2, 1, 5, 1}) {
+    auto it = find(cache.begin(), cache.end(), k);
+    if (it != cache.end()) { hits++; cache.erase(it); }
+    cache.push_back(k);
+    if (cache.size() > 3) cache.pop_front();
+}
+cout << hits;`, a: 3, why: "Only the later requests for 1 are hits. 2 was pushed out by 4 just before it was needed again." },
     ],
     code: { title: "The Lock-Side Cache", level: "Medium",
-      prompt: "Build an LRU cache with a fixed `capacity` (at least 1).\n\n- `get(key)` returns the value, or `-1` if the key is missing. A found key becomes the most recently used.\n- `put(key, value)` adds or updates a key and makes it the most recently used. If there are now more than `capacity` keys, drop the least recently used one.\n- `oldest()` returns the key that would be dropped next, or `null` / `None` if the cache is empty. It does **not** count as a use.\n\nAll three must run in O(1) on average.",
-      kind: "class", fn: "LRUCache", ctor: ["capacity"], methods: { get: ["key"], put: ["key", "value"], oldest: [] },
+      prompt: "Build an LRU cache with a fixed `capacity` (at least 1). Keys and values are 0 or more.\n\n- `get(key)` returns the value, or `-1` if the key is missing. A found key becomes the most recently used.\n- `put(key, value)` adds or updates a key and makes it the most recently used. If there are now more than `capacity` keys, drop the least recently used one.\n- `oldest()` returns the key that would be dropped next, or `-1` if the cache is empty. It does **not** count as a use.\n\nAll three must run in O(1) on average.",
+      kind: "class", fn: "LRUCache", ctor: ["int capacity"], methods: ["int get(int key)", "void put(int key, int value)", "int oldest()"],
       tests: [
         { ops: ["LRUCache", "put", "put", "get", "put", "get", "get"], args: [[2], [1, 10], [2, 20], [1], [3, 30], [2], [1]], out: [null, null, null, 10, null, -1, 10] },
         { ops: ["LRUCache", "put", "put", "put", "oldest", "get", "oldest"], args: [[3], [5, 1], [6, 2], [7, 3], [], [5], []], out: [null, null, null, null, 5, 1, 6] },
-        { ops: ["LRUCache", "oldest", "get", "put", "oldest"], args: [[2], [], [1], [1, 1], []], out: [null, null, -1, null, 1] },
+        { ops: ["LRUCache", "oldest", "get", "put", "oldest"], args: [[2], [], [1], [1, 1], []], out: [null, -1, -1, null, 1] },
         { ops: ["LRUCache", "put", "put", "get", "get", "oldest"], args: [[1], [1, 1], [2, 2], [1], [2], []], out: [null, null, null, -1, 2, 2] },
         { ops: ["LRUCache", "put", "put", "put", "get", "get", "oldest"], args: [[2], [1, 1], [2, 2], [1, 9], [2], [1], []], out: [null, null, null, null, 2, 9, 2] },
         { ops: ["LRUCache", "put", "put", "put", "put", "get", "get", "get"], args: [[2], [1, 1], [2, 2], [1, 5], [3, 3], [2], [1], [3]], out: [null, null, null, null, null, -1, 5, 3] },
         { ops: ["LRUCache", "put", "put", "oldest", "oldest", "put", "get"], args: [[2], [4, 0], [5, 0], [], [], [6, 0], [4]], out: [null, null, null, 4, 4, null, -1] },
         { ops: ["LRUCache", "put", "put", "get", "put", "get"], args: [[2], [1, 1], [2, 2], [8], [3, 3], [1]], out: [null, null, null, -1, null, -1] },
       ],
-      perf: { make: () => { const ops = ["LRUCache"], args = [[20000]]; for (let i = 0; i < 25000; i++) { ops.push("put"); args.push([i, i]); } for (let i = 0; i < 25000; i++) { ops.push("get", "oldest"); args.push([24999 - (i * 13) % 20000], []); } return { ops, args }; }, note: "75,000 operations on 20,000 keys. Searching a list for each key is too slow." },
-      hints: ["You need to find a key fast and to know the order of use. No single simple structure does both.", "Use a map from key to node and a doubly linked list with sentinels, oldest at one end, newest at the other.", "Write two helpers: unlink(node) and append(node) at the newest end. get = unlink + append. put = unlink the old node if there is one, append a new one, and if the map is too big, remove the node next to the old sentinel from both structures."],
-      sol: { py: `class _Node:\n    def __init__(self, key=None, val=None):\n        self.key, self.val, self.prev, self.next = key, val, None, None\n\nclass LRUCache:\n    def __init__(self, capacity):\n        self.cap, self.map = capacity, {}\n        self.old, self.new = _Node(), _Node()      # sentinels\n        self.old.next, self.new.prev = self.new, self.old\n\n    def _unlink(self, node):\n        node.prev.next, node.next.prev = node.next, node.prev\n\n    def _append(self, node):                       # newest end\n        node.prev, node.next = self.new.prev, self.new\n        node.prev.next = node.next.prev = node\n\n    def get(self, key):\n        if key not in self.map:\n            return -1\n        node = self.map[key]\n        self._unlink(node)\n        self._append(node)\n        return node.val\n\n    def put(self, key, value):\n        if key in self.map:\n            self._unlink(self.map[key])\n        node = self.map[key] = _Node(key, value)\n        self._append(node)\n        if len(self.map) > self.cap:\n            victim = self.old.next\n            self._unlink(victim)\n            del self.map[victim.key]\n\n    def oldest(self):\n        return self.old.next.key                   # None if empty`, js: `class LRUCache {\n  constructor(capacity) {\n    this.cap = capacity;\n    this.map = new Map();                 // key -> node\n    this.old = { key: null };             // sentinels\n    this.new = { key: null, prev: this.old };\n    this.old.next = this.new;\n  }\n\n  unlink(node) {\n    node.prev.next = node.next;\n    node.next.prev = node.prev;\n  }\n\n  append(node) {                          // newest end\n    node.prev = this.new.prev;\n    node.next = this.new;\n    node.prev.next = node;\n    this.new.prev = node;\n  }\n\n  get(key) {\n    const node = this.map.get(key);\n    if (!node) return -1;\n    this.unlink(node);\n    this.append(node);\n    return node.val;\n  }\n\n  put(key, value) {\n    if (this.map.has(key)) this.unlink(this.map.get(key));\n    const node = { key, val: value };\n    this.map.set(key, node);\n    this.append(node);\n    if (this.map.size > this.cap) {\n      const victim = this.old.next;\n      this.unlink(victim);\n      this.map.delete(victim.key);\n    }\n  }\n\n  oldest() { return this.old.next.key; }  // null if empty\n}` },
+      perf: { make: () => { const ops = ["LRUCache"], args = [[100000]]; for (let i = 0; i < 120000; i++) { ops.push("put"); args.push([i, i]); } for (let i = 0; i < 80000; i++) { ops.push("get", "oldest"); args.push([119999 - (i * 13) % 100000], []); } return { ops, args }; }, hash: "dmugk58522", note: "280,000 operations on 100,000 keys. Searching a list or a vector for each key is too slow.",
+        slow: `class LRUCache {
+    int cap;
+    vector<pair<int, int>> row;   // oldest first
+    int at(int key) {
+        int n = row.size();
+        for (int i = 0; i < n; i++)
+            if (row[i].first == key) return i;
+        return -1;
+    }
+
+public:
+    LRUCache(int capacity) : cap(capacity) {}
+    int get(int key) {
+        int i = at(key);
+        if (i < 0) return -1;
+        auto entry = row[i];
+        row.erase(row.begin() + i);
+        row.push_back(entry);
+        return entry.second;
+    }
+    void put(int key, int value) {
+        int i = at(key);
+        if (i >= 0) row.erase(row.begin() + i);
+        row.push_back({key, value});
+        if ((int)row.size() > cap) row.erase(row.begin());
+    }
+    int oldest() { return row.empty() ? -1 : row[0].first; }
+};` },
+      hints: ["You need to find a key fast and to know the order of use. No single simple structure does both.", "Use a list of (key, value) pairs, oldest at the front, and an unordered_map from key to list iterator.", "get: if the key is missing return -1, otherwise splice its node to the back. put: change the old node and move it, or push a new one to the back and note prev(order.end()). If there are too many, erase order.front().first from the map, then pop_front."],
+      sol: `class LRUCache {
+    using Order = list<pair<int, int>>;   // key, value
+    int cap;
+    Order order;                          // oldest first
+    unordered_map<int, Order::iterator> at;
+
+    void touch(Order::iterator node) {    // make it newest
+        order.splice(order.end(), order, node);
+    }
+
+public:
+    LRUCache(int capacity) : cap(capacity) {}
+
+    int get(int key) {
+        auto it = at.find(key);
+        if (it == at.end()) return -1;
+        touch(it->second);
+        return it->second->second;
+    }
+    void put(int key, int value) {
+        auto it = at.find(key);
+        if (it != at.end()) {          // update, no evict
+            it->second->second = value;
+            touch(it->second);
+            return;
+        }
+        order.push_back({key, value});
+        at[key] = prev(order.end());
+        if ((int)order.size() > cap) {
+            at.erase(order.front().first);   // key first
+            order.pop_front();
+        }
+    }
+    int oldest() {
+        if (order.empty()) return -1;
+        return order.front().first;
+    }
+};`,
       cx: { t: "O(1) per operation", s: "O(capacity)" } },
     side: [{ t: "LRU Cache", slug: "lru-cache", d: "Medium" }, { t: "LFU Cache", slug: "lfu-cache", d: "Hard" }],
   },
@@ -520,35 +1117,138 @@ assert((un(rev(mk({1, 2, 3}))) == vector<int>{3, 2, 1}));`, why: "Save, turn, st
     goal: "Combine dummy heads, fast and slow pointers, reversal and merging on one long list.",
     bug: { name: "The Dangling Centipede", blurb: "A hundred segments, each held by one rope. Cut carelessly and the rest drifts away." },
     lesson: [
-      { h: "Hear the pattern in the question", p: "Most list problems are built from five moves:\n\n- *the head may change* or *build a new list*: **dummy head**\n- *middle*, *half*, *loop*: **fast and slow** pointers\n- *nth from the end*: two pointers with a **fixed gap**\n- *backwards*, *palindrome*, *pair first with last*: **reverse** a part\n- *sorted lists*: **merge**\n\nHarder problems chain two or three of them. Name the moves before you write a line.", key: "Name the moves first: dummy, fast and slow, gap, reverse, merge." },
-      { h: "Reverse a segment and tie it back", p: "Reversing k nodes in the middle of a list leaves two loose ends. Hold the node **before** the segment. After the reversal, the segment's old first node is its last.", code: { py: `def reverse_after(before, k):\n    """Reverse the k nodes after 'before'. Return the segment's new last node."""\n    first = cur = before.next\n    prev = None\n    for _ in range(k):\n        nxt = cur.next\n        cur.next = prev\n        prev, cur = cur, nxt\n    before.next = prev      # new first node of the segment\n    first.next = cur        # old first node, now last\n    return first`, js: `// Reverse the k nodes after 'before'. Return the segment's new last node.\nfunction reverseAfter(before, k) {\n  const first = before.next;\n  let prev = null, cur = first;\n  for (let i = 0; i < k; i++) {\n    const nxt = cur.next;\n    cur.next = prev;\n    prev = cur;\n    cur = nxt;\n  }\n  before.next = prev;       // new first node of the segment\n  first.next = cur;         // old first node, now last\n  return first;\n}` } },
-      { h: "Before you call it done", p: "Run your code in your head on four lists: empty, one node, two nodes, and one where the **head** is affected. Then ask:\n\n- Did I save `next` before I overwrote it?\n- Does the last node point to None, or did I leave a loop?\n- Do I return `dummy.next`, not the old head?\n\nDraw it. Three boxes and some arrows on paper beat ten minutes of staring.", key: "Save next, end the list with None, return the real head." },
+      { h: "Hear the pattern in the question", p: "Most list problems are built from five moves:\n\n- *the head may change* or *build a new list*: **dummy head**\n- *middle*, *half*, *loop*: **fast and slow** pointers\n- *nth from the end*: two pointers with a **fixed gap**\n- *backwards*, *palindrome*, *pair first with last*: **reverse** a part\n- *sorted lists*: **merge**\n\nHarder problems chain two or three of them. *Remove any key in O(1)* is a different animal: a hash map plus a doubly linked list.", key: "Name the moves first: dummy, fast and slow, gap, reverse, merge." },
+      { h: "Reverse a segment and tie it back", p: "Reversing k nodes in the middle of a list leaves two loose ends. Hold the node **before** the segment. After the reversal, the segment's old first node is its last, and it must hold on to the rest.\n\n`ListNode dummy(0, h)` is a node in a plain variable, without `new`, so it needs no `delete`. `&dummy` is its address.", code: `// turns the k nodes after before, returns the last one
+ListNode* reverseAfter(ListNode* before, int k) {
+    ListNode *first = before->next, *cur = first;
+    ListNode* prev = nullptr;
+    for (int i = 0; i < k; i++) {
+        ListNode* nxt = cur->next;
+        cur->next = prev;
+        prev = cur;
+        cur = nxt;
+    }
+    before->next = prev;    // new first of the segment
+    first->next = cur;      // old first, now its last
+    return first;
+}
+ListNode* h = nullptr;
+for (int v = 5; v >= 1; v--) h = new ListNode(v, h);
+ListNode dummy(0, h);
+reverseAfter(&dummy, 3);
+for (ListNode* p = dummy.next; p; p = p->next)
+    cout << p->val << " ";`, out: "3 2 1 4 5" },
+      { h: "Before you call it done", p: "Run your code in your head on four lists: empty, one node, two nodes, and one where the **head** is affected. Then ask:\n\n- Did I save `next` before I overwrote it?\n- Does the last node point to `nullptr`, or did I leave a loop?\n- Do I return `dummy.next`, not the old head?\n\nDraw it. Three boxes and some arrows on paper beat ten minutes of staring.", key: "Save next, end the list with nullptr, return the real head." },
+      { h: "Whose node is it?", p: "Pointers do not say who has to clean up, so ask four questions.\n\n- Was it made with `new`? Then exactly one `delete`, after the last use.\n- Is it a plain variable, like `dummy`? Never `delete` it, and never return `&dummy`: it is gone when the function ends.\n- Is it in a `list`? Then the list owns it. Use `erase`.\n- Does anything still point to a node you deleted? That pointer **dangles**. Clear it or drop it, map entries too.", key: "Know who owns a node before you cut its rope." },
     ],
     questions: [
-      { t: "mcq", d: 1, q: "You must delete nodes, and the head may be one of them. What do you set up first?", o: ["A dummy node before the head", "A set of all visited nodes", "A copy of the list in an array", "A second pointer at the tail"], why: "Then the head has a predecessor like every other node, and no special case is needed." },
-      { t: "mcq", d: 1, q: "Which pair of pointers finds the middle in one pass?", o: ["One moves 1 node, the other 2", "Both move 1 node, n apart", "One moves 1 node, the other 3", "One starts at each end"], why: "At double speed, fast reaches the end when slow is halfway. In a singly linked list nothing can start at the end and walk back." },
+      { t: "mcq", d: 1, q: "You must delete nodes, and the head may be one of them. What do you set up first?", o: ["A dummy node before the head", "A set of all visited nodes", "A copy of the list in a vector", "A second pointer at the tail"], why: "Then the head has a predecessor like every other node, and no special case is needed." },
+      { t: "mcq", d: 1, q: "Which pair of pointers finds the middle of a singly linked list in one pass?", o: ["One moves 1 node, the other 2", "Both move 1 node, n apart", "One moves 1 node, the other 3", "One starts at each end"], why: "At double speed, fast reaches the end when slow is halfway. In a singly linked list nothing can start at the end and walk back." },
       { t: "num", d: 1, q: "1 → 2 → 3 → 4 → 5 is reversed. What is the value of the **second** node now?", a: 4, why: "The list is 5 → 4 → 3 → 2 → 1." },
-      { t: "mcq", d: 1, q: "You write `p.next = x` without saving the old `p.next` first. What can happen?", o: ["The rest of the list is lost", "p itself moves on to x", "x is stored in the list twice", "The list is turned around"], why: "That rope was the only way to the nodes behind p." },
-      { t: "mcq", d: 1, q: "In an LRU cache, what does the hash map store for each key?", o: ["The list node of that key", "The key's position in the list", "The time of its last use", "The key that is evicted next"], why: "With the node in hand, the list can move or remove it in O(1). Positions would change all the time." },
-      { t: "out", d: 2, q: "What does this print?", code: `class N:\n    def __init__(s, v, n=None): s.v, s.next = v, n\ndef rev(h, p=None):\n    while h: h.next, p, h = p, h, h.next\n    return p\nh = rev(N(1, N(2, N(3))))\nh.next = rev(h.next)\nprint(h.v, h.next.v, h.next.next.v)`, o: ["3 1 2", "3 2 1", "1 3 2", "2 1 3"], why: "The first call gives 3 2 1. The second one turns only the part after 3 around again." },
-      { t: "bug", d: 2, q: "Numbers are stored as lists of digits, ones first. This should add two of them. Which line is wrong?", code: `def add(a, b):\n    tail = dummy = N(0)\n    carry, val = 0, lambda p: p.val if p else 0\n    while a or b:\n        s = val(a) + val(b) + carry\n        tail.next = tail = N(s % 10)\n        carry = s // 10\n        a, b = a and a.next, b and b.next\n    return dummy.next`, line: 4, fix: `    while a or b or carry:`, check: LL + `assert un(add(mk([2, 4]), mk([5, 6, 1]))) == [7, 0, 2]\nassert un(add(mk([9, 9]), mk([1]))) == [0, 0, 1]`, why: "99 + 1 = 100 needs a third digit. When both lists are finished a carry may still be waiting." },
-      { t: "order", d: 2, q: "Rebuild the loop detector.", lines: ["def has_loop(head):", "    slow = fast = head", "    while fast and fast.next:", "        slow, fast = slow.next, fast.next.next", "        if slow is fast:", "            return True", "    return False"], check: LL + `h = mk([1, 2, 3, 4])\nassert has_loop(h) is False\nh.next.next.next.next = h.next\nassert has_loop(h) is True\nassert has_loop(None) is False`, why: "Move first, compare second. At the start both are on the head, so comparing first would always say True." },
-      { t: "multi", d: 2, q: "Which operations take O(1) time? Pick all.", o: ["Insert after a node you hold", "Remove a held node, doubly linked", "Find the middle of a singly linked list", "Remove the held tail, singly linked"], n: 2, why: "For the last one you need the node before the tail, and only a walk from the head finds it." },
+      { t: "mcq", d: 1, q: "You have just run `delete p;`. What is `p->next` now?", o: ["Not yours to read: undefined behaviour", "nullptr, since the node is empty", "The next node, until p is changed", "The node that was before p"], why: "p dangles. It may seem to work for a while, and that is the worst part. Save `p->next` before the `delete`." },
+      { t: "mcq", d: 1, q: "In an LRU cache built on a `list`, what does the hash map store for each key?", o: ["An iterator to its list node", "Its position number in the list", "The time of its last use", "The key that is evicted next"], why: "With the node in hand, the list can move or remove it in O(1). Position numbers would change all the time." },
+      { t: "out", d: 2, q: "`rev` reverses a list. What does this print?", code: `ListNode* rev(ListNode* h) {
+    ListNode* done = nullptr;
+    while (h) { swap(h->next, done); swap(h, done); }
+    return done;
+}
+ListNode* h = new ListNode(1, new ListNode(2));
+h->next->next = new ListNode(3);
+h = rev(h);
+h->next = rev(h->next);
+for (; h; h = h->next) cout << h->val << " ";`, o: ["3 1 2", "3 2 1", "1 3 2", "2 1 3"], why: "The first call gives 3 2 1. The second one turns only the part after 3 around again." },
+      { t: "bug", d: 2, q: "Numbers are stored as lists of digits, ones first. This should add two of them. Which line is wrong?", code: `ListNode* add(ListNode* a, ListNode* b) {
+    ListNode dummy, *tail = &dummy;
+    for (int sum = 0; a || b; sum /= 10) {
+        if (a) { sum += a->val; a = a->next; }
+        if (b) { sum += b->val; b = b->next; }
+        tail->next = new ListNode(sum % 10);
+        tail = tail->next;
+    }
+    return dummy.next;
+}`, line: 3, fix: `    for (int sum = 0; a || b || sum; sum /= 10) {`, check: LL + `assert((un(add(mk({2, 4}), mk({5, 6, 1}))) == vector<int>{7, 0, 2}));
+assert((un(add(mk({9, 9}), mk({1}))) == vector<int>{0, 0, 1}));`, why: "99 + 1 = 100 needs a third digit. When both lists are finished, a carry may still be waiting in sum." },
+      { t: "order", d: 2, q: "Rebuild the loop detector.", lines: ["bool hasLoop(ListNode* head) {", "    ListNode *slow = head, *fast = head;", "    while (fast && fast->next) {", "        slow = slow->next; fast = fast->next->next;", "        if (slow == fast) return true;", "    }", "    return false;", "}"], check: `ListNode* h = nullptr;
+for (int v = 4; v >= 1; v--) h = new ListNode(v, h);
+assert(!hasLoop(h));
+h->next->next->next->next = h->next;
+assert(hasLoop(h));
+assert(!hasLoop(nullptr));`, why: "Move first, compare second. At the start both are on the head, so comparing first would always say true." },
+      { t: "multi", d: 2, q: "Which operations take O(1) time? Pick all.", o: ["Insert after a node you hold", "Remove a held node, doubly linked", "Find the middle of a singly linked list", "Remove the held tail, singly linked"], n: 2, why: "For the tail you need the node before it, and in a singly linked list only a walk from the head finds that one." },
       { t: "num", d: 2, q: "1 → 4 → 7 and 2 → 3 → 9 are merged into one sorted list. What is the sum of its first four values?", a: 10, why: "The merged list starts 1, 2, 3, 4." },
       { t: "mcq", d: 2, q: "Two singly linked lists of 7 and 4 nodes join and share their last nodes. How do you find the junction?", o: ["Give the long list a 3-node head start", "Give the short list a 3-node head start", "Start both at their heads and compare", "Compare the middles of the two lists"], why: "The shared part is equally long for both, so the extra 3 nodes are in front. After skipping them, both pointers arrive together." },
-      { t: "out", d: 3, q: "Every number leads to the next one through f. What does this print?", code: `f = lambda x: (x * x + 1) % 11\nslow, fast = f(0), f(f(0))\nwhile slow != fast:\n    slow, fast = f(slow), f(f(fast))\nslow = 0\nwhile slow != fast:\n    slow, fast = f(slow), f(fast)\nprint(slow, f(slow))`, o: ["4 6", "6 4", "5 4", "0 1"], why: "The chain is 0, 1, 2, 5, 4, 6, 4, 6, ... The second loop finds where the cycle begins: at 4, followed by 6." },
-      { t: "bug", d: 3, q: "Should turn 1 2 3 4 5 into 1 5 2 4 3. `middle` and `reverse` are correct. Which line is wrong?", code: `def fold(head):\n    mid = middle(head)\n    a, b = head, reverse(mid.next)\n    mid = None\n    while b:\n        a.next, a = b, a.next\n        b.next, b = a, b.next\n    return head`, line: 4, fix: `    mid.next = None`, check: LL + `def middle(h):\n    s = f = h\n    while f.next and f.next.next: s, f = s.next, f.next.next\n    return s\ndef reverse(h):\n    p = None\n    while h: h.next, p, h = p, h, h.next\n    return p\nassert un(fold(mk([1, 2, 3, 4, 5]))) == [1, 5, 2, 4, 3]\nassert un(fold(mk([1, 2, 3, 4]))) == [1, 4, 2, 3]\nassert un(fold(mk([1]))) == [1]`, why: "`mid = None` only drops the name. The middle node still points to its old neighbour, so the finished list ends in a loop. You must cut the rope." },
-      { t: "mcq", d: 3, q: "You reverse a list in groups of k with O(1) extra space. What must you hold when a new group begins?", o: ["The last node of the part before it", "The first node of the group after it", "The last node of the whole list", "The values of the group, in an array"], why: "Its rope must be tied to the group's new first node. The next group is found on the way, and nothing is copied." },
-      { t: "num", d: 3, q: "A → B → C → D → E → F, and F points back to C. Slow and fast both start at A. After how many steps do they meet?", a: 4, why: "The loop has 4 nodes. They meet when both are inside it and fast is a whole number of laps ahead. After 4 steps slow is on E, and fast, 8 steps in, is on E as well." },
-      { t: "mcq", d: 3, q: "Copy a list whose nodes also have a `random` rope to any node. How do you handle ropes to nodes not copied yet?", o: ["Map each old node to its copy, then tie", "Copy the nodes in order of their values", "Let a fast pointer copy the nodes first", "Point the copies at the old nodes instead"], why: "First make all copies and note old → new in a map. Then every rope can be translated, wherever it leads." },
+      { t: "out", d: 3, q: "Every number leads to the next one through f. What does this print?", code: `int f(int x) { return (x * x + 1) % 11; }
+int slow = f(0), fast = f(f(0));
+while (slow != fast) {
+    slow = f(slow);
+    fast = f(f(fast));
+}
+for (slow = 0; slow != fast; slow = f(slow))
+    fast = f(fast);
+cout << slow << " " << f(slow);`, o: ["4 6", "6 4", "5 4", "0 1"], why: "The chain is 0, 1, 2, 5, 4, 6, 4, 6, ... The second loop finds where the cycle begins: at 4, followed by 6." },
+      { t: "bug", d: 3, q: "Should cut a non-empty list after its middle and return the second half. Which line is wrong?", code: `ListNode* split(ListNode* head) {
+    ListNode *slow = head, *fast = head;
+    while (fast->next && fast->next->next) {
+        slow = slow->next;
+        fast = fast->next->next;
+    }
+    ListNode* half = slow->next;
+    slow = nullptr;
+    return half;
+}`, line: 8, fix: `    slow->next = nullptr;`, check: LL + `ListNode* h = mk({1, 2, 3, 4, 5});
+assert((un(split(h)) == vector<int>{4, 5}));
+assert((un(h) == vector<int>{1, 2, 3}));
+h = mk({1});
+assert(split(h) == nullptr);`, why: "`slow = nullptr` only moves the finger. The middle node still holds its rope, so the first half runs on into the second. You must cut `slow->next`." },
+      { t: "mcq", d: 3, q: "You reverse a list in groups of k with O(1) extra space. What must you hold when a new group begins?", o: ["The last node of the part before it", "The first node of the group after it", "The last node of the whole list", "The values of the group, in a vector"], why: "Its rope must be tied to the group's new first node. The next group is found on the way, and nothing is copied." },
+      { t: "num", d: 3, q: "A → B → C → D → E → F, and F points back to C. Slow and fast both start at A. After how many steps do they meet?", a: 4, why: "The loop has 4 nodes. After 4 steps slow is on E. Fast has made 8 moves, one lap of 4 more, and is on E as well." },
+      { t: "mcq", d: 3, q: "Copy a list whose nodes also have a `random` rope to any node. How do you handle ropes to nodes not copied yet?", o: ["Map each old node to its copy, then tie", "Copy the nodes in order of their values", "Let a fast pointer copy the nodes first", "Point the copies at the old nodes instead"], why: "First make all copies and note old → new in an `unordered_map<Node*, Node*>`. Then every rope can be translated, wherever it leads." },
     ],
     code: { title: "Twist the Segments", level: "Hard",
-      prompt: "The centipede is a linked list, given by `head`. Reverse its nodes in **groups of `k`**: the first k nodes, then the next k, and so on. If fewer than `k` nodes are left at the end, they stay in their original order.\n\nReturn the new head. `k` is at least 1. Re-tie the ropes: do not copy values, and try to use only O(1) extra space.\n\nExample: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 with `k = 3` becomes 3 → 2 → 1 → 6 → 5 → 4 → 7 → 8.\n\nUp to 60,000 segments.",
-      fn: "twistSegments", args: ["head", "k"], types: ["list", "json"], ret: "list",
+      prompt: "The centipede is a linked list, given by `head`. Reverse its nodes in **groups of `k`**: the first k nodes, then the next k, and so on. If fewer than `k` nodes are left at the end, they stay in their original order.\n\nReturn the new head. `k` is at least 1. Re-tie the ropes: do not copy values, and try to use only O(1) extra space.\n\nExample: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 with `k = 3` becomes 3 → 2 → 1 → 6 → 5 → 4 → 7 → 8.\n\nUp to 200,000 segments.",
+      sig: "ListNode* twistSegments(ListNode* head, int k)",
       tests: [{ args: [[1, 2, 3, 4, 5, 6, 7, 8], 3], out: [3, 2, 1, 6, 5, 4, 7, 8] }, { args: [[1, 2, 3, 4], 2], out: [2, 1, 4, 3] }, { args: [[1, 2, 3], 4], out: [1, 2, 3] }, { args: [[], 2], out: [] }, { args: [[5, 6, 7], 1], out: [5, 6, 7] }, { args: [[1, 2, 3], 3], out: [3, 2, 1] }, { args: [[9], 1], out: [9] }, { args: [[1, 2, 3, 4, 5], 2], out: [2, 1, 4, 3, 5] }, { args: [[1, 1, 2, 2, 3, 3], 3], out: [2, 1, 1, 3, 3, 2] }, { args: [[4, 3, 2, 1, 0], 4], out: [1, 2, 3, 4, 0] }],
-      perf: { make: () => { const a = []; for (let i = 0; i < 60000; i++) a.push(i); return [a, 2]; }, note: "30,000 groups. Walking from the head to every group is too slow." },
-      hints: ["Which moves do you need? A dummy head, a count of k nodes, and the reversal of a segment.", "Hold `before`, the node in front of the group. First check that k nodes really follow it. If not, you are finished.", "Loop: walk k steps from before to `last` (return dummy.next if you fall off). first = before.next, rest = last.next. Reverse the group with prev starting at rest, until cur is rest. Then before.next = last and before = first."],
-      sol: { py: `def twistSegments(head, k):\n    dummy = ListNode(0, head)\n    before = dummy\n    while True:\n        last = before\n        for _ in range(k):               # is there a full group?\n            last = last.next\n            if not last:\n                return dummy.next\n        first, rest = before.next, last.next\n        prev, cur = rest, first          # its new end is tied to rest\n        while cur is not rest:\n            nxt = cur.next\n            cur.next = prev\n            prev, cur = cur, nxt\n        before.next = last               # last is now the first of the group\n        before = first                   # first is now the last of the group`, js: `function twistSegments(head, k) {\n  const dummy = new ListNode(0, head);\n  let before = dummy;\n  while (true) {\n    let last = before;\n    for (let i = 0; i < k; i++) {        // is there a full group?\n      last = last.next;\n      if (!last) return dummy.next;\n    }\n    const first = before.next, rest = last.next;\n    let prev = rest, cur = first;        // its new end is tied to rest\n    while (cur !== rest) {\n      const nxt = cur.next;\n      cur.next = prev;\n      prev = cur;\n      cur = nxt;\n    }\n    before.next = last;                  // last is now the first of the group\n    before = first;                      // first is now the last of the group\n  }\n}` },
+      perf: { make: () => { const a = []; for (let i = 0; i < 200000; i++) a.push(i); return [a, 2]; }, hash: "cwzsfi9ffu", note: "100,000 groups. Walking from the head to every group is too slow.",
+        slow: `ListNode* twistSegments(ListNode* head, int k) {
+    ListNode dummy(0, head);
+    for (long long done = 0;; done += k) {
+        ListNode* before = &dummy;     // from the start again
+        for (long long i = 0; i < done; i++) before = before->next;
+        ListNode* last = before;
+        for (int i = 0; i < k && last; i++) last = last->next;
+        if (!last) return dummy.next;
+        ListNode *cur = before->next, *rest = last->next, *prev = rest;
+        while (cur != rest) {
+            ListNode* nxt = cur->next;
+            cur->next = prev;
+            prev = cur;
+            cur = nxt;
+        }
+        before->next = last;
+    }
+}` },
+      hints: ["Which moves do you need? A dummy head, a count of k nodes, and the reversal of a segment.", "Hold `before`, the node in front of the group. First check that k nodes really follow it. If not, you are finished.", "Loop: walk k steps from before to `last` (return dummy.next if you fall off). first = before->next, rest = last->next. Reverse the group with prev starting at rest, until cur is rest. Then before->next = last and before = first."],
+      sol: `ListNode* twistSegments(ListNode* head, int k) {
+    ListNode dummy(0, head);
+    ListNode* before = &dummy;
+    while (true) {
+        ListNode* last = before;   // a full group?
+        for (int i = 0; i < k; i++) {
+            last = last->next;
+            if (!last) return dummy.next;
+        }
+        ListNode *first = before->next, *rest = last->next;
+        ListNode *prev = rest, *cur = first;
+        while (cur != rest) {
+            ListNode* nxt = cur->next;
+            cur->next = prev;    // the first one: rest
+            prev = cur;
+            cur = nxt;
+        }
+        before->next = last;         // last is now in front
+        before = first;              // first is now the end
+    }
+}`,
       cx: { t: "O(n)", s: "O(1)" } },
     side: [{ t: "Reorder List", slug: "reorder-list", d: "Medium" }, { t: "Copy List with Random Pointer", slug: "copy-list-with-random-pointer", d: "Medium" }, { t: "Add Two Numbers", slug: "add-two-numbers", d: "Medium" }],
   },

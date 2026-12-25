@@ -4,7 +4,7 @@ const [, , w = 0, h = 0] = process.argv; const sizes = +w ? [[+w, +h]] : [[1280,
 for (const [w, h] of sizes) {
   const p = await open({ w, h }), at = `${w}x${h}`;
   const dbl = async (sel) => { const s = await p.evaluate((sel) => bot.spot(sel), sel); if (!s.x) return ok(`${at}: ${sel} can be pressed`, false, s), false; await p.mouse.click(s.x, s.y); await p.waitForTimeout(110); await p.mouse.click(s.x, s.y); return true; };
-  const fight = async (k) => { await p.evaluate((n) => Q.start('battle', n), [21, 23, 31, 41, 61, 91][k]); await until(p, ['atk']); await p.waitForTimeout(250); };
+  const fight = async (k) => { await p.evaluate((n) => Q.start('battle', n), [21, 23, 31, 41, 61, 91][k]); await until(p, ['atk']); await p.waitForTimeout(420); /* past the guard against double clicks */ };
   const hits = {}; const add = (k, bad) => { (hits[k] = hits[k] || [0, 0])[1]++; if (bad) hits[k][0]++; };
   for (let k = 0; k < N; k++) {
     await fight(k); await dbl(`.atk:nth-child(${1 + (k % 3)})`); await p.waitForTimeout(60); add('on an attack answers the question too', await p.evaluate(() => bot.cur && bot.cur.h.classList.contains('answered')));

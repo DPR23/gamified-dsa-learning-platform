@@ -41,6 +41,7 @@ export const open = async ({ w = 1280, h = 860, save = {}, hash = '#river', ctx,
   return p;
 };
 
+export const rebot = (p) => p.evaluate(BOT); /* again after a reload */
 /* window.bot in the page. bot.answer(true) gives the right answer to whatever is on screen, bot.answer(false) a wrong one. bot.plan(good) only says what to press. */
 const BOT = () => {
   const bot = (window.bot = { cur: null, n: 0 }); const aq = Q.askQuestion, as = Q.askStep; const $$ = (s, h = document) => [...h.querySelectorAll(s)];

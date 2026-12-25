@@ -109,8 +109,8 @@ assert(none.empty());`, why: "Guess that the first item is the smallest, correct
     while (i < n && j < m)
         if (l[i] <= r[j]) out.push_back(l[i++]);
         else out.push_back(r[j++]);
-    while (i < n) out.push_back(l[i++]);  // the rest: only
-    while (j < m) out.push_back(r[j++]);  // one has any
+    while (i < n) out.push_back(l[i++]); // the rest: only
+    while (j < m) out.push_back(r[j++]); // one has any
     return out;
 }
 for (int x : mergeSort({7, 2, 9, 4, 1})) cout << x << " ";`, out: "1 2 4 7 9" },
@@ -340,9 +340,10 @@ for (int x : countingSort({4, 1, 3, 1, 0}, 4))
     for (int x : a) big = max(big, x);
     for (long long place = 1; place <= big; place *= 10) {
         vector<vector<int>> bucket(10);
-        for (int x : a) bucket[x / place % 10].push_back(x);
+        for (int x : a)
+            bucket[x / place % 10].push_back(x);
         a.clear();
-        for (auto& b : bucket)           // keeps the order
+        for (auto& b : bucket)          // keeps the order
             for (int x : b) a.push_back(x);
     }
     return a;
@@ -381,14 +382,16 @@ assert(counting({}, 2).empty());`, why: "Set up the counters, count, then write 
       sig: "vector<int> radixPasses(const vector<int>& tickets, int p)",
       tests: [{ args: [[52, 31, 42, 11], 1], out: [31, 11, 52, 42] }, { args: [[52, 31, 42, 11], 2], out: [11, 31, 42, 52] }, { args: [[170, 45, 75, 90, 2], 2], out: [2, 45, 170, 75, 90] }, { args: [[], 3], out: [] }, { args: [[9, 8, 7], 0], out: [9, 8, 7] }, { args: [[100, 1, 10], 1], out: [100, 10, 1] }, { args: [[100, 1, 10], 3], out: [1, 10, 100] }, { args: [[5, 5, 15, 5], 1], out: [5, 5, 15, 5] }, { args: [[1000000000, 7, 999999999], 10], out: [7, 999999999, 1000000000] }, { args: [[1000000000, 7, 999999999], 9], out: [1000000000, 7, 999999999] }],
       hints: ["Write one pass first: put every number into the bucket of its digit, then empty the buckets in order.", "The digit at place 1, 10, 100, ... is `x / place % 10`. After ten passes `place` is ten billion, so make it a `long long`.", "place = 1. Repeat p times: make 10 empty buckets, push each number into the bucket of its digit, write the buckets back one after the other, multiply place by 10."],
-      sol: `vector<int> radixPasses(const vector<int>& tickets, int p) {
+      sol: `vector<int> radixPasses(const vector<int>& tickets,
+                        int p) {
     vector<int> a = tickets;
     long long place = 1;              // reaches 10^10
     for (int pass = 0; pass < p; pass++) {
         vector<vector<int>> bucket(10);
-        for (int x : a) bucket[x / place % 10].push_back(x);
+        for (int x : a)
+            bucket[x / place % 10].push_back(x);
         a.clear();
-        for (auto& b : bucket)        // ties keep their order
+        for (auto& b : bucket)    // ties keep their order
             for (int x : b) a.push_back(x);
         place *= 10;
     }
@@ -403,20 +406,22 @@ assert(counting({}, 2).empty());`, why: "Set up the counters, count, then write 
     bug: { name: "Lexi Locust", blurb: "Keeps its numbers as text, so \"10\" lands before \"9\". Nobody gave it a comparator." },
     lesson: [
       { h: "Sort by what?", p: "`sort(a.begin(), a.end())` uses `<`. For numbers that means smallest first. For strings it means alphabetical, so the text \"10\" comes before \"9\".\n\nIn real programs you rarely sort bare numbers. You sort ducks by age or files by size. A struct of your own has no `<`, so you pass a third argument: a **comparator** that says which of two items goes first.", code: `struct Duck { string name; int age; };
+bool younger(const Duck& a, const Duck& b) {
+    return a.age < b.age;
+}
 vector<Duck> d = {{"Moss", 3}, {"Fern", 1}, {"Ash", 2}};
-sort(d.begin(), d.end(), [](const Duck& a, const Duck& b) {
-    return a.age < b.age;          // youngest first
-});
+sort(d.begin(), d.end(), younger);
 for (const Duck& x : d) cout << x.name << " ";`, out: "Fern Ash Moss" },
       { h: "What a comparator says", p: "A comparator `(a, b)` answers one question: **must a stand before b?** It returns `true` or `false`. For the opposite order, write `>`.\n\nIt must be strict. For two equal items the answer is `false` both ways: neither has to go first. With `<=` you claim that each of them goes first. That breaks the rules of `sort`: undefined behaviour, and it can even run past the end of the array.\n\nThe answers must also fit together: if a goes before b and b before c, then a goes before c.", key: "true means: a goes first. Always < or >, never <= or >=." },
       { h: "Stable means ties keep their order", p: "A **stable** sort leaves items with equal keys in the order they had. `sort` does **not** promise that. `stable_sort` does, and it is called in the same way.\n\nMerge sort and insertion sort are stable. The usual quick sort is not, and neither is heap sort (you meet it at level 77).\n\nStability gives you a trick: to sort by age, and by name within the same age, sort by **name first**, then stably by age.", key: "sort may reorder ties, stable_sort never does. Sort by the least important key first." },
-      { h: "Several keys at once", p: "Usually it is easier to compare everything in one go: if the first key differs, it decides. If not, look at the next one.\n\nA `pair` already works like that. `<` on pairs compares `first`, and `second` only on a tie. So a plain `sort` on pairs needs no comparator, as long as you want both parts to go upwards.", code: `vector<pair<string, int>> t;
+      { h: "Several keys at once", p: "Usually it is easier to compare everything in one go: if the first key differs, it decides. If not, look at the next one. Here the comparator is a lambda, a small function without a name of its own.\n\nA `pair` already works like that. `<` on pairs compares `first`, and `second` only on a tie. So a plain `sort` on pairs needs no comparator, as long as you want both parts to go upwards.", code: `vector<pair<string, int>> t;
 t = {{"Reeds", 2}, {"Ash", 5}, {"Moss", 2}};
-sort(t.begin(), t.end(), [](const auto& a, const auto& b) {
+auto better = [](const auto& a, const auto& b) {
     if (a.second != b.second)
         return a.second > b.second;  // most wins first
     return a.first < b.first;        // then name A to Z
-});
+};
+sort(t.begin(), t.end(), better);
 for (const auto& [name, wins] : t)
     cout << name << " " << wins << ", ";`, out: "Ash 5, Moss 2, Reeds 2," },
       { h: "When no key will do", p: "Join `{3, 30, 34}` into the largest number. No single value per item tells you the order. But for **two** items it is easy: compare `\"3\" + \"30\"` with `\"30\" + \"3\"`. 330 beats 303, so 3 goes first.\n\nThat is a rule for pairs, and a comparator is just that: keep the numbers as strings and return `a + b > b + a`.", key: "If you can only judge pairs, let the comparator judge pairs." },
@@ -459,10 +464,12 @@ assert((d == vector<P>{{"c", 1}, {"a", 2}, {"b", 2}}));`, why: "The last sort de
                          const vector<int>& wins,
                          const vector<int>& times) {
     vector<int> order(names.size());
-    iota(order.begin(), order.end(), 0);    // 0, 1, 2, ...
+    iota(order.begin(), order.end(), 0);  // 0, 1, 2, ...
     sort(order.begin(), order.end(), [&](int i, int j) {
-        if (wins[i] != wins[j]) return wins[i] > wins[j];
-        if (times[i] != times[j]) return times[i] < times[j];
+        if (wins[i] != wins[j])
+            return wins[i] > wins[j];
+        if (times[i] != times[j])
+            return times[i] < times[j];
         return names[i] < names[j];
     });
     vector<string> ranked;
@@ -484,9 +491,9 @@ assert((d == vector<P>{{"c", 1}, {"a", 2}, {"b", 2}}));`, why: "The last sort de
         int mid = lo + (hi - lo) / 2;
         if (a[mid] == target) return mid;
         if (a[mid] < target)
-            lo = mid + 1;   // mid and all before it are out
+            lo = mid + 1;  // mid and all before are out
         else
-            hi = mid - 1;   // mid and all after it are out
+            hi = mid - 1;  // mid and all after are out
     }
     return -1;
 }
@@ -534,7 +541,7 @@ assert(find({1, 3}, 2) == -1);`, why: "When lo equals hi, one candidate is still
       prompt: "The locks go downhill. `heights` lists their water levels from top to bottom, so the values are strictly **descending**.\n\nFor each level in `wanted`, find the index of the lock with exactly that level, or `-1` if there is none. Return the list of answers.\n\nExample: `heights = {9, 7, 4, 1}`, `wanted = {4, 8}` gives `{2, -1}`.\n\nUp to 200,000 locks and 200,000 wanted levels. Walking down the stairs for each of them is too slow.",
       sig: "vector<int> findLocks(const vector<int>& heights, const vector<int>& wanted)",
       tests: [{ args: [[9, 7, 4, 1], [4, 8]], out: [2, -1] }, { args: [[9, 7, 4, 1], [9, 1]], out: [0, 3] }, { args: [[5], [5, 4, 6]], out: [0, -1, -1] }, { args: [[], [3]], out: [-1] }, { args: [[8, 2], []], out: [] }, { args: [[10, 0, -10], [-10, 0, 10, 5]], out: [2, 1, 0, -1] }, { args: [[6, 5, 4, 3, 2, 1], [6, 5, 4, 3, 2, 1]], out: [0, 1, 2, 3, 4, 5] }, { args: [[100, 50], [50, 50, 100]], out: [1, 1, 0] }, { args: [[3, 2, 1], [0, 4]], out: [-1, -1] }],
-      perf: { make: () => { const h = [], w = []; for (let i = 0; i < 200000; i++) { h.push(800000 - 2 * i); w.push(400002 + i); } return [h, w]; }, note: "200,000 locks and 200,000 questions. One full walk per question is billions of steps.",
+      perf: { make: () => { const h = [], w = []; for (let i = 0; i < 200000; i++) { h.push(800000 - 2 * i); w.push(400002 + i); } return [h, w]; }, hash: "1vd13q3cpiu", note: "200,000 locks and 200,000 questions. One full walk per question is billions of steps.",
         slow: `vector<int> findLocks(const vector<int>& h,
                       const vector<int>& wanted) {
     vector<int> out;
@@ -575,31 +582,85 @@ vector<int> findLocks(const vector<int>& heights,
     goal: "Find the first place where a condition turns true, and count with two such borders.",
     bug: { name: "Any-Match Ant", blurb: "Finds a 7, any 7, and proudly calls it the first one." },
     lesson: [
-      { h: "The border between no and yes", p: "In `[1, 3, 3, 3, 8]`, plain binary search for 3 may return any of the three. Usually you want the first one, or the place just after the last one.\n\nChange the question. For each item ask \"is it at least 3?\" The answers are no, yes, yes, yes, yes. In a sorted list they always look like that: first all no, then all yes. You search for the **first yes**.", key: "Do not search for a value. Search for the first yes." },
-      { h: "Lower bound", p: "`lower_bound(a, t)` is the first index with `a[i] >= t`. If there is none, it is `len(a)`, so `hi` starts there. When `mid` says yes, it may be the answer itself, so keep it: `hi = mid`.", code: { py: `def lower_bound(a, t):\n    lo, hi = 0, len(a)         # the answer is in lo..hi\n    while lo < hi:\n        mid = (lo + hi) // 2\n        if a[mid] >= t:        # yes: mid or something before it\n            hi = mid\n        else:                  # no: something after mid\n            lo = mid + 1\n    return lo`, js: `function lowerBound(a, t) {\n  let lo = 0, hi = a.length;   // the answer is in lo..hi\n  while (lo < hi) {\n    const mid = Math.floor((lo + hi) / 2);\n    if (a[mid] >= t) hi = mid; // yes: mid or something before it\n    else lo = mid + 1;         // no: something after mid\n  }\n  return lo;\n}` } },
-      { h: "Upper bound", p: "`upper_bound(a, t)` is the first index with `a[i] > t`. Only one character in the test changes. The two borders enclose all copies of t.", key: "Number of copies of t = upper bound - lower bound.", code: { py: `from bisect import bisect_left, bisect_right\n\na = [1, 3, 3, 3, 8]\nbisect_left(a, 3)                        # 1, lower bound\nbisect_right(a, 3)                       # 4, upper bound\nbisect_right(a, 3) - bisect_left(a, 3)   # 3 copies`, js: `function upperBound(a, t) {\n  let lo = 0, hi = a.length;\n  while (lo < hi) {\n    const mid = Math.floor((lo + hi) / 2);\n    if (a[mid] > t) hi = mid;    // the only change: > not >=\n    else lo = mid + 1;\n  }\n  return lo;\n}\nconst a = [1, 3, 3, 3, 8];\nconsole.log(upperBound(a, 3) - lowerBound(a, 3));   // 3 copies` } },
-      { h: "Four questions, two borders", p: "- first value >= t: `lower(t)`\n- first value > t: `upper(t)`\n- last value <= t: `upper(t) - 1`\n- last value < t: `lower(t) - 1`\n\nAlways check the ends. The result can be `len(a)`, where there is nothing to read. It can also be -1, which Python silently reads as the last item.", key: "Before you read a[i], check that i is a real index." },
-      { h: "Why this loop ends", p: "With `lo < hi` and rounding down, `mid` is always smaller than `hi`. So `hi = mid` really shrinks the range, and so does `lo = mid + 1`.\n\n`lo = mid` would not: with two candidates left, `mid` equals `lo` and nothing changes. If you ever need `lo = mid`, round up: `(lo + hi + 1) // 2`." },
+      { h: "The border between no and yes", p: "In `{1, 3, 3, 3, 8}`, plain binary search for 3 may return any of the three. Usually you want the first one, or the place just after the last one.\n\nChange the question. For each item ask \"is it at least 3?\" The answers are no, yes, yes, yes, yes. In a sorted list they always look like that: first all no, then all yes. You search for the **first yes**.", key: "Do not search for a value. Search for the first yes." },
+      { h: "Lower bound", p: "The lower bound of t is the first index with `a[i] >= t`. If there is none, it is `a.size()`, so `hi` starts there. When `mid` says yes, it may be the answer itself, so keep it: `hi = mid`.", code: `int lowerBound(const vector<int>& a, int t) {
+    int lo = 0, hi = a.size();  // answer is in lo..hi
+    while (lo < hi) {
+        int mid = lo + (hi - lo) / 2;
+        if (a[mid] >= t)
+            hi = mid;      // yes: mid or something before
+        else
+            lo = mid + 1;  // no: something after mid
+    }
+    return lo;
+}
+cout << lowerBound({1, 3, 3, 3, 8}, 3) << " "
+     << lowerBound({1, 3, 3, 3, 8}, 9);`, out: "1 5" },
+      { h: "Upper bound, and the library", p: "The upper bound of t is the first index with `a[i] > t`. Only one character in the test changes. The two borders enclose all copies of t.\n\nThe library has both. `lower_bound` and `upper_bound` return an **iterator**; subtract `a.begin()` for the index. On a `set` or `map` write `s.lower_bound(t)`: the free function would have to walk there step by step.", key: "Number of copies of t = upper bound - lower bound.", code: `vector<int> a = {1, 3, 3, 3, 8};
+auto lo = lower_bound(a.begin(), a.end(), 3);
+auto hi = upper_bound(a.begin(), a.end(), 3);
+cout << lo - a.begin() << " to " << hi - a.begin()
+     << ": " << hi - lo << " copies";`, out: "1 to 4: 3 copies" },
+      { h: "Four questions, two borders", p: "- first value >= t: `lower(t)`\n- first value > t: `upper(t)`\n- last value <= t: `upper(t) - 1`\n- last value < t: `lower(t) - 1`\n\nAlways check the ends. The result can be `a.size()`, where there is nothing to read, or -1. Both are undefined behaviour as an index. With the library the same traps are called `a.end()`, which you must never read with `*`, and `a.begin()`, before which there is nothing.", key: "Before you read a[i] or *it, check that there is something to read." },
+      { h: "Why this loop ends", p: "With `lo < hi` and rounding down, `mid` is always smaller than `hi`. So `hi = mid` really shrinks the range, and so does `lo = mid + 1`.\n\n`lo = mid` would not: with two candidates left, `mid` equals `lo` and nothing changes. If you ever need `lo = mid`, round up: `lo + (hi - lo + 1) / 2`." },
     ],
     questions: [
-      { t: "mcq", d: 1, q: "`lower_bound(a, t)` is the first index i with", o: ["a[i] >= t", "a[i] > t", "a[i] <= t", "a[i] == t"], why: "At least t. If t is missing, it gives the place where t would be inserted. `>` is the upper bound." },
-      { t: "num", d: 1, q: "What is the **upper** bound of 3 in `[1, 3, 3, 3, 8]` ?", a: 4, why: "The first value above 3 is the 8 at index 4." },
-      { t: "mcq", d: 1, q: "Every value in the list is smaller than t. What does `lower_bound` return?", o: ["The length of the list", "The index of the last item", "-1, as t is missing", "0, the start of the list"], why: "There is no yes, so the border is after the last item. Do not read `a[i]` there." },
-      { t: "mcq", d: 1, q: "How do you count the copies of t in a sorted list in O(log n)?", o: ["Upper bound minus lower bound", "Lower bound minus upper bound", "Upper bound plus one", "Find one copy, then walk both ways"], why: "The copies fill exactly the range between the two borders. Walking takes O(n) if there are many copies." },
-      { t: "out", d: 2, q: "What does this print?", code: `from bisect import bisect_left as L\nfrom bisect import bisect_right as R\na = [2, 4, 4, 4, 7, 9]\nprint(L(a, 4), R(a, 4), L(a, 5))`, o: ["1 4 4", "1 3 4", "2 4 5", "1 4 5"], why: "The 4s are at indices 1 to 3, so the right border is 4. A 5 would go in front of the 7, which is index 4 as well." },
-      { t: "bug", d: 2, q: "Should return the first index with a[i] >= t. Which line is wrong?", code: `def lower(a, t):\n    lo, hi = 0, len(a)\n    while lo < hi:\n        mid = (lo + hi) // 2\n        if a[mid] < t:\n            lo = mid + 1\n        else:\n            hi = mid - 1\n    return lo`, line: 8, fix: `            hi = mid`, check: `assert lower([1, 3, 5], 3) == 1\nassert lower([1, 3, 3, 8], 3) == 1\nassert lower([1, 2], 9) == 2`, why: "a[mid] is large enough, so mid itself may be the answer. With `mid - 1` you throw it away." },
-      { t: "order", d: 2, q: "Rebuild the upper bound: the first index with a[i] > t.", lines: ["def upper(a, t):", "    lo, hi = 0, len(a)", "    while lo < hi:", "        mid = (lo + hi) // 2", "        if a[mid] <= t: lo = mid + 1", "        else: hi = mid", "    return lo"], check: `assert upper([1, 3, 3, 8], 3) == 3\nassert upper([1, 3], 9) == 2\nassert upper([], 1) == 0\nassert upper([5], 1) == 0`, why: "Values up to t are a no, so the border is further right. Otherwise mid may be the border itself." },
-      { t: "mcq", d: 2, q: "Why does `hi` start at `len(a)` and not at `len(a) - 1` ?", o: ["The border may be after the last item", "The loop then needs one step less", "a[len(a)] holds the largest value", "Otherwise mid could become negative"], why: "If all values are too small, the answer is `len(a)`, and it must be inside the range you search." },
-      { t: "mcq", d: 3, q: "The loop is `while lo < hi` with `mid = (lo + hi) // 2`. Which update can run for ever?", o: ["lo = mid", "hi = mid", "lo = mid + 1", "hi = mid - 1"], why: "With lo = 4 and hi = 5, mid is 4 and `lo = mid` changes nothing. `hi = mid` is safe, because mid is always below hi." },
-      { t: "mcq", d: 3, q: "You need the index of the **last** value that is at most t. Which expression gives it?", o: ["upper_bound(t) - 1", "lower_bound(t) - 1", "upper_bound(t)", "lower_bound(t)"], why: "The upper bound is the first value above t, so the one before it is the last that is not. The result is -1 if there is no such value." },
+      { t: "mcq", d: 1, q: "The lower bound of t in a sorted list is the first index i with", o: ["a[i] >= t", "a[i] > t", "a[i] <= t", "a[i] == t"], why: "At least t. If t is missing, it gives the place where t would be inserted. `>` is the upper bound." },
+      { t: "num", d: 1, q: "What is the index of the **upper** bound of 4 in `{2, 4, 4, 9, 9}` ?", a: 3, why: "The first value above 4 is the 9 at index 3." },
+      { t: "mcq", d: 1, q: "Every value in the vector is smaller than t. What does `lower_bound(a.begin(), a.end(), t)` return?", o: ["a.end()", "a.end() - 1", "-1, as t is missing", "a.begin()"], why: "There is no yes, so the border is after the last item. Reading `*a.end()` is undefined behaviour, so compare with `a.end()` first." },
+      { t: "mcq", d: 1, q: "How do you count the copies of t in a sorted vector in O(log n)?", o: ["Upper bound minus lower bound", "Lower bound minus upper bound", "Upper bound plus one", "Find one copy, then walk both ways"], why: "The copies fill exactly the range between the two borders. Walking takes O(n) if there are many copies." },
+      { t: "out", d: 2, q: "What does this print?", code: `vector<int> a = {2, 4, 4, 4, 7, 9};
+auto b = a.begin(), e = a.end();
+cout << lower_bound(b, e, 4) - b << " ";
+cout << upper_bound(b, e, 4) - b << " ";
+cout << lower_bound(b, e, 5) - b;`, o: ["1 4 4", "1 3 4", "2 4 5", "1 4 5"], why: "The 4s are at indices 1 to 3, so the right border is 4. A 5 would go in front of the 7, which is index 4 as well." },
+      { t: "bug", d: 2, q: "Should return the first index with a[i] >= t. Which line is wrong?", code: `int lower(const vector<int>& a, int t) {
+    int lo = 0, hi = a.size();
+    while (lo < hi) {
+        int mid = lo + (hi - lo) / 2;
+        if (a[mid] < t) lo = mid + 1;
+        else hi = mid - 1;
+    }
+    return lo;
+}`, line: 6, fix: `        else hi = mid;`, check: `assert(lower({1, 3, 5}, 3) == 1);
+assert(lower({1, 3, 3, 8}, 3) == 1);
+assert(lower({1, 2}, 9) == 2);`, why: "a[mid] is large enough, so mid itself may be the answer. With `mid - 1` you throw it away." },
+      { t: "order", d: 2, q: "Rebuild the upper bound: the first index with a[i] > t.", lines: ["int upper(const vector<int>& a, int t) {", "    int lo = 0, hi = a.size();", "    while (lo < hi) {", "        int mid = lo + (hi - lo) / 2;", "        if (a[mid] <= t) lo = mid + 1;", "        else hi = mid; }", "    return lo;", "}"], check: `assert(upper({1, 3, 3, 8}, 3) == 3);
+assert(upper({1, 3}, 9) == 2);
+assert(upper({}, 1) == 0);
+assert(upper({5}, 1) == 0);`, why: "Values up to t are a no, so the border is further right. Otherwise mid may be the border itself." },
+      { t: "mcq", d: 2, q: "Why does `hi` start at `a.size()` and not at `a.size() - 1` ?", o: ["The border may be after the last item", "The loop then needs one step less", "a[a.size()] holds the largest value", "Otherwise mid could become negative"], why: "If all values are too small, the answer is `a.size()`, and it must be inside the range you search. `a[a.size()]` itself is never read, because mid stays below hi." },
+      { t: "mcq", d: 3, q: "The loop is `while (lo < hi)` with `mid = lo + (hi - lo) / 2`. Which update can run for ever?", o: ["lo = mid", "hi = mid", "lo = mid + 1", "hi = mid - 1"], why: "With lo = 4 and hi = 5, mid is 4 and `lo = mid` changes nothing. `hi = mid` is safe, because mid is always below hi." },
+      { t: "mcq", d: 3, q: "You need the index of the **last** value that is at most t. Which expression gives it?", o: ["upper(t) - 1", "lower(t) - 1", "upper(t)", "lower(t)"], why: "The upper bound is the first value above t, so the one before it is the last that is not. The result is -1 if there is no such value." },
     ],
     code: { title: "Between the Marks", level: "Medium",
-      prompt: "Water levels were measured all year and sorted: `levels` is ascending and may contain repeats.\n\nEach entry in `ranges` is a pair `[low, high]` with `low <= high`. For each pair, count how many levels lie between them, **both ends included**. Return the list of counts.\n\nExample: `levels = [1, 2, 2, 5, 8]`, `ranges = [[2, 5], [6, 7]]` gives `[3, 0]`.\n\nUp to 50,000 levels and 50,000 ranges, so counting one by one is too slow.",
-      fn: "countBetween", args: ["levels", "ranges"],
+      prompt: "Water levels were measured all year and sorted: `levels` is ascending and may contain repeats.\n\nEach entry in `ranges` is a pair `{low, high}` with `low <= high`. For each pair, count how many levels lie between them, **both ends included**. Return the list of counts.\n\nExample: `levels = {1, 2, 2, 5, 8}`, `ranges = {{2, 5}, {6, 7}}` gives `{3, 0}`.\n\nUp to 200,000 levels and 200,000 ranges, so counting one by one is too slow.",
+      sig: "vector<int> countBetween(const vector<int>& levels, const vector<pair<int, int>>& ranges)",
       tests: [{ args: [[1, 2, 2, 5, 8], [[2, 5], [6, 7]]], out: [3, 0] }, { args: [[4, 4, 4], [[4, 4], [0, 3], [5, 9]]], out: [3, 0, 0] }, { args: [[1, 3, 5], [[0, 10]]], out: [3] }, { args: [[], [[1, 2]]], out: [0] }, { args: [[7], []], out: [] }, { args: [[-5, -2, 0, 3], [[-5, -2], [-1, 1], [-9, -6]]], out: [2, 1, 0] }, { args: [[1, 2, 3, 4, 5], [[1, 1], [5, 5], [2, 4]]], out: [1, 1, 3] }, { args: [[0, 0, 1, 1, 1, 2], [[1, 1], [0, 1], [1, 2]]], out: [3, 5, 4] }],
-      perf: { make: () => { const a = [], r = []; for (let i = 0; i < 50000; i++) { a.push(Math.floor(i / 3)); r.push([i % 1000, 15000 + (i % 1000)]); } return [a, r]; }, note: "50,000 levels and 50,000 wide ranges. Walking through each range is billions of steps." },
-      hints: ["All levels of a range stand side by side. You need only the two borders.", "The first level >= low and the first level > high. The count is their difference.", "Write lower(t) and upper(t) as binary searches with hi = len(levels), or use bisect. The answer for each range is upper(high) - lower(low)."],
-      sol: { py: `from bisect import bisect_left, bisect_right\n\ndef countBetween(levels, ranges):\n    # first level > high, minus first level >= low\n    return [bisect_right(levels, high) - bisect_left(levels, low)\n            for low, high in ranges]`, js: `function countBetween(levels, ranges) {\n  // first index where test(level) is true\n  function firstYes(test) {\n    let lo = 0, hi = levels.length;\n    while (lo < hi) {\n      const mid = Math.floor((lo + hi) / 2);\n      if (test(levels[mid])) hi = mid;\n      else lo = mid + 1;\n    }\n    return lo;\n  }\n  return ranges.map(([low, high]) =>\n    firstYes((x) => x > high) - firstYes((x) => x >= low));\n}` },
+      perf: { make: () => { const a = [], r = []; for (let i = 0; i < 200000; i++) { a.push(Math.floor(i / 3)); r.push([i % 1000, 60000 + (i % 1000)]); } return [a, r]; }, hash: "v39d8k2pkl", note: "200,000 levels and 200,000 wide ranges. Walking through each range is billions of steps.",
+        slow: `vector<int> countBetween(const vector<int>& levels,
+        const vector<pair<int, int>>& ranges) {
+    vector<int> out;
+    for (auto [low, high] : ranges) {
+        int found = 0;
+        for (int x : levels)
+            if (x >= low && x <= high) found++;
+        out.push_back(found);
+    }
+    return out;
+}` },
+      hints: ["All levels of a range stand side by side. You need only the two borders.", "The first level >= low and the first level > high. The count is their difference.", "Write lower(t) and upper(t) as binary searches with hi = levels.size(), or use `lower_bound` and `upper_bound`. The answer for each range is upper(high) - lower(low)."],
+      sol: `vector<int> countBetween(const vector<int>& levels,
+        const vector<pair<int, int>>& ranges) {
+    auto b = levels.begin(), e = levels.end();
+    vector<int> out;
+    for (auto [low, high] : ranges) {
+        auto first = lower_bound(b, e, low);   // >= low
+        auto last = upper_bound(b, e, high);   // > high
+        out.push_back(last - first);
+    }
+    return out;
+}`,
       cx: { t: "O(q log n) for q ranges", s: "O(1) besides the result" } },
     side: [{ t: "Search Insert Position", slug: "search-insert-position", d: "Easy" }, { t: "Find First and Last Position of Element in Sorted Array", slug: "find-first-and-last-position-of-element-in-sorted-array", d: "Medium" }, { t: "Find Smallest Letter Greater Than Target", slug: "find-smallest-letter-greater-than-target", d: "Easy" }],
   },
@@ -608,31 +669,111 @@ vector<int> findLocks(const vector<int>& heights,
     goal: "Halve lists that are not fully sorted by asking which side you can be sure about.",
     bug: { name: "Dizzy Dung Beetle", blurb: "Rolls the sorted array round, then searches it as if nothing had turned." },
     lesson: [
-      { h: "A sorted list with a turn in it", p: "Take `[1, 3, 4, 6, 8]` and move some items from the front to the back: `[6, 8, 1, 3, 4]`. The list is **rotated**. It consists of two sorted runs, and every value of the first run is larger than every value of the second.\n\nPlain binary search goes wrong here. But all that halving needs is one question whose answer rules out a half. We only have to find a better question." },
-      { h: "Where is the smallest?", p: "Compare the middle with the **last** item of the range. If `a[mid] > a[hi]`, the turn is somewhere to the right of mid, and so is the smallest value. Otherwise the part from mid to hi is in order, so the smallest is mid itself or to its left.", key: "Compare with the right end: a[mid] > a[hi] means the smallest is to the right.", code: { py: `def index_of_min(a):            # no repeats\n    lo, hi = 0, len(a) - 1\n    while lo < hi:\n        mid = (lo + hi) // 2\n        if a[mid] > a[hi]:\n            lo = mid + 1        # the turn is right of mid\n        else:\n            hi = mid            # mid may be the smallest\n    return lo`, js: `function indexOfMin(a) {        // no repeats\n  let lo = 0, hi = a.length - 1;\n  while (lo < hi) {\n    const mid = Math.floor((lo + hi) / 2);\n    if (a[mid] > a[hi]) lo = mid + 1;   // the turn is right of mid\n    else hi = mid;                      // mid may be the smallest\n  }\n  return lo;\n}` } },
-      { h: "Searching for a value", p: "Cut a rotated list anywhere, and **at least one half is sorted**. For the sorted half you can tell at once whether the target is inside, by looking at its two ends. If it is, go there. If not, go to the other half.", key: "One half is always sorted. Ask that half.", code: { py: `def find(a, t):                 # no repeats\n    lo, hi = 0, len(a) - 1\n    while lo <= hi:\n        mid = (lo + hi) // 2\n        if a[mid] == t:\n            return mid\n        if a[lo] <= a[mid]:              # left half is sorted\n            if a[lo] <= t < a[mid]: hi = mid - 1\n            else: lo = mid + 1\n        else:                            # right half is sorted\n            if a[mid] < t <= a[hi]: lo = mid + 1\n            else: hi = mid - 1\n    return -1`, js: `function find(a, t) {           // no repeats\n  let lo = 0, hi = a.length - 1;\n  while (lo <= hi) {\n    const mid = Math.floor((lo + hi) / 2);\n    if (a[mid] === t) return mid;\n    if (a[lo] <= a[mid]) {               // left half is sorted\n      if (a[lo] <= t && t < a[mid]) hi = mid - 1;\n      else lo = mid + 1;\n    } else {                             // right half is sorted\n      if (a[mid] < t && t <= a[hi]) lo = mid + 1;\n      else hi = mid - 1;\n    }\n  }\n  return -1;\n}` } },
-      { h: "Peaks: walk uphill", p: "A **peak** is an item larger than its neighbours, where the outside counts as endlessly low. The list need not be sorted at all. Look at mid and its right neighbour. If the neighbour is larger, you are on a slope that rises to the right. Uphill there must be a peak, because the slope either turns down or runs into the border.\n\nSo go uphill and ignore the other half. It may contain peaks too, but you need only one.", key: "You do not need sorted data, only a half that surely holds an answer." },
-      { h: "Repeats spoil it", p: "With `[2, 2, 2, 0, 2]` the middle equals both ends. Is the turn left or right? You cannot know. All you can do is drop one item, `hi -= 1`, and look again.\n\nMost inputs are still fast, but the worst case becomes O(n). Always ask whether values can repeat." },
+      { h: "A sorted list with a turn in it", p: "Take `{1, 3, 4, 6, 8}` and move some items from the front to the back: `{6, 8, 1, 3, 4}`. The list is **rotated**. It consists of two sorted runs, and every value of the first run is larger than every value of the second.\n\nPlain binary search goes wrong here. But all that halving needs is one question whose answer rules out a half. We only have to find a better question." },
+      { h: "Where is the smallest?", p: "Compare the middle with the **last** item of the range. If `a[mid] > a[hi]`, the turn is somewhere to the right of mid, and so is the smallest value. Otherwise the part from mid to hi is in order, so the smallest is mid itself or to its left.", key: "Compare with the right end: a[mid] > a[hi] means the smallest is to the right.", code: `int indexOfMin(const vector<int>& a) {   // no repeats
+    int lo = 0, hi = (int)a.size() - 1;
+    while (lo < hi) {
+        int mid = lo + (hi - lo) / 2;
+        if (a[mid] > a[hi])
+            lo = mid + 1;    // the turn is right of mid
+        else
+            hi = mid;        // mid may be the smallest
+    }
+    return lo;
+}
+cout << indexOfMin({6, 8, 1, 3, 4});`, out: "2" },
+      { h: "Searching for a value", p: "Cut a rotated list anywhere, and **at least one half is sorted**. For the sorted half you can tell at once whether the target is inside, by looking at its two ends. If it is, go there. If not, go to the other half.\n\nMathematicians write `a <= t < b`. C++ compiles that, but it means something else. Write two comparisons with `&&`.", key: "One half is always sorted. Ask that half.", code: `int find(const vector<int>& a, int t) {   // no repeats
+    int lo = 0, hi = (int)a.size() - 1;
+    while (lo <= hi) {
+        int mid = lo + (hi - lo) / 2;
+        if (a[mid] == t) return mid;
+        if (a[lo] <= a[mid]) {     // left half is sorted
+            if (a[lo] <= t && t < a[mid]) hi = mid - 1;
+            else lo = mid + 1;
+        } else {                   // right half is sorted
+            if (a[mid] < t && t <= a[hi]) lo = mid + 1;
+            else hi = mid - 1;
+        }
+    }
+    return -1;
+}
+cout << find({6, 8, 1, 3, 4}, 3);`, out: "3" },
+      { h: "Peaks: walk uphill", p: "A **peak** is an item larger than its neighbours, where the outside counts as endlessly low. No two neighbours are equal, but the list need not be sorted at all.\n\nLook at mid and its right neighbour. If the neighbour is larger, you are on a slope that rises to the right. Uphill there must be a peak, because the slope either turns down or runs into the border. So go uphill and ignore the other half. It may contain peaks too, but you need only one.", key: "You do not need sorted data, only a half that surely holds an answer." },
+      { h: "Repeats spoil it", p: "With `{2, 2, 2, 0, 2}` the middle equals both ends. Is the turn left or right? You cannot know. All you can do is drop one item, `hi--`, and look again.\n\nMost inputs are still fast, but the worst case becomes O(n). Always ask whether values can repeat." },
     ],
     questions: [
-      { t: "num", d: 1, q: "`[7, 9, 12, 1, 4]` is a sorted list that was rotated. At which index is the smallest value?", a: 3, why: "The first run is 7, 9, 12. The second one starts with the smallest value, 1, at index 3." },
+      { t: "num", d: 1, q: "`{7, 9, 12, 1, 4}` is a sorted list that was rotated. At which index is the smallest value?", a: 3, why: "The first run is 7, 9, 12. The second one starts with the smallest value, 1, at index 3." },
       { t: "mcq", d: 1, q: "You cut a rotated sorted list (no repeats) at mid. Which half is sorted?", o: ["At least one of the two", "Always the left one", "Always the right one", "Neither, unless it was not rotated"], why: "There is only one turn, so it cannot be in both halves. The half without it is in order." },
-      { t: "mcq", d: 1, q: "What is a peak in a list?", o: ["An item larger than its neighbours", "Only the largest item of the list", "An item equal to one neighbour", "The last item before the list ends"], why: "There may be several peaks. The largest item is always one of them, if values do not repeat." },
-      { t: "mcq", d: 1, q: "You look for a peak and see `a[mid] < a[mid + 1]`. Where do you go on?", o: ["Right, where it goes up", "Left, where it goes down", "Nowhere, mid is a peak", "Both ways, to be safe"], why: "To the right the values rise at first, so a peak must come there before the end." },
-      { t: "out", d: 2, q: "Search for the smallest value. What does this print?", code: `a = [5, 8, 11, 13, 2, 3]\nlo, hi, path = 0, 5, []\nwhile lo < hi:\n    mid = (lo + hi) // 2\n    path.append(mid)\n    if a[mid] > a[hi]: lo = mid + 1\n    else: hi = mid\nprint(path, lo)`, o: ["[2, 4, 3] 4", "[2, 4] 4", "[2, 3, 4] 4", "[2, 1, 0] 0"], why: "11 > 3 sends it right. 2 is not above 3, so hi becomes 4. 13 > 2 sends it right again, to index 4." },
-      { t: "bug", d: 2, q: "Should return the smallest value of a rotated sorted list. Which line is wrong?", code: `def smallest(a):\n    lo, hi = 0, len(a) - 1\n    while lo < hi:\n        mid = (lo + hi) // 2\n        if a[mid] > a[lo]:\n            lo = mid + 1\n        else:\n            hi = mid\n    return a[lo]`, line: 5, fix: `        if a[mid] > a[hi]:`, check: `assert smallest([1, 2, 3]) == 1\nassert smallest([4, 5, 1, 2, 3]) == 1\nassert smallest([2, 1]) == 1`, why: "In a list that is not rotated, a[mid] > a[lo] is true although the smallest value is on the left. Only the right end tells you where the turn is." },
-      { t: "order", d: 2, q: "Rebuild the search for the index of some peak.", lines: ["def peak(a):", "    lo, hi = 0, len(a) - 1", "    while lo < hi:", "        mid = (lo + hi) // 2", "        if a[mid] < a[mid + 1]: lo = mid + 1", "        else: hi = mid", "    return lo"], check: `assert peak([1, 2, 3, 1]) == 2\nassert peak([5, 4, 3]) == 0\nassert peak([1, 2]) == 1\nassert peak([9]) == 0`, why: "If it rises after mid, mid is no peak and the range starts after it. If it falls, mid may be the peak itself." },
-      { t: "mcq", d: 2, q: "`a = [6, 8, 9, 1, 3]`, lo = 0, hi = 4, mid = 2. The target is 7. Which half do you keep?", o: ["Left: it is sorted and 7 fits in", "Right: 7 is larger than 3", "Right: it contains the turn", "Left: it is always tried first"], why: "6 to 9 is in order, and 7 lies between its ends. It is not there in the end, but it could not be anywhere else." },
-      { t: "mcq", d: 3, q: "Searching a rotated list with repeats, such as `[2, 2, 2, 0, 2]`, is O(n) at worst. Why?", o: ["Equal ends hide where the turn is", "Equal values must all be counted", "The list has more than one turn", "mid can no longer be computed"], why: "If a[lo], a[mid] and a[hi] are equal, both halves are possible. You can discard only one item, not half of them." },
-      { t: "mcq", d: 3, q: "How can a peak be found in O(log n) if the list is **not sorted**?", o: ["Going uphill always leads to a peak", "Every range has its peak in the middle", "The list is sorted while searching", "Both halves are searched together"], why: "You do not find all peaks or the highest one. But the uphill half surely contains one, and that is enough to discard the other." },
+      { t: "mcq", d: 1, q: "What is a peak in a list in which no two neighbours are equal?", o: ["An item larger than its neighbours", "Only the largest item of the list", "An item larger than one neighbour", "The last item before the list ends"], why: "There may be several peaks. The largest item is always one of them." },
+      { t: "mcq", d: 1, q: "No two neighbours are equal. You look for a peak and see `a[mid] < a[mid + 1]`. Where do you go on?", o: ["Right, where it goes up", "Left, where it goes down", "Nowhere, mid is a peak", "Both ways, to be safe"], why: "To the right the values rise at first, so a peak must come there before the end." },
+      { t: "out", d: 2, q: "Search for the smallest value. What does this print?", code: `vector<int> a = {5, 8, 11, 13, 2, 3};
+int lo = 0, hi = 5;
+while (lo < hi) {
+    int mid = lo + (hi - lo) / 2;
+    cout << mid << " ";
+    if (a[mid] > a[hi]) lo = mid + 1;
+    else hi = mid;
+}
+cout << "-> " << lo;`, o: ["2 4 3 -> 4", "2 4 -> 4", "2 3 4 -> 4", "2 1 0 -> 0"], why: "11 > 3 sends it right. 2 is not above 3, so hi becomes 4. 13 > 2 sends it right again, to index 4." },
+      { t: "bug", d: 2, q: "Should return the smallest value of a rotated sorted list without repeats. Which line is wrong?", code: `int smallest(const vector<int>& a) {
+    int lo = 0, hi = (int)a.size() - 1;
+    while (lo < hi) {
+        int mid = lo + (hi - lo) / 2;
+        if (a[mid] > a[lo]) lo = mid + 1;
+        else hi = mid;
+    }
+    return a[lo];
+}`, line: 5, fix: `        if (a[mid] > a[hi]) lo = mid + 1;`, check: `assert(smallest({1, 2, 3}) == 1);
+assert(smallest({4, 5, 1, 2, 3}) == 1);
+assert(smallest({2, 1}) == 1);`, why: "In a list that is not rotated, a[mid] > a[lo] is true although the smallest value is on the left. Only the right end tells you where the turn is." },
+      { t: "order", d: 2, q: "No two neighbours are equal. Rebuild the search for the index of some peak.", lines: ["int peak(const vector<int>& a) {", "    int lo = 0, hi = (int)a.size() - 1;", "    while (lo < hi) {", "        int mid = lo + (hi - lo) / 2;", "        if (a[mid] < a[mid + 1]) lo = mid + 1;", "        else hi = mid; }", "    return lo;", "}"], check: `assert(peak({1, 2, 3, 1}) == 2);
+assert(peak({5, 4, 3}) == 0);
+assert(peak({1, 2}) == 1);
+assert(peak({9}) == 0);`, why: "If it rises after mid, mid is no peak and the range starts after it. If it falls, mid may be the peak itself. `a[mid + 1]` is safe, because mid stays below hi." },
+      { t: "mcq", d: 2, q: "`a = {6, 8, 9, 1, 3}`, lo = 0, hi = 4, mid = 2. The target is 7. Which half do you keep?", o: ["Left: it is sorted and 7 fits in", "Right: 7 is larger than 3", "Right: it contains the turn", "Left: it is always tried first"], why: "6 to 9 is in order, and 7 lies between its ends. It is not there in the end, but it could not be anywhere else." },
+      { t: "mcq", d: 3, q: "Searching a rotated list with repeats, such as `{2, 2, 2, 0, 2}`, is O(n) at worst. Why?", o: ["Equal ends hide where the turn is", "Equal values must all be counted", "The list has more than one turn", "mid can no longer be computed"], why: "If a[lo], a[mid] and a[hi] are equal, both halves are possible. You can discard only one item, not half of them." },
+      { t: "mcq", d: 3, q: "No two neighbours are equal, but the list is **not sorted**. How can a peak be found in O(log n)?", o: ["Going uphill always leads to a peak", "Every range has its peak in the middle", "The list is sorted while searching", "Both halves are searched together"], why: "You do not find all peaks or the highest one. But the uphill half surely contains one, and that is enough to discard the other." },
     ],
     code: { title: "The Turned Gauge", level: "Medium",
-      prompt: "The marks on a round gauge were once in ascending order. Then the ring was turned, so `marks` is now a **rotated** ascending list without repeats, for example `[6, 8, 1, 3, 4]`. It may also be turned by zero places.\n\nFor each value in `wanted`, return the index of that mark, or `-1` if it does not exist. Return all answers in a list.\n\nExample: `wanted = [1, 5]` gives `[2, -1]`.\n\nUp to 50,000 marks and 50,000 wanted values, so scanning the ring for each one is too slow.",
-      fn: "findMarks", args: ["marks", "wanted"],
+      prompt: "The marks on a round gauge were once in ascending order. Then the ring was turned, so `marks` is now a **rotated** ascending list without repeats, for example `{6, 8, 1, 3, 4}`. It may also be turned by zero places.\n\nFor each value in `wanted`, return the index of that mark, or `-1` if it does not exist. Return all answers in a list.\n\nExample: `wanted = {1, 5}` gives `{2, -1}`.\n\nUp to 200,000 marks and 200,000 wanted values, so scanning the ring for each one is too slow.",
+      sig: "vector<int> findMarks(const vector<int>& marks, const vector<int>& wanted)",
       tests: [{ args: [[6, 8, 1, 3, 4], [1, 5]], out: [2, -1] }, { args: [[6, 8, 1, 3, 4], [6, 4, 8]], out: [0, 4, 1] }, { args: [[1, 2, 3], [3, 1, 0]], out: [2, 0, -1] }, { args: [[], [1]], out: [-1] }, { args: [[5], [5, 6]], out: [0, -1] }, { args: [[2, 1], [1, 2]], out: [1, 0] }, { args: [[9, 1, 2, 3, 4, 5, 6], [9, 6, 1, 10]], out: [0, 6, 1, -1] }, { args: [[3, 4, 5, 6, 7, 1], [1, 7, 3]], out: [5, 4, 0] }, { args: [[0, 7, -8, -3], [-3, -8, 7, 0, -1]], out: [3, 2, 1, 0, -1] }],
-      perf: { make: () => { const n = 50000, a = [], w = []; for (let i = 0; i < n; i++) { a.push(2 * ((i + 20000) % n)); w.push((i * 7) % (2 * n)); } return [a, w]; }, note: "50,000 marks and 50,000 questions. One scan per question is far too slow." },
-      hints: ["Look at the middle. At least one of the two halves is in ascending order. How can you tell which?", "If marks[lo] <= marks[mid], the left half is sorted. Is the wanted value between its ends?", "Left sorted: if marks[lo] <= t < marks[mid], then hi = mid - 1, else lo = mid + 1. Right sorted: if marks[mid] < t <= marks[hi], then lo = mid + 1, else hi = mid - 1."],
-      sol: { py: `def findMarks(marks, wanted):\n    def find(t):\n        lo, hi = 0, len(marks) - 1\n        while lo <= hi:\n            mid = (lo + hi) // 2\n            if marks[mid] == t:\n                return mid\n            if marks[lo] <= marks[mid]:          # left half is sorted\n                if marks[lo] <= t < marks[mid]:\n                    hi = mid - 1\n                else:\n                    lo = mid + 1\n            elif marks[mid] < t <= marks[hi]:    # right half is sorted\n                lo = mid + 1\n            else:\n                hi = mid - 1\n        return -1\n    return [find(t) for t in wanted]`, js: `function findMarks(marks, wanted) {\n  function find(t) {\n    let lo = 0, hi = marks.length - 1;\n    while (lo <= hi) {\n      const mid = Math.floor((lo + hi) / 2);\n      if (marks[mid] === t) return mid;\n      if (marks[lo] <= marks[mid]) {             // left half is sorted\n        if (marks[lo] <= t && t < marks[mid]) hi = mid - 1;\n        else lo = mid + 1;\n      } else if (marks[mid] < t && t <= marks[hi]) {   // right half is sorted\n        lo = mid + 1;\n      } else {\n        hi = mid - 1;\n      }\n    }\n    return -1;\n  }\n  return wanted.map(find);\n}` },
+      perf: { make: () => { const n = 200000, a = [], w = []; for (let i = 0; i < n; i++) { a.push(2 * ((i + 80000) % n)); w.push((i * 7) % (2 * n)); } return [a, w]; }, hash: "iq5liltnr8", note: "200,000 marks and 200,000 questions. One scan per question is far too slow.",
+        slow: `vector<int> findMarks(const vector<int>& marks,
+                      const vector<int>& wanted) {
+    vector<int> out;
+    for (int t : wanted) {
+        int at = -1;
+        for (int i = 0; i < (int)marks.size() && at < 0; i++)
+            if (marks[i] == t) at = i;
+        out.push_back(at);
+    }
+    return out;
+}` },
+      hints: ["Look at the middle. At least one of the two halves is in ascending order. How can you tell which?", "If marks[lo] <= marks[mid], the left half is sorted. Is the wanted value between its ends?", "Left sorted: if marks[lo] <= t and t < marks[mid], then hi = mid - 1, else lo = mid + 1. Right sorted: if marks[mid] < t and t <= marks[hi], then lo = mid + 1, else hi = mid - 1."],
+      sol: `int findMark(const vector<int>& a, int t) {
+    int lo = 0, hi = (int)a.size() - 1;
+    while (lo <= hi) {
+        int mid = lo + (hi - lo) / 2;
+        if (a[mid] == t) return mid;
+        bool goLeft;
+        if (a[lo] <= a[mid])      // left half is sorted
+            goLeft = a[lo] <= t && t < a[mid];
+        else                      // right half is sorted
+            goLeft = !(a[mid] < t && t <= a[hi]);
+        if (goLeft) hi = mid - 1;
+        else lo = mid + 1;
+    }
+    return -1;
+}
+
+vector<int> findMarks(const vector<int>& marks,
+                      const vector<int>& wanted) {
+    vector<int> out;
+    for (int t : wanted)
+        out.push_back(findMark(marks, t));
+    return out;
+}`,
       cx: { t: "O(q log n) for q wanted values", s: "O(1) besides the result" } },
     side: [{ t: "Search in Rotated Sorted Array", slug: "search-in-rotated-sorted-array", d: "Medium" }, { t: "Find Minimum in Rotated Sorted Array", slug: "find-minimum-in-rotated-sorted-array", d: "Medium" }, { t: "Find Peak Element", slug: "find-peak-element", d: "Medium" }],
   },
@@ -643,29 +784,119 @@ vector<int> findLocks(const vector<int>& heights,
     lesson: [
       { h: "Turn the question around", p: "A duck must eat several piles of seeds in `h` hours. Each hour it picks one pile and eats up to `s` seeds from it. What is the **slowest** speed that is fast enough?\n\nComputing s directly is hard. Checking a guess is easy: for a speed s, add up the hours for each pile and compare with h. When checking is easier than finding, search among the **answers**." },
       { h: "No, no, no, yes, yes, yes", p: "If speed 6 is fast enough, then 7 is as well. If 3 is too slow, so is 2. Line up all speeds and the checks read: no, no, no, yes, yes, yes.\n\nThat is the picture from the lower bound. You search for the first yes, only now the list is not in memory. You compute each entry when you look at it.", key: "If a yes stays a yes when the guess grows, you can binary search the guess." },
-      { h: "The template", p: "Pick a range that surely contains the answer. Write a function that checks one guess. Then find the first yes.", code: { py: `def slowest_speed(piles, h):       # h >= number of piles\n    def fast_enough(s):\n        # hours per pile, rounded up\n        return sum((p + s - 1) // s for p in piles) <= h\n    lo, hi = 1, max(piles)\n    while lo < hi:\n        mid = (lo + hi) // 2\n        if fast_enough(mid):\n            hi = mid               # works, try slower\n        else:\n            lo = mid + 1           # too slow\n    return lo`, js: `function slowestSpeed(piles, h) {  // h >= number of piles\n  const fastEnough = (s) =>\n    piles.reduce((sum, p) => sum + Math.ceil(p / s), 0) <= h;\n  let lo = 1, hi = Math.max(...piles);\n  while (lo < hi) {\n    const mid = Math.floor((lo + hi) / 2);\n    if (fastEnough(mid)) hi = mid; // works, try slower\n    else lo = mid + 1;             // too slow\n  }\n  return lo;\n}` } },
+      { h: "The template", p: "Pick a range that surely contains the answer. Write a function that checks one guess. Then find the first yes.\n\n`p / s` rounds **down** in C++, but a half-eaten pile costs a whole hour. `(p + s - 1) / s` rounds up. And the sum of all hours can be huge for a slow guess: use `long long`.", code: `bool fastEnough(const vector<int>& piles, int h, int s) {
+    long long hours = 0;
+    for (int p : piles) hours += (p + s - 1) / s;
+    return hours <= h;
+}
+int slowestSpeed(const vector<int>& piles, int h) {
+    int lo = 1, hi = 1;           // h >= number of piles
+    for (int p : piles) hi = max(hi, p);
+    while (lo < hi) {
+        int mid = lo + (hi - lo) / 2;
+        if (fastEnough(piles, h, mid))
+            hi = mid;             // works, try slower
+        else
+            lo = mid + 1;         // too slow
+    }
+    return lo;
+}
+cout << slowestSpeed({5, 9, 12}, 6);`, out: "5" },
       { h: "Choosing the range, counting the cost", p: "`lo` is the smallest guess that makes sense, `hi` one that surely works. If boats must carry loads that cannot be split, no boat may be smaller than the heaviest load, and a boat for the total always works. A range that is too wide costs only a few extra steps.\n\nWith n items and M possible answers, each check is O(n) and there are log M of them: **O(n log M)**. Even a billion answers need only 30 checks.", key: "Cost = one check * log(size of the range)." },
-      { h: "Looking for the largest yes", p: "Some questions run the other way: yes, yes, yes, no, no. *How far apart can the ducks sit?* Small distances work, large ones do not, and you want the **last** yes.\n\nNow a yes means `lo = mid`, and mid must be rounded **up**, or the loop gets stuck with two guesses left.", code: { py: `def last_yes(works, lo, hi):       # works(lo) is true\n    while lo < hi:\n        mid = (lo + hi + 1) // 2   # round up\n        if works(mid):\n            lo = mid               # works, try larger\n        else:\n            hi = mid - 1\n    return lo`, js: `function lastYes(works, lo, hi) {  // works(lo) is true\n  while (lo < hi) {\n    const mid = Math.floor((lo + hi + 1) / 2);   // round up\n    if (works(mid)) lo = mid;      // works, try larger\n    else hi = mid - 1;\n  }\n  return lo;\n}` } },
+      { h: "Looking for the largest yes", p: "Some questions run the other way: yes, yes, yes, no, no. *How long can k equal pieces of rope be?* Short pieces work, long ones do not, and you want the **last** yes.\n\nNow a yes means `lo = mid`, and mid must be rounded **up**, or the loop gets stuck with two guesses left.", code: `int longest(const vector<int>& ropes, int k) {
+    int lo = 0, hi = 0;
+    for (int r : ropes) hi = max(hi, r);
+    while (lo < hi) {
+        int mid = lo + (hi - lo + 1) / 2;    // round up
+        long long pieces = 0;
+        for (int r : ropes) pieces += r / mid;
+        if (pieces >= k) lo = mid;    // works, try longer
+        else hi = mid - 1;
+    }
+    return lo;
+}
+cout << longest({8, 5, 9}, 4);`, out: "4" },
     ],
     questions: [
       { t: "mcq", d: 1, q: "You want the **smallest** x that works. What makes a binary search over x possible?", o: ["If x works, every larger x works", "If x works, every smaller x works", "The input list is already sorted", "Exactly one value of x works"], why: "Then the checks read no, no, yes, yes, and there is one border to find. The input itself need not be sorted." },
       { t: "num", d: 1, q: "The answer is a whole number from 1 to 1,000. How many checks does binary search need at most?", a: 10, why: "Ten halvings are enough for up to 2^10 = 1,024 candidates." },
-      { t: "mcq", d: 1, q: "`while lo < hi`, and you want the smallest guess that works. The guess mid works. What next?", o: ["hi = mid", "lo = mid + 1", "lo = mid", "return mid"], why: "mid may be the answer, but a smaller one might work too. So keep mid as the upper end." },
+      { t: "mcq", d: 1, q: "`while (lo < hi)`, and you want the smallest guess that works. The guess mid works. What next?", o: ["hi = mid", "lo = mid + 1", "lo = mid", "return mid"], why: "mid may be the answer, but a smaller one might work too. So keep mid as the upper end." },
       { t: "mcq", d: 1, q: "Loads go into k boats of equal size, no load is split. Which boat size is **always** enough?", o: ["The total of all loads", "The heaviest single load", "The average of the loads", "The total divided by k"], why: "Then everything fits in one boat. The heaviest load is the lower end of the range, not the upper." },
-      { t: "num", d: 2, q: "What does this print?", code: `piles, h = [3, 6, 7, 11], 8\ndef hours(s):\n    return sum((p + s - 1) // s for p in piles)\nlo, hi = 1, 11\nwhile lo < hi:\n    mid = (lo + hi) // 2\n    if hours(mid) <= h: hi = mid\n    else: lo = mid + 1\nprint(lo)`, a: 4, run: true, why: "Speed 4 takes 1 + 2 + 2 + 3 = 8 hours, just in time. Speed 3 takes 1 + 2 + 3 + 4 = 10." },
-      { t: "bug", d: 2, q: "Loads stay in order, and a boat holds up to cap. Should count the boats. Which line is wrong?", code: `def boats_needed(loads, cap):\n    boats, room = 1, cap\n    for w in loads:\n        if w > room:\n            boats += 1\n            room = 0\n        room -= w\n    return boats`, line: 6, fix: `            room = cap`, check: `assert boats_needed([3, 3, 3, 3], 6) == 2\nassert boats_needed([5], 5) == 1\nassert boats_needed([4, 4, 4], 4) == 3`, why: "A new boat is empty, so it has room for a full `cap`. The load that did not fit is then subtracted from that." },
-      { t: "order", d: 2, q: "Rebuild the whole-number square root: the largest r with r * r <= n.", lines: ["def root(n):", "    lo, hi = 0, n", "    while lo < hi:", "        mid = (lo + hi + 1) // 2", "        if mid * mid <= n: lo = mid", "        else: hi = mid - 1", "    return lo"], check: `assert [root(n) for n in [0, 1, 3, 4, 24, 25]] == [0, 1, 1, 2, 4, 5]`, why: "This looks for the last yes. A guess that works is kept with `lo = mid`, so mid has to be rounded up." },
+      { t: "num", d: 2, q: "What does this print?", code: `int up(int p, int s) { return (p + s - 1) / s; }
+int hours(int s) {
+    return up(3, s) + up(6, s) + up(7, s) + up(11, s);
+}
+int lo = 1, hi = 11;
+while (lo < hi) {
+    int mid = lo + (hi - lo) / 2;
+    if (hours(mid) <= 8) hi = mid; else lo = mid + 1;
+}
+cout << lo;`, a: 4, run: true, why: "Speed 4 takes 1 + 2 + 2 + 3 = 8 hours, just in time. Speed 3 takes 1 + 2 + 3 + 4 = 10." },
+      { t: "bug", d: 2, q: "Loads stay in order, and a boat holds up to cap. Should count the boats. Which line is wrong?", code: `int boatsNeeded(const vector<int>& loads, int cap) {
+    int boats = 1, room = cap;
+    for (int w : loads) {
+        if (w > room) {
+            boats++;
+            room = 0; }
+        room -= w;
+    }
+    return boats;
+}`, line: 6, fix: `            room = cap; }`, check: `assert(boatsNeeded({3, 3, 3, 3}, 6) == 2);
+assert(boatsNeeded({5}, 5) == 1);
+assert(boatsNeeded({4, 4, 4, 4}, 8) == 2);`, why: "A new boat is empty, so it has room for a full `cap`. The load that did not fit is then subtracted from that." },
+      { t: "order", d: 2, q: "Rebuild the whole-number square root: the largest r with r * r <= n.", lines: ["int root(int n) {", "    long long lo = 0, hi = n;", "    while (lo < hi) {", "        long long mid = (lo + hi + 1) / 2;", "        if (mid * mid <= n) lo = mid;", "        else hi = mid - 1; }", "    return lo;", "}"], check: `assert(root(0) == 0 && root(1) == 1 && root(3) == 1);
+assert(root(4) == 2 && root(24) == 4 && root(25) == 5);
+assert(root(2147483647) == 46340);`, why: "This looks for the last yes. A guess that works is kept with `lo = mid`, so mid has to be rounded up. `long long`, because mid * mid soon passes the range of an int." },
       { t: "mcq", d: 2, q: "You search for the **largest** x that works and use `lo = mid`. Why must mid be rounded up?", o: ["With two left, rounding down gives lo", "Rounding down skips the correct answer", "Rounding down makes mid negative", "The largest x is always an even number"], why: "With lo = 4 and hi = 5, rounding down gives mid = 4, and `lo = 4` changes nothing: an endless loop." },
       { t: "mcq", d: 3, q: "There are n items and M possible answers. One check walks over all items. What is the total time?", o: ["O(n log M)", "O(M log n)", "O(n * M)", "O(log n * log M)"], why: "log M guesses, and each one costs a pass of O(n)." },
       { t: "mcq", d: 3, q: "Which question does **not** allow a binary search over x?", o: ["Is there a pair with sum exactly x?", "Do all loads fit in 3 boats of size x?", "Can we finish in time at speed x?", "Can 3 ducks sit at least x apart?"], why: "Sums can exist for 5 and 9 but not for 7, so there is no single border. In the others, the answer changes only once as x grows." },
     ],
     code: { title: "The Smallest Barge", level: "Medium",
-      prompt: "Goods must go down the canal **in the given order**. `loads[i]` is the weight of crate `i`. One barge makes `trips` trips. On each trip it takes the next crates in the row, as many as you like, up to its capacity. Crates cannot be split.\n\nReturn the **smallest capacity** with which everything is moved in at most `trips` trips.\n\nExample: `[4, 2, 3, 5, 1]` with 2 trips needs capacity 9: first 4 + 2 + 3, then 5 + 1.\n\n`trips` is at least 1. Up to 50,000 crates, weights from 1 to 1,000. No crates need capacity 0.",
-      fn: "smallestBarge", args: ["loads", "trips"],
+      prompt: "Goods must go down the canal **in the given order**. `loads[i]` is the weight of crate `i`. One barge makes `trips` trips. On each trip it takes the next crates in the row, as many as you like, up to its capacity. Crates cannot be split.\n\nReturn the **smallest capacity** with which everything is moved in at most `trips` trips.\n\nExample: `{4, 2, 3, 5, 1}` with 2 trips needs capacity 9: first 4 + 2 + 3, then 5 + 1.\n\n`trips` is at least 1. Up to 50,000 crates, weights from 1 to 1,000. No crates need capacity 0.",
+      sig: "int smallestBarge(const vector<int>& loads, int trips)",
       tests: [{ args: [[4, 2, 3, 5, 1], 2], out: 9 }, { args: [[1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 5], out: 15 }, { args: [[3, 2, 2, 4, 1, 4], 3], out: 6 }, { args: [[7], 1], out: 7 }, { args: [[], 2], out: 0 }, { args: [[5, 5, 5], 1], out: 15 }, { args: [[5, 5, 5], 3], out: 5 }, { args: [[1, 9, 1], 10], out: 9 }, { args: [[10, 1, 1, 1, 10], 2], out: 12 }, { args: [[2, 2, 2, 2, 2], 2], out: 6 }],
-      perf: { make: () => { const a = []; for (let i = 0; i < 50000; i++) a.push(1 + (i * 37) % 1000); return [a, 7]; }, note: "50,000 crates and an answer in the millions. Trying one capacity after another never gets there." },
+      perf: { make: () => { const a = []; for (let i = 0; i < 50000; i++) a.push(1 + (i * 37) % 1000); return [a, 7]; }, out: 3575170, note: "50,000 crates and an answer in the millions. Trying one capacity after another never gets there.",
+        slow: `int smallestBarge(const vector<int>& loads, int trips) {
+    int cap = 0;
+    for (int w : loads) cap = max(cap, w);
+    for (;; cap++) {
+        int count = 1, room = cap;
+        for (int w : loads) {
+            if (w > room) { count++; room = cap; }
+            room -= w;
+        }
+        if (count <= trips) return cap;
+    }
+}` },
       hints: ["If someone tells you a capacity, how do you check in one pass whether it is enough?", "If a capacity is enough, every larger one is too. The answer lies between the heaviest crate and the total weight.", "lo = heaviest crate, hi = total. While lo < hi: count the trips for mid by filling the barge greedily. If the count is <= trips, hi = mid, else lo = mid + 1."],
-      sol: { py: `def smallestBarge(loads, trips):\n    if not loads:\n        return 0\n    def trips_for(cap):              # fill each trip as far as possible\n        count, room = 1, cap\n        for w in loads:\n            if w > room:\n                count += 1\n                room = cap\n            room -= w\n        return count\n    lo, hi = max(loads), sum(loads)\n    while lo < hi:\n        mid = (lo + hi) // 2\n        if trips_for(mid) <= trips:\n            hi = mid                 # enough, try smaller\n        else:\n            lo = mid + 1\n    return lo`, js: `function smallestBarge(loads, trips) {\n  if (!loads.length) return 0;\n  function tripsFor(cap) {            // fill each trip as far as possible\n    let count = 1, room = cap;\n    for (const w of loads) {\n      if (w > room) {\n        count++;\n        room = cap;\n      }\n      room -= w;\n    }\n    return count;\n  }\n  let lo = 0, hi = 0;\n  for (const w of loads) {\n    lo = Math.max(lo, w);\n    hi += w;\n  }\n  while (lo < hi) {\n    const mid = Math.floor((lo + hi) / 2);\n    if (tripsFor(mid) <= trips) hi = mid;   // enough, try smaller\n    else lo = mid + 1;\n  }\n  return lo;\n}` },
+      sol: `// fills each trip as far as possible
+int tripsFor(const vector<int>& loads, int cap) {
+    int count = 1, room = cap;
+    for (int w : loads) {
+        if (w > room) {
+            count++;
+            room = cap;
+        }
+        room -= w;
+    }
+    return count;
+}
+
+int smallestBarge(const vector<int>& loads, int trips) {
+    int lo = 0, hi = 0;         // heaviest crate, total
+    for (int w : loads) {
+        lo = max(lo, w);
+        hi += w;
+    }
+    while (lo < hi) {
+        int mid = lo + (hi - lo) / 2;
+        if (tripsFor(loads, mid) <= trips)
+            hi = mid;           // enough, try smaller
+        else
+            lo = mid + 1;
+    }
+    return lo;
+}`,
       cx: { t: "O(n log S), S = total weight", s: "O(1)" } },
     side: [{ t: "Koko Eating Bananas", slug: "koko-eating-bananas", d: "Medium" }, { t: "Capacity To Ship Packages Within D Days", slug: "capacity-to-ship-packages-within-d-days", d: "Medium" }, { t: "Split Array Largest Sum", slug: "split-array-largest-sum", d: "Hard" }],
   },
@@ -674,36 +905,102 @@ vector<int> findLocks(const vector<int>& heights,
     goal: "Choose the right sort, then let order do the searching for you.",
     bug: { name: "The Shuffler", blurb: "A mantis that mixes everything you put in order. Sort it out before it strikes." },
     lesson: [
-      { h: "Which sort, and do you need one?", p: "- The default: your language's built-in sort. It is O(n log n) and stable.\n- A guaranteed O(n log n), or linked lists: **merge sort**.\n- Small whole-number keys: **counting** or **radix** sort.\n- Tiny or almost sorted: **insertion sort**.\n- Only the k-th item: **quickselect**, no full sort needed.\n\nThen ask why you sort at all. Usually it is because order makes the *next* step easy.", key: "Sorting is rarely the goal. It prepares the next step." },
-      { h: "What order gives you", p: "Once the data is sorted, these become cheap:\n\n- find a value or a border: **binary search**, O(log n)\n- pairs with a given sum or distance: **two pointers**, O(n)\n- repeats and closest values: they are **neighbours**\n- overlapping intervals: sort by start and sweep once\n\nIf your idea compares every pair, try sorting first. O(n log n) for the sort plus O(n) for the sweep beats O(n²)." },
+      { h: "Which sort, and do you need one?", p: "- The default: `sort`. Always O(n log n), but ties may change places.\n- Ties must keep their order: `stable_sort`, a **merge sort**. Merge sort also suits linked lists.\n- Small whole-number keys: **counting** or **radix** sort.\n- Tiny or almost sorted: **insertion sort**.\n- Only the k-th item: **quickselect**, in the library `nth_element`.\n\nThen ask why you sort at all. Usually it is because order makes the *next* step easy.", key: "Sorting is rarely the goal. It prepares the next step." },
+      { h: "What order gives you", p: "Once the data is sorted, these become cheap:\n\n- find a value or a border: **binary search**, `lower_bound`, O(log n)\n- pairs with a given sum or distance: **two pointers**, O(n)\n- repeats and closest values: they are **neighbours**\n- overlapping intervals: sort by start and sweep once\n\nIf your idea compares every pair, try sorting first. O(n log n) for the sort plus O(n) for the sweep beats O(n²)." },
       { h: "Search the answer", p: "Watch for *the smallest x such that*, *the largest x such that*, *minimise the maximum*. Ask two things:\n\n- Can I **check** a given x quickly?\n- Does the check change only once from no to yes as x grows?\n\nIf both are true, binary search over x. The hardest problems combine it all: sort, guess an answer, and check the guess with two pointers.", key: "Sort, guess, check with two pointers: three easy tools make one strong one." },
+      { h: "Where C++ bites", p: "- A comparator is a strict `<` or `>`. Never `<=`.\n- `lo + (hi - lo) / 2`, because `lo + hi` can overflow.\n- `lower_bound` may return `end()`. Check before you read.\n- `a.size() - 1` on an empty vector is a huge number: write `(int)a.size() - 1`.\n- Counts of pairs grow like n². Use `long long`.", key: "Most wrong sorts and searches fail at the ends: empty input, one item, all items equal." },
     ],
     questions: [
-      { t: "mcq", d: 1, q: "You need O(n log n) guaranteed, and equal items must keep their order. Which sort?", o: ["Merge sort", "Quick sort", "Heap sort", "Selection sort"], why: "Quick sort can be quadratic, heap sort is not stable, and selection sort is neither fast nor stable." },
-      { t: "mcq", d: 1, q: "The list is sorted and you search it for one value. Which tool do you use?", o: ["Binary search", "Quickselect", "Counting sort", "A scan from the front"], why: "O(log n) without any preparation. A scan works too, but it wastes the order." },
+      { t: "mcq", d: 1, q: "You need O(n log n) guaranteed, and equal items must keep their order. Which sort? (Heap sort: you meet it at level 77.)", o: ["Merge sort", "Quick sort", "Heap sort", "Selection sort"], why: "Quick sort can be quadratic, heap sort is not stable, and selection sort is neither fast nor stable. In C++ you call `stable_sort`." },
+      { t: "mcq", d: 1, q: "The vector is sorted and you search it for one value. Which tool do you use?", o: ["Binary search", "Quickselect", "Counting sort", "A scan from the front"], why: "O(log n) without any preparation. A scan works too, but it wastes the order." },
       { t: "num", d: 1, q: "How many times must you halve 64 items until 1 is left?", a: 6, why: "64, 32, 16, 8, 4, 2, 1: that is log₂ 64 = 6." },
-      { t: "mcq", d: 1, q: "What does quickselect find?", o: ["The k-th smallest item", "The most common item", "The first repeated item", "The longest sorted run"], why: "It partitions like quick sort but follows only the side that contains position k." },
+      { t: "mcq", d: 1, q: "What does quickselect find?", o: ["The k-th smallest item", "The most common item", "The first repeated item", "The longest sorted run"], why: "It partitions like quick sort but follows only the side that contains position k. The library calls it `nth_element`." },
       { t: "mcq", d: 1, q: "A million whole numbers lie between 0 and 100. Which sort is fastest?", o: ["Counting sort", "Merge sort", "Quick sort", "Insertion sort"], why: "101 counters and two simple passes. The others compare items again and again." },
-      { t: "out", d: 2, q: "What does this print?", code: `w = ["pond", "eel", "duck", "log", "river"]\nw.sort(key=lambda s: (-len(s), s))\nprint(w)`, o: ["['river', 'duck', 'pond', 'eel', 'log']", "['river', 'pond', 'duck', 'eel', 'log']", "['eel', 'log', 'duck', 'pond', 'river']", "['duck', 'eel', 'log', 'pond', 'river']"], why: "The minus puts the longest word first. Words of the same length are in alphabetical order." },
-      { t: "bug", d: 2, q: "Should join overlapping intervals. Which line is wrong?", code: `def join(intervals):\n    out = []\n    for s, e in sorted(intervals):\n        if out and s <= out[-1][1]:\n            out[-1][1] = e\n        else:\n            out.append([s, e])\n    return out`, line: 5, fix: `            out[-1][1] = max(out[-1][1], e)`, check: `assert join([[1, 9], [2, 3]]) == [[1, 9]]\nassert join([[5, 6], [1, 3], [2, 4]]) == [[1, 4], [5, 6]]`, why: "The new interval may lie completely inside the last one. Then its end is smaller, and the joined interval must not shrink." },
-      { t: "order", d: 2, q: "Versions 1 to n: from some version on, all are bad. Rebuild the search for the first bad one.", lines: ["def first_bad(is_bad, n):", "    lo, hi = 1, n", "    while lo < hi:", "        mid = (lo + hi) // 2", "        if is_bad(mid): hi = mid", "        else: lo = mid + 1", "    return lo"], check: `for bad in range(1, 8):\n    assert first_bad(lambda v: v >= bad, 7) == bad`, why: "A bad version may be the first one, so keep it. A good one and everything before it can go." },
-      { t: "num", d: 2, q: "How many inversions (a larger value before a smaller one) are in `[2, 5, 1, 4, 3]` ?", a: 5, why: "2-1, 5-1, 5-4, 5-3 and 4-3." },
-      { t: "mcq", d: 2, q: "In a sorted list, `lower_bound` of 9 is index 4, and a[4] is 11. What do you know?", o: ["9 is not in the list", "9 is at index 3", "The list holds four 9s", "11 is the largest value"], why: "Index 4 is the first value that is at least 9. If there were a 9, it would be there." },
-      { t: "multi", d: 2, q: "Which sorts can take O(n * n) in the worst case? Pick all.", o: ["Insertion sort", "Quick sort", "Bubble sort", "Merge sort", "Heap sort"], n: 3, why: "Insertion and bubble sort suffer on reversed data, quick sort on bad pivots. The other two are always O(n log n)." },
-      { t: "out", d: 3, q: "What does this print?", code: `from functools import cmp_to_key\ndef cmp(a, b):\n    return -1 if a + b > b + a else 1\nxs = ["9", "5", "34", "3", "30"]\nxs.sort(key=cmp_to_key(cmp))\nprint("".join(xs))`, o: ["9534330", "9534303", "9533430", "3430953"], why: "It builds the largest number. 34 goes before 3 because 343 > 334, and 3 before 30 because 330 > 303." },
-      { t: "bug", d: 3, q: "Should find t in a rotated sorted list without repeats. Which line is wrong?", code: `def find(a, t):\n    lo, hi = 0, len(a) - 1\n    while lo <= hi:\n        m = (lo + hi) // 2\n        if a[m] == t: return m\n        if a[lo] <= a[m]: left = a[lo] < t < a[m]\n        else: left = not a[m] < t <= a[hi]\n        lo, hi = (lo, m - 1) if left else (m + 1, hi)\n    return -1`, line: 6, fix: `        if a[lo] <= a[m]: left = a[lo] <= t < a[m]`, check: `a = [4, 5, 6, 7, 1, 2, 3]\nassert [find(a, x) for x in a] == [0, 1, 2, 3, 4, 5, 6]\nassert find(a, 9) == -1\nassert find([3, 1], 1) == 1`, why: "The target may be the very first item of the range. With `<` it is searched for on the wrong side." },
+      { t: "out", d: 2, q: "What does this print?", code: `bool before(const string& a, const string& b) {
+    if (a.size() != b.size()) return a.size() > b.size();
+    return a < b;
+}
+vector<string> w{"pond", "eel", "duck", "log", "river"};
+sort(w.begin(), w.end(), before);
+for (const string& s : w) cout << s << " ";`, o: ["river duck pond eel log", "river pond duck eel log", "eel log duck pond river", "duck eel log pond river"], why: "The `>` puts the longest word first. Words of the same length are in alphabetical order." },
+      { t: "bug", d: 2, q: "Should join overlapping intervals {start, end}. Which line is wrong?", code: `vector<vector<int>> join(vector<vector<int>> v) {
+    sort(v.begin(), v.end());
+    vector<vector<int>> out;
+    for (const auto& x : v)
+        if (!out.empty() && x[0] <= out.back()[1])
+            out.back()[1] = x[1];
+        else
+            out.push_back(x);
+    return out;
+}`, line: 6, fix: `            out.back()[1] = max(out.back()[1], x[1]);`, check: `using V = vector<vector<int>>;
+assert((join({{1, 9}, {2, 3}}) == V{vector<int>{1, 9}}));
+assert((join({{5, 6}, {1, 3}, {2, 4}}) == V{{1, 4}, {5, 6}}));`, why: "The new interval may lie completely inside the last one. Then its end is smaller, and the joined interval must not shrink." },
+      { t: "order", d: 2, q: "Versions 1 to n: from some version on, all are bad. Rebuild the search for the first bad one.", lines: ["int firstBad(function<bool(int)> isBad, int n) {", "    int lo = 1, hi = n;", "    while (lo < hi) {", "        int mid = lo + (hi - lo) / 2;", "        if (isBad(mid)) hi = mid;", "        else lo = mid + 1; }", "    return lo;", "}"], check: `for (int bad = 1; bad <= 7; bad++)
+    assert(firstBad([&](int v) { return v >= bad; }, 7) == bad);`, why: "A bad version may be the first one, so keep it. A good one and everything before it can go." },
+      { t: "num", d: 2, q: "How many inversions (a larger value before a smaller one) are in `{2, 5, 1, 4, 3}` ?", a: 5, why: "2-1, 5-1, 5-4, 5-3 and 4-3." },
+      { t: "mcq", d: 2, q: "In a sorted vector the lower bound of 9 is index 4, and a[4] is 11. What do you know?", o: ["9 is not in the vector", "9 is at index 3", "The vector holds four 9s", "11 is the largest value"], why: "Index 4 is the first value that is at least 9. If there were a 9, it would be there." },
+      { t: "multi", d: 2, q: "Which sorts can take O(n * n) in the worst case? Pick all. (Heap sort: you meet it at level 77.)", o: ["Insertion sort", "Plain quick sort", "Bubble sort", "Merge sort", "Heap sort"], n: 3, why: "Insertion and bubble sort suffer on reversed data, quick sort on bad pivots. The other two are always O(n log n), and so is the library's `sort`." },
+      { t: "out", d: 3, q: "What does this print?", code: `bool before(const string& a, const string& b) {
+    return a + b > b + a;
+}
+vector<string> xs = {"9", "5", "34", "3", "30"};
+sort(xs.begin(), xs.end(), before);
+for (const string& x : xs) cout << x;`, o: ["9534330", "9534303", "9533430", "3430953"], why: "It builds the largest number. 34 goes before 3 because 343 > 334, and 3 before 30 because 330 > 303." },
+      { t: "bug", d: 3, q: "Should find t in a rotated sorted list without repeats. Which line is wrong?", code: `int find(const vector<int>& a, int t) {
+    int lo = 0, hi = (int)a.size() - 1;
+    while (lo <= hi) {
+        int m = lo + (hi - lo) / 2;
+        if (a[m] == t) return m;
+        bool left = a[lo] < t && t < a[m];
+        if (a[lo] > a[m]) left = t < a[m] || t > a[hi];
+        if (left) hi = m - 1; else lo = m + 1;
+    }
+    return -1;
+}`, line: 6, fix: `        bool left = a[lo] <= t && t < a[m];`, check: `vector<int> a = {4, 5, 6, 7, 1, 2, 3};
+for (int i = 0; i < 7; i++) assert(find(a, a[i]) == i);
+assert(find(a, 9) == -1);
+assert(find({3, 1}, 1) == 1);`, why: "The target may be the very first item of the range. With `<` it is searched for on the wrong side." },
       { t: "num", d: 3, q: "Loads 6, 1, 5, 2, 4 go in this order on at most 2 trips. What is the smallest capacity that is enough?", a: 11, why: "The best cut is 6 + 1 and 5 + 2 + 4, with weights 7 and 11. The other cuts give at least 12." },
-      { t: "mcq", d: 3, q: "An array contains only two different values. Quick sort with random pivots is still slow. What helps?", o: ["Split into less, equal and greater", "Take the median of three as pivot", "Shuffle the array before the start", "Always use the last item as pivot"], why: "With many equal values no choice of pivot gives balanced sides. A three-way split finishes all copies of the pivot at once." },
+      { t: "mcq", d: 3, q: "An array contains only two different values. A quick sort with random pivots is still slow. What helps?", o: ["Split into less, equal and greater", "Take the median of three as pivot", "Shuffle the array before the start", "Always use the last item as pivot"], why: "With many equal values no choice of pivot gives balanced sides. A three-way split finishes all copies of the pivot at once." },
       { t: "mcq", d: 3, q: "Two sorted arrays have lengths m and n. How fast can you find the median of all values, at best?", o: ["O(log(min(m, n)))", "O(m + n)", "O((m + n) log(m + n))", "O(m * n)"], why: "Binary search the place to cut the shorter array. The cut in the other one follows from it. Merging would be O(m + n)." },
     ],
     code: { title: "The k-th Smallest Gap", level: "Hard",
-      prompt: "Posts stand along the canal at the positions in `posts` (whole numbers, in **any order**, repeats allowed). Every pair of posts has a **gap**: the distance between them.\n\nImagine the gaps of all pairs sorted from small to large. Return the **k-th smallest**, where `k = 1` is the smallest.\n\nExample: `[1, 6, 3]` has the gaps 2, 3 and 5, so `k = 2` gives 3.\n\nThere are at least 2 posts, and `k` is always valid. Up to 20,000 posts, positions from 0 to 1,000,000. That makes 200 million pairs, far too many to list.",
-      fn: "kthGap", args: ["posts", "k"],
+      prompt: "Posts stand along the canal at the positions in `posts` (whole numbers, in **any order**, repeats allowed). Every pair of posts has a **gap**: the distance between them.\n\nImagine the gaps of all pairs sorted from small to large. Return the **k-th smallest**, where `k = 1` is the smallest.\n\nExample: `{1, 6, 3}` has the gaps 2, 3 and 5, so `k = 2` gives 3.\n\nThere are at least 2 posts, and `k` is always valid. Up to 100,000 posts, positions from 0 to 1,000,000. That makes 5 billion pairs, far too many to list, and too many for an `int`.",
+      sig: "int kthGap(vector<int>& posts, long long k)",
       tests: [{ args: [[1, 6, 3], 2], out: 3 }, { args: [[1, 3, 1], 1], out: 0 }, { args: [[1, 6, 1], 3], out: 5 }, { args: [[1, 1, 1], 2], out: 0 }, { args: [[10, 0], 1], out: 10 }, { args: [[1, 2, 3, 4], 3], out: 1 }, { args: [[1, 2, 3, 4], 4], out: 2 }, { args: [[1, 2, 3, 4], 6], out: 3 }, { args: [[9, 5, 0, 14], 5], out: 9 }, { args: [[100, 1, 50, 20, 7], 10], out: 99 }],
-      perf: { make: () => { const a = []; for (let i = 0; i < 20000; i++) a.push((i * 7919) % 1000003 % 1000001); return [a, 100000000]; }, note: "20,000 posts, 200 million gaps. Listing and sorting them will run out of time and memory." },
-      hints: ["Do not build the gaps. Guess a distance d: how many pairs have a gap of at most d?", "Sort the posts. Then two pointers count the pairs with gap <= d in one pass. The larger d is, the more pairs there are.", "Binary search d from 0 to max - min for the smallest d with count(d) >= k. To count: for each right index j, move i forward while posts[j] - posts[i] > d, then add j - i."],
-      sol: { py: `def kthGap(posts, k):\n    a = sorted(posts)\n    def pairs_within(d):              # pairs with gap <= d\n        count = i = 0\n        for j, x in enumerate(a):\n            while x - a[i] > d:\n                i += 1\n            count += j - i            # partners i..j-1\n        return count\n    lo, hi = 0, a[-1] - a[0]\n    while lo < hi:                    # smallest d with enough pairs\n        mid = (lo + hi) // 2\n        if pairs_within(mid) >= k:\n            hi = mid\n        else:\n            lo = mid + 1\n    return lo`, js: `function kthGap(posts, k) {\n  const a = [...posts].sort((x, y) => x - y);\n  function pairsWithin(d) {           // pairs with gap <= d\n    let count = 0, i = 0;\n    for (let j = 0; j < a.length; j++) {\n      while (a[j] - a[i] > d) i++;\n      count += j - i;                 // partners i..j-1\n    }\n    return count;\n  }\n  let lo = 0, hi = a[a.length - 1] - a[0];\n  while (lo < hi) {                   // smallest d with enough pairs\n    const mid = Math.floor((lo + hi) / 2);\n    if (pairsWithin(mid) >= k) hi = mid;\n    else lo = mid + 1;\n  }\n  return lo;\n}` },
-      cx: { t: "O(n log n + n log D), D = largest gap", s: "O(n)" } },
+      perf: { make: () => { const a = []; for (let i = 0; i < 100000; i++) a.push((i * 7919) % 1000003 % 1000001); return [a, 2500000000]; }, out: 292877, note: "100,000 posts, 5 billion gaps. Listing and sorting them will run out of time and memory.",
+        slow: `int kthGap(vector<int>& posts, long long k) {
+    vector<long long> times(1000001, 0);   // gap -> pairs
+    for (int i = 0; i < (int)posts.size(); i++)
+        for (int j = 0; j < i; j++)
+            times[abs(posts[i] - posts[j])]++;
+    int gap = 0;
+    for (; k > times[gap]; gap++) k -= times[gap];
+    return gap;
+}` },
+      hints: ["Do not build the gaps. Guess a distance d: how many pairs have a gap of at most d?", "Sort the posts. Then two pointers count the pairs with gap <= d in one pass. The larger d is, the more pairs there are.", "Binary search d from 0 to max - min for the smallest d with count(d) >= k. To count: for each right index j, move i forward while posts[j] - posts[i] > d, then add j - i. The count is a `long long`."],
+      sol: `// how many pairs of the sorted a have a gap <= d
+long long pairsWithin(const vector<int>& a, int d) {
+    long long count = 0;
+    int i = 0;
+    for (int j = 0; j < (int)a.size(); j++) {
+        while (a[j] - a[i] > d) i++;
+        count += j - i;            // partners i..j-1
+    }
+    return count;
+}
+
+int kthGap(vector<int>& posts, long long k) {
+    sort(posts.begin(), posts.end());
+    int lo = 0, hi = posts.back() - posts[0];
+    while (lo < hi) {      // smallest d with enough pairs
+        int mid = lo + (hi - lo) / 2;
+        if (pairsWithin(posts, mid) >= k) hi = mid;
+        else lo = mid + 1;
+    }
+    return lo;
+}`,
+      cx: { t: "O(n log n + n log D), D = largest gap", s: "O(log n) for the sort" } },
     side: [{ t: "First Bad Version", slug: "first-bad-version", d: "Easy" }, { t: "Merge Intervals", slug: "merge-intervals", d: "Medium" }, { t: "Median of Two Sorted Arrays", slug: "median-of-two-sorted-arrays", d: "Hard" }],
   },
 ]);

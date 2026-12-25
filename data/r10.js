@@ -68,7 +68,7 @@ assert(fed({7, 10}, {7, 8, 9}) == 1);`, why: "The least hungry duck gets the sma
       prompt: "The duck is a sought-after singer. `gigs` is a list of offers, pairs `{start, end}` in minutes with `start < end`. After each gig the duck needs `rest` minutes of rest, so the next one may start at `end + rest` at the earliest.\n\nReturn the largest number of gigs it can sing.\n\nThe offers come in no particular order. Up to 200,000 offers, `rest` is 0 or more.",
       sig: "int mostGigs(vector<pair<int, int>>& gigs, int rest)",
       tests: [{ args: [[[1, 4], [3, 5], [5, 7], [8, 9]], 0], out: 3 }, { args: [[[1, 4], [3, 5], [5, 7], [8, 9]], 2], out: 2 }, { args: [[[0, 100], [10, 20], [30, 40]], 5], out: 2 }, { args: [[], 3], out: 0 }, { args: [[[5, 6]], 1000], out: 1 }, { args: [[[1, 2], [2, 3], [3, 4], [4, 5]], 0], out: 4 }, { args: [[[1, 2], [2, 3], [3, 4], [4, 5]], 1], out: 2 }, { args: [[[1, 5], [4, 7], [6, 10]], 1], out: 2 }, { args: [[[7, 9], [7, 9], [7, 9]], 0], out: 1 }, { args: [[[-10, -5], [-4, 0], [1, 3]], 1], out: 3 }],
-      perf: { make: () => { const a = []; for (let i = 0; i < 200000; i++) { const s = (i * 7919) % 4000037; a.push([s, s + 1 + (i * 31) % 60]); } return [a, 5]; }, note: "200,000 offers. Searching the whole list again after each gig is too slow.",
+      perf: { make: () => { const a = []; for (let i = 0; i < 200000; i++) { const s = (i * 7919) % 4000037; a.push([s, s + 1 + (i * 31) % 60]); } return [a, 5]; }, out: 103117, note: "200,000 offers. Searching the whole list again after each gig is too slow.",
         slow: `int mostGigs(vector<pair<int, int>>& gigs, int rest) {
     long long freeFrom = LLONG_MIN;
     for (int sung = 0;; sung++) {
@@ -169,7 +169,8 @@ assert(picked({5, 7, 9}, 0).empty());`, why: "`m >> i` moves bit i to the end, a
     for (int i = 0; i < 32; i++) {
         int ones = 0;
         for (int x : rings) ones += x >> i & 1;
-        if (ones % 3) result |= 1u << i;  // triples add 0 or 3
+        // each triple adds 0 or 3 to ones
+        if (ones % 3) result |= 1u << i;
     }
     return (int)result;
 }`,
@@ -239,7 +240,7 @@ assert(ways(6) == 13);`, why: "The base cases are the ones in the fresh vector, 
       prompt: "The duck crosses the river on stones numbered 1 to `n`. It starts on the bank (position 0) and hops forward 1, 2 or 3 positions at a time. Some stones are loose, their numbers are in `loose`. The duck must not step on them, but it may hop over them.\n\nReturn the number of different ways to land exactly on stone `n`. As the number can get huge, return it modulo 1,000,000,007. Careful: three results below that can add up to more than an `int` holds.\n\n`n` is at least 1, and stone `n` is never loose. `n` can be 3,000, so plain recursion will never finish.",
       sig: "int crossings(int n, vector<int>& loose)",
       tests: [{ args: [3, []], out: 4 }, { args: [4, [2]], out: 3 }, { args: [5, [2, 3, 4]], out: 0 }, { args: [1, []], out: 1 }, { args: [2, [1]], out: 1 }, { args: [10, []], out: 274 }, { args: [6, [3]], out: 8 }, { args: [7, [1, 4]], out: 8 }, { args: [100, []], out: 347873931 }],
-      perf: { make: () => { const l = []; for (let i = 5; i < 3000; i += 7) l.push(i); return [3000, l]; }, note: "3,000 stones. The plain recursion would outlive the river.",
+      perf: { make: () => { const l = []; for (let i = 5; i < 3000; i += 7) l.push(i); return [3000, l]; }, out: 603428919, note: "3,000 stones. The plain recursion would outlive the river.",
         slow: `int go(int i, vector<bool>& bad) {
     if (i == 0) return 1;
     if (i < 0 || bad[i]) return 0;
@@ -337,7 +338,7 @@ assert(climb({1, 100, 1, 1, 1, 100, 1, 1, 100, 1}) == 6);`, why: "b is the cheap
       prompt: "A duck may sing once a day. On day i it would earn `coins[i]`. But singing hurts: after a day on stage it has to stay silent for the next `rest` days.\n\nReturn the largest sum it can earn. It can be larger than an `int`.\n\nWith `rest = 0` it can sing every day, with `rest = 1` this is the house robber. All coins are 0 or more. The list may be empty. Up to 300,000 days, so searching all earlier days for each day is too slow.",
       sig: "long long bestShow(vector<int>& coins, int rest)",
       tests: [{ args: [[5, 1, 1, 5], 1], out: 10 }, { args: [[4, 9, 3, 8, 2], 2], out: 12 }, { args: [[1, 2, 3], 0], out: 6 }, { args: [[], 4], out: 0 }, { args: [[7], 10], out: 7 }, { args: [[2, 7, 9, 3, 1], 1], out: 12 }, { args: [[1, 2, 3, 4], 9], out: 4 }, { args: [[10, 1, 1, 10, 1, 1, 10], 2], out: 30 }, { args: [[0, 0, 0], 1], out: 0 }, { args: [[6, 5, 5, 6, 5, 5], 1], out: 17 }, { args: [[2000000000, 1, 2000000000], 1], out: 4000000000 }],
-      perf: { make: () => { const a = []; for (let i = 0; i < 300000; i++) a.push((i * 7919) % 100003); return [a, 2000]; }, note: "300,000 days. Searching all earlier days for each day costs 45 billion steps.",
+      perf: { make: () => { const a = []; for (let i = 0; i < 300000; i++) a.push((i * 7919) % 100003); return [a, 2000]; }, out: 14776183, note: "300,000 days. Searching all earlier days for each day costs 45 billion steps.",
         slow: `long long bestShow(vector<int>& coins, int rest) {
     int n = coins.size();
     long long best = 0;
@@ -352,7 +353,7 @@ assert(climb({1, 100, 1, 1, 1, 100, 1, 1, 100, 1}) == 6);`, why: "b is the cheap
       hints: ["For the last day there are two options. What is the best result for each?", "Let best[i] be the most the duck can earn in the first i days. If it sings on day i, which earlier entry can you build on?", "best[i + 1] = max(best[i], coins[i] + best[max(0, i - rest)]). The answer is the last entry. Make the table `long long`."],
       sol: `long long bestShow(vector<int>& coins, int rest) {
     int n = coins.size();
-    vector<long long> best(n + 1);    // best[i]: first i days
+    vector<long long> best(n + 1);  // [i]: first i days
     for (int i = 0; i < n; i++) {
         long long silent = best[i];
         long long sing = coins[i] + best[max(0, i - rest)];
@@ -423,7 +424,7 @@ assert(sequences({4}, 3) == 0);`, why: "Amounts are outside, so each coin can be
       prompt: "The baker sells rolls only in packs. `sizes` lists the different pack sizes, and there are as many packs of each size as you like. The flock needs **exactly** `total` rolls.\n\nReturn two numbers `{fewest, ways}`:\n\n- `fewest`: the smallest number of packs, or -1 if it cannot be done\n- `ways`: in how many ways the packs can be chosen, where the order does not matter, modulo 1,000,000,007\n\nFor `total = 0` the answer is `{0, 1}`. Sizes are distinct and at least 1. Up to 20 sizes, `total` up to 10,000.",
       sig: "vector<int> packs(vector<int>& sizes, int total)",
       tests: [{ args: [[1, 3, 4], 6], out: [2, 4] }, { args: [[4, 6], 9], out: [-1, 0] }, { args: [[2, 5], 10], out: [2, 2] }, { args: [[7], 0], out: [0, 1] }, { args: [[], 5], out: [-1, 0] }, { args: [[1, 2, 5], 5], out: [1, 4] }, { args: [[9, 6, 1], 12], out: [2, 4] }, { args: [[1, 5, 10, 25, 50], 100], out: [2, 292] }, { args: [[186, 419, 83, 408], 6249], out: [20, 19] }, { args: [[10], 5], out: [-1, 0] }],
-      perf: { make: () => { const s = []; for (let i = 1; i <= 20; i++) s.push(i * 7 - 5); return [s, 10000]; }, note: "20 sizes and 10,000 rolls. Trying all combinations would take longer than the bread keeps.",
+      perf: { make: () => { const s = []; for (let i = 1; i <= 20; i++) s.push(i * 7 - 5); return [s, 10000]; }, out: [79, 113945772], note: "20 sizes and 10,000 rolls. Trying all combinations would take longer than the bread keeps.",
         slow: `void go(vector<int>& s, int i, int left, int used, int& few, long long& ways) {
     if (left == 0) {
         ways++;
@@ -446,7 +447,7 @@ vector<int> packs(vector<int>& sizes, int total) {
     vector<long long> ways(total + 1);
     few[0] = 0;
     ways[0] = 1;
-    for (int c : sizes)           // sizes outside: order ignored
+    for (int c : sizes)       // sizes outside: no order
         for (int a = c; a <= total; a++) {
             few[a] = min(few[a], few[a - c] + 1);
             ways[a] = (ways[a] + ways[a - c]) % MOD;
@@ -463,89 +464,89 @@ vector<int> packs(vector<int>& sizes, int total) {
     bug: { name: "Double-Dipping Drone", blurb: "Walks the weights upward and quietly packs the same loaf twice." },
     lesson: [
       { h: "Every item: in or out", p: "You have a bag that holds a limited weight, and items with a weight and a value. Each item can be packed once or not at all. Which choice is worth the most? This is the **0/1 knapsack**.\n\nWith n items there are 2^n choices. Greedy by value per kilo fails, because it can leave a gap that nothing fits into.\n\nBut for the rest of the decisions it does not matter **what** is in the bag, only how much room is left. That makes a small state: (items looked at, room).", key: "State: the first i items and the capacity c." },
-      { h: "The table", p: "`dp[i][c]` is the best value using the first i items with capacity c. For item i there are two options:\n\n- **Leave it**: `dp[i-1][c]`\n- **Take it**, if it fits: `dp[i-1][c - w] + v`\n\nBoth look at the row above, where item i does not exist yet. So it cannot be used twice.", code: { py: `def knapsack(items, cap):
-    dp = [[0] * (cap + 1) for _ in range(len(items) + 1)]
-    for i, (w, v) in enumerate(items, 1):
-        for c in range(cap + 1):
-            dp[i][c] = dp[i - 1][c]                    # leave
-            if w <= c:                                 # take
-                dp[i][c] = max(dp[i][c], dp[i - 1][c - w] + v)
-    return dp[-1][cap]`, js: `function knapsack(items, cap) {
-  const dp = [new Array(cap + 1).fill(0)];
-  items.forEach(([w, v], k) => {
-    const above = dp[k];
-    dp.push(above.map((leave, c) =>
-      w <= c ? Math.max(leave, above[c - w] + v) : leave));
-  });
-  return dp[items.length][cap];
-}` } },
-      { h: "One row, walked backwards", p: "Each row needs only the row above, so one row is enough, if you fill it from **high to low**. `dp[c - w]` lies further left, so it still holds the value from before this item.\n\nFrom low to high it would already include the item, and you could pack it again. That is a different problem, with unlimited copies: exactly the loop from coin change.", code: { py: `def knapsack(items, cap):
-    dp = [0] * (cap + 1)
-    for w, v in items:
-        for c in range(cap, w - 1, -1):    # high to low
-            dp[c] = max(dp[c], dp[c - w] + v)
-    return dp[cap]`, js: `function knapsack(items, cap) {
-  const dp = new Array(cap + 1).fill(0);
-  for (const [w, v] of items) {
-    for (let c = cap; c >= w; c--) {       // high to low
-      dp[c] = Math.max(dp[c], dp[c - w] + v);
+      { h: "The table", p: "`dp[i][c]` is the best value using the first i items with capacity c. For item i there are two options:\n\n- **Leave it**: `dp[i-1][c]`\n- **Take it**, if it fits: `dp[i-1][c - w] + v`\n\nBoth look at the row above, where item i does not exist yet. So it cannot be used twice.", code: `int pack(const vector<pair<int, int>>& items, int cap) {
+    int n = items.size();
+    vector<vector<int>> dp(n + 1, vector<int>(cap + 1));
+    for (int i = 1; i <= n; i++) {
+        auto [w, v] = items[i - 1];
+        const vector<int>& above = dp[i - 1];
+        for (int c = 0; c <= cap; c++) {
+            int leave = above[c];
+            int take = w <= c ? above[c - w] + v : 0;
+            dp[i][c] = max(leave, take);
+        }
     }
-  }
-  return dp[cap];
-}` }, key: "Once per item: high to low. As often as you like: low to high." },
-      { h: "Knapsack in disguise", p: "Often there is no bag in sight, just numbers and a target sum:\n\n- **Subset sum**: can some of the numbers add up to t? Use true/false in place of values\n- **Equal split**: can the list be divided into two halves of equal sum? That is subset sum with half the total\n- **Plus or minus**: give each number a sign to reach T. If S is the total, the plus group must add up to (S + T) / 2\n\nThe sign to look for: each item is used or not, and a sum is limited." },
-      { h: "Is that really fast?", p: "The cost is O(n · cap). That looks polynomial, but the capacity is a **number**, not a length. Add one digit to it and the table gets ten times larger. We call this **pseudo-polynomial**.\n\nWith a capacity of 10,000 it is perfect. With 10^12 it is hopeless. Then look at the other limits: with few items you can list subsets, or split the items into two halves and combine them (**meet in the middle**)." },
+    return dp[n][cap];
+}
+cout << pack({{2, 3}, {3, 4}, {4, 5}}, 5);`, out: "7" },
+      { h: "One row, walked backwards", p: "Each row needs only the row above, so one row is enough, if you fill it from **high to low**. `dp[c - w]` lies further left, so it still holds the value from before this item.\n\nFrom low to high it would already include the item, and you could pack it again. That is a different problem, with unlimited copies: exactly the loop from coin change.", code: `int pack(const vector<pair<int, int>>& items, int cap) {
+    vector<int> dp(cap + 1);
+    for (auto [w, v] : items)
+        for (int c = cap; c >= w; c--)    // high to low
+            dp[c] = max(dp[c], dp[c - w] + v);
+    return dp[cap];
+}
+cout << pack({{2, 3}, {3, 4}, {4, 5}}, 5);`, out: "7", key: "Once per item: high to low. As often as you like: low to high." },
+      { h: "Knapsack in disguise", p: "Often there is no bag in sight, just numbers and a target sum:\n\n- **Subset sum**: can some of the numbers add up to t? Use a `vector<bool>` in place of values\n- **Equal split**: can the list be divided into two halves of equal sum? That is subset sum with half the total\n- **Plus or minus**: give each number a sign to reach T. If S is the total, the plus group must add up to (S + T) / 2\n\nThe sign to look for: each item is used or not, and a sum is limited." },
+      { h: "Is that really fast?", p: "The cost is O(n · cap). That looks polynomial, but the capacity is a **number**, not a length. Add one digit to it and the table gets ten times larger. We call this **pseudo-polynomial**.\n\nWith a capacity of 10,000 it is perfect. With 10^12 it is hopeless: such a vector would need terabytes. Then look at the other limits: with few items you can list subsets, or split the items into two halves and combine them (**meet in the middle**)." },
     ],
     questions: [
       { t: "mcq", d: 1, q: "What are the two options for each item in the 0/1 knapsack?", o: ["Take it or leave it", "Take it once or twice", "Take it now or later", "Take it whole or cut it"], why: "0/1 means zero copies or one copy. Cutting items is the fractional knapsack, which greedy can solve." },
       { t: "num", d: 1, q: "The bag holds 5 kg. Items (weight, value): (2, 3), (3, 4), (4, 5). What is the best total value?", a: 7, why: "The first two weigh exactly 5 and are worth 3 + 4. The third alone gives only 5." },
       { t: "mcq", d: 1, q: "One row, each item at most once. In which direction does the capacity loop run?", o: ["From high to low", "From low to high", "From the middle outwards", "The direction does not matter"], why: "Going down, dp[c - w] still belongs to the state before this item. Going up would allow several copies." },
       { t: "mcq", d: 1, q: "How long does the knapsack DP take for n items and capacity W?", o: ["O(n · W)", "O(n + W)", "O(n log W)", "O(2ⁿ)"], why: "One table cell per item and capacity, with constant work each. 2ⁿ is trying all subsets." },
-      { t: "out", d: 2, q: "One item with weight 3 and value 5. What does this loop print?", code: `dp = [0] * 7
-w, v = 3, 5
-for c in range(w, 7):
-    dp[c] = max(dp[c], dp[c - w] + v)
-print(dp)`, o: ["[0, 0, 0, 5, 5, 5, 10]", "[0, 0, 0, 5, 5, 5, 5]", "[0, 0, 0, 5, 10, 15, 20]", "[0, 0, 0, 5, 0, 0, 5]"], why: "The loop goes up, so at c = 6 it builds on dp[3], which already contains the item. It is packed twice." },
-      { t: "bug", d: 2, q: "Can the list be split into two groups with equal sums? Which line is wrong?", code: `def can_split(a):
-    total = sum(a)
-    if total % 2:
-        return False
-    reach = {0}
-    for x in a:
-        reach |= {s + x for s in reach}
-    return total in reach`, line: 8, fix: `    return total // 2 in reach`, check: `assert can_split([1, 5]) is False
-assert can_split([1, 5, 11, 5]) is True
-assert can_split([3, 3]) is True`, why: "reach holds all subset sums. One group must have half the total; the full total can always be reached by taking everything." },
-      { t: "order", d: 2, q: "Rebuild the 0/1 knapsack with one row.", lines: ["def knapsack(items, cap):", "    dp = [0] * (cap + 1)", "    for w, v in items:", "        for c in range(cap, w - 1, -1):", "            dp[c] = max(dp[c], dp[c - w] + v)", "    return dp[cap]"], check: `assert knapsack([(2, 3), (3, 4), (4, 5)], 5) == 7
-assert knapsack([(3, 5)], 7) == 5
-assert knapsack([], 4) == 0`, why: "Items outside, capacities inside and going down, so each item is used at most once." },
+      { t: "out", d: 2, q: "One item with weight 3 and value 5. What does this print?", code: `vector<int> dp(7);
+int w = 3, v = 5;
+for (int c = w; c <= 6; c++)
+    dp[c] = max(dp[c], dp[c - w] + v);
+for (int x : dp) cout << x << " ";`, o: ["0 0 0 5 5 5 10", "0 0 0 5 5 5 5", "0 0 0 5 10 15 20", "0 0 0 5 0 0 5"], why: "The loop goes up, so at c = 6 it builds on dp[3], which already contains the item. It is packed twice." },
+      { t: "bug", d: 2, q: "Can the list be split into two groups with equal sums? Which line is wrong?", code: `bool canSplit(const vector<int>& a) {
+    int total = accumulate(a.begin(), a.end(), 0);
+    if (total % 2) return false;
+    vector<bool> reach(total + 1);
+    reach[0] = true;
+    for (int x : a)
+        for (int s = total; s >= x; s--)
+            if (reach[s - x]) reach[s] = true;
+    return reach[total];
+}`, line: 9, fix: `    return reach[total / 2];`, check: `assert(!canSplit({1, 5}));
+assert(canSplit({1, 5, 11, 5}));
+assert(canSplit({3, 3}));`, why: "reach marks all subset sums. One group must have half the total; the full total can always be reached by taking everything." },
+      { t: "order", d: 2, q: "Rebuild the 0/1 knapsack with one row.", lines: ["int pack(const vector<pair<int, int>>& items, int cap) {", "    vector<int> dp(cap + 1);", "    for (auto [w, v] : items)", "        for (int c = cap; c >= w; c--)", "            dp[c] = max(dp[c], dp[c - w] + v);", "    return dp[cap];", "}"], check: `assert(pack({{2, 3}, {3, 4}, {4, 5}}, 5) == 7);
+assert(pack({{3, 5}}, 7) == 5);
+assert(pack({}, 4) == 0);`, why: "Items outside, capacities inside and going down, so each item is used at most once." },
       { t: "multi", d: 2, q: "Which problems are a knapsack in disguise? Pick all.", o: ["Split numbers into two equal sums", "Put + or - before numbers to hit a target", "Find the longest rising run in a list", "Find the fewest steps through a maze"], n: 2, why: "Both ask which numbers to pick so that a sum hits a value. A rising run is about order, and a maze needs BFS." },
       { t: "mcq", d: 3, q: "30 items, and the capacity is 10¹². The table is far too large. What works?", o: ["List the subsets of two halves, combine them", "The same table, but with only one row", "Take items by value per weight", "The table with the loops swapped"], why: "Each half has only 2¹⁵ subsets. One row would still need 10¹² cells, and greedy does not give the best answer." },
       { t: "mcq", d: 3, q: "Each number gets a + or a -, and the result must be T. All numbers add up to S. What must the + group add up to?", o: ["(S + T) / 2", "(S - T) / 2", "S - T", "S / 2"], why: "P - M = T and P + M = S, so 2P = S + T. (S - T) / 2 is the minus group. If S + T is odd, there is no solution." },
     ],
     code: { title: "Load the Raft", level: "Medium",
-      prompt: "A raft sinks if it carries more than `limit` kilos. Each entry of `crates` is a pair `[weight, value]`, and each crate can be loaded once or left on the shore.\n\nReturn a list `[value, weight]`:\n\n- `value`: the largest total value the raft can carry\n- `weight`: the **smallest** total weight that gets this value\n\nWeights are at least 1, values are 0 or more, all are whole numbers. Up to 100 crates and a limit of up to 5,000, so trying every combination is impossible.",
-      fn: "loadRaft", args: ["crates", "limit"],
+      prompt: "A raft sinks if it carries more than `limit` kilos. Each entry of `crates` is a pair `{weight, value}`, and each crate can be loaded once or left on the shore.\n\nReturn two numbers `{value, weight}`:\n\n- `value`: the largest total value the raft can carry\n- `weight`: the **smallest** total weight that gets this value\n\nWeights are at least 1, values are 0 or more, and all sums fit in an `int`. Up to 100 crates and a limit of up to 5,000, so trying every combination is impossible.",
+      sig: "vector<int> loadRaft(vector<pair<int, int>>& crates, int limit)",
       tests: [{ args: [[[2, 3], [3, 4], [4, 5]], 5], out: [7, 5] }, { args: [[[1, 1], [3, 4], [4, 5], [5, 7]], 7], out: [9, 7] }, { args: [[[5, 10], [3, 10]], 6], out: [10, 3] }, { args: [[], 10], out: [0, 0] }, { args: [[[4, 9]], 3], out: [0, 0] }, { args: [[[4, 9]], 100], out: [9, 4] }, { args: [[[3, 5]], 6], out: [5, 3] }, { args: [[[10, 60], [20, 100], [30, 120]], 50], out: [220, 50] }, { args: [[[2, 0], [1, 0]], 5], out: [0, 0] }, { args: [[[6, 30], [3, 14], [4, 16], [2, 9]], 10], out: [46, 10] }, { args: [[[5, 5]], 0], out: [0, 0] }],
-      perf: { make: () => { const c = []; for (let i = 0; i < 100; i++) c.push([20 + (i * 37) % 180, 1 + (i * 53) % 500]); return [c, 5000]; }, note: "100 crates have 2^100 combinations. A table of 100 x 5,000 is quick." },
-      hints: ["For each crate there are two options. What do you need to know about the crates loaded so far?", "dp[c] is the best value with at most c kilos. Go through the crates and update dp from high to low, so that no crate is used twice.", "dp[limit] is the best value. dp never falls as c grows, so the smallest c with dp[c] equal to dp[limit] is the weight you need."],
-      sol: { py: `def loadRaft(crates, limit):
-    dp = [0] * (limit + 1)               # dp[c]: best value, at most c kilos
-    for w, v in crates:
-        for c in range(limit, w - 1, -1):
-            if dp[c - w] + v > dp[c]:
-                dp[c] = dp[c - w] + v
-    best = dp[limit]
-    return [best, dp.index(best)]        # first capacity that is enough`, js: `function loadRaft(crates, limit) {
-  const dp = new Array(limit + 1).fill(0);  // dp[c]: best value, at most c kilos
-  for (const [w, v] of crates) {
-    for (let c = limit; c >= w; c--) {
-      dp[c] = Math.max(dp[c], dp[c - w] + v);
+      perf: { make: () => { const c = []; for (let i = 0; i < 100; i++) c.push([20 + (i * 37) % 180, 1 + (i * 53) % 500]); return [c, 5000]; }, note: "100 crates have 2^100 combinations. A table of 100 x 5,000 is quick.",
+        slow: `void go(vector<pair<int, int>>& a, int i, int room, int val, int used, vector<int>& best) {
+    if (i == (int)a.size()) {
+        if (val > best[0] || (val == best[0] && used < best[1])) best = {val, used};
+        return;
     }
-  }
-  const best = dp[limit];
-  return [best, dp.indexOf(best)];          // first capacity that is enough
+    go(a, i + 1, room, val, used, best);
+    if (a[i].first <= room) go(a, i + 1, room - a[i].first, val + a[i].second, used + a[i].first, best);
+}
+vector<int> loadRaft(vector<pair<int, int>>& crates, int limit) {
+    vector<int> best = {0, 0};
+    go(crates, 0, limit, 0, 0, best);
+    return best;
 }` },
+      hints: ["For each crate there are two options. What do you need to know about the crates loaded so far?", "dp[c] is the best value with at most c kilos. Go through the crates and update dp from high to low, so that no crate is used twice.", "dp[limit] is the best value. dp never falls as c grows, so the smallest c with dp[c] equal to dp[limit] is the weight you need."],
+      sol: `vector<int> loadRaft(vector<pair<int, int>>& crates, int limit) {
+    vector<int> dp(limit + 1);    // best with at most c kilos
+    for (auto [w, v] : crates)
+        for (int c = limit; c >= w; c--)
+            dp[c] = max(dp[c], dp[c - w] + v);
+    int weight = 0;               // first one that is enough
+    while (dp[weight] < dp[limit]) weight++;
+    return {dp[limit], weight};
+}`,
       cx: { t: "O(n · limit)", s: "O(limit)" } },
     side: [{ t: "Partition Equal Subset Sum", slug: "partition-equal-subset-sum", d: "Medium" }, { t: "Target Sum", slug: "target-sum", d: "Medium" }, { t: "Last Stone Weight II", slug: "last-stone-weight-ii", d: "Medium" }],
   },
@@ -555,66 +556,54 @@ assert knapsack([], 4) == 0`, why: "Items outside, capacities inside and going d
     bug: { name: "Corner-Cutting Cutworm", blurb: "Forgets that cells in the first row and column have only one way in." },
     lesson: [
       { h: "Where did you come from?", p: "The duck starts in the top left cell and wants to reach the bottom right one. It may only move **right** or **down**. How many routes are there?\n\nLook at one cell and ask how you can enter it: from above or from the left, nothing else. So\n\n`ways(r, c) = ways(r-1, c) + ways(r, c-1)`.\n\nIn the first row you can only come from the left, in the first column only from above. So each of those cells has exactly 1 way.", key: "A cell's answer comes from the cells you can enter it from." },
-      { h: "The table, and then one row", p: "Row by row from the top left, both neighbours are ready when you need them. One row is enough: before the update `row[c]` still holds the value from **above**, and `row[c - 1]` is already the new value on the **left**.", code: { py: `def count_paths(rows, cols):
-    row = [1] * cols                  # first row: one way each
-    for _ in range(rows - 1):
-        for c in range(1, cols):
-            row[c] += row[c - 1]      # above + left
-    return row[-1]`, js: `function countPaths(rows, cols) {
-  const row = new Array(cols).fill(1);  // first row: one way each
-  for (let r = 1; r < rows; r++) {
-    for (let c = 1; c < cols; c++) {
-      row[c] += row[c - 1];             // above + left
+      { h: "The table, and then one row", p: "Row by row from the top left, both neighbours are ready when you need them. One row is enough: before the update `row[c]` still holds the value from **above**, and `row[c - 1]` is already the new value on the **left**.\n\nThe counts grow fast: a 17 x 18 grid has more routes than an `int` can hold.", code: `long long countPaths(int rows, int cols) {
+    vector<long long> row(cols, 1);   // first row: 1 way each
+    for (int r = 1; r < rows; r++)
+        for (int c = 1; c < cols; c++)
+            row[c] += row[c - 1];     // above + left
+    return row.back();
+}
+cout << countPaths(3, 3) << " " << countPaths(17, 18);`, out: "6 1166803110" },
+      { h: "The cheapest route", p: "Now each cell has a cost, and you want the route with the smallest sum. The shape stays the same, only the way of combining changes: the cost of the cell plus the **smaller** of the two neighbours.\n\nA missing neighbour gets a huge value, so that `min` never chooses it. Take one like 1e9, a billion: with `INT_MAX` adding a cost would overflow. Only the start has no predecessor at all.", code: `int cheapest(const vector<vector<int>>& grid) {
+    const int INF = 1e9;              // more than any route
+    vector<int> best(grid[0].size(), INF);
+    best[0] = 0;
+    for (auto& row : grid) {
+        best[0] += row[0];
+        for (int c = 1; c < (int)row.size(); c++)
+            best[c] = min(best[c], best[c - 1]) + row[c];
     }
-  }
-  return row[cols - 1];
-}` } },
-      { h: "The cheapest route", p: "Now each cell has a cost, and you want the route with the smallest sum. The shape stays the same, only the way of combining changes: the cost of the cell plus the **smaller** of the two neighbours.\n\nA missing neighbour counts as infinity, so that `min` never chooses it. Only the start has no predecessor at all.", code: { py: `def cheapest(grid):
-    INF = float("inf")
-    best = [0] + [INF] * (len(grid[0]) - 1)
-    for row in grid:
-        best[0] += row[0]
-        for c in range(1, len(row)):
-            best[c] = min(best[c], best[c - 1]) + row[c]
-    return best[-1]`, js: `function cheapest(grid) {
-  const best = new Array(grid[0].length).fill(Infinity);
-  best[0] = 0;
-  for (const row of grid) {
-    best[0] += row[0];
-    for (let c = 1; c < row.length; c++) {
-      best[c] = Math.min(best[c], best[c - 1]) + row[c];
-    }
-  }
-  return best[best.length - 1];
-}` } },
-      { h: "Walls and dead ends", p: "A blocked cell has 0 ways. When you minimize, it costs infinity. Everything else stays as it is.\n\nWatch the first row and column: behind a wall **no** cell can be reached any more, so you must not simply fill them with ones. It is safer to give only the start a value and let the same rule run for every cell, with 0 or infinity for neighbours outside the grid.", key: "Seed only the start cell and let one rule do the rest." },
+    return best.back();
+}
+cout << cheapest({{1, 3, 1}, {1, 5, 1}, {4, 2, 1}});`, out: "7" },
+      { h: "Walls and dead ends", p: "A blocked cell has 0 ways. When you minimize, it costs INF. Everything else stays as it is.\n\nWatch the first row and column: behind a wall **no** cell can be reached any more, so you must not simply fill them with ones. It is safer to give only the start a value and let the same rule run for every cell, with 0 or INF for neighbours outside the grid.", key: "Seed only the start cell and let one rule do the rest." },
       { h: "When a grid is not a DP", p: "This works because right and down can never lead you back. The cells have a natural order, and each depends only on earlier ones. It is relaxing in topological order again.\n\nIf the duck may move in all four directions, that order is gone: two neighbours would each wait for the other. Then you need **BFS** for equal steps or **Dijkstra** for different costs. So before you fill a table, ask: in which order are the cells ready?" },
     ],
     questions: [
       { t: "num", d: 1, q: "Moving only right and down, how many routes lead from the top left to the bottom right of a 3 x 3 grid?", a: 6, why: "The table is 1 1 1, then 1 2 3, then 1 3 6." },
       { t: "mcq", d: 1, q: "Counting routes (right and down, no walls): which value has every cell of the first row?", o: ["1", "0", "Its column number", "2"], why: "You can only get there by going straight to the right, and that is a single route." },
-      { t: "mcq", d: 1, q: "Counting routes: which value does a blocked cell get?", o: ["0", "1", "Infinity", "The value of the cell before it"], why: "No route goes through it, so it must add nothing to its neighbours. Infinity is for minimum costs." },
-      { t: "mcq", d: 1, q: "Cheapest route with moves right and down. up and left are the values of the two cells you can come from. What does an inner cell get?", o: ["cost + min(up, left)", "cost + up + left", "min(cost, up, left)", "cost + max(up, left)"], why: "You enter from the cheaper neighbour and then pay for the cell itself. Adding both neighbours is for counting." },
-      { t: "out", d: 2, q: "What does this print?", code: `row = [1] * 4
-for _ in range(2):
-    for c in range(1, 4):
-        row[c] += row[c - 1]
-print(row)`, o: ["[1, 3, 6, 10]", "[1, 2, 3, 4]", "[1, 4, 10, 20]", "[1, 3, 5, 7]"], why: "After one round the row is 1 2 3 4, after two it is 1 3 6 10: the third row of the route table." },
-      { t: "bug", d: 2, q: "Counts routes in a grid where 1 is a wall. Which line is wrong?", code: `def routes(g):
-    row = [1] + [0] * (len(g[0]) - 1)
-    for line in g:
-        for c, cell in enumerate(line):
-            if cell == 1:
-                row[c] = 1
-            elif c > 0:
-                row[c] += row[c - 1]
-    return row[-1]`, line: 6, fix: `                row[c] = 0`, check: `assert routes([[0, 1], [0, 0]]) == 1
-assert routes([[0, 0, 0], [0, 1, 0], [0, 0, 0]]) == 2
-assert routes([[0, 1], [1, 0]]) == 0`, why: "Nobody can stand on a wall, so it has 0 routes. The 1 in the grid is only the sign for a wall." },
-      { t: "order", d: 2, q: "Rebuild the cheapest route with one row. inf is infinity.", lines: ["def cheapest(g):", "    best = [0] + [inf] * (len(g[0]) - 1)", "    for row in g:", "        best[0] += row[0]", "        for c in range(1, len(row)):", "            best[c] = min(best[c], best[c-1]) + row[c]", "    return best[-1]"], check: `from math import inf
-assert cheapest([[1, 3, 1], [1, 5, 1], [4, 2, 1]]) == 7
-assert cheapest([[5]]) == 5
-assert cheapest([[1, 9], [1, 1]]) == 3`, why: "The first column has no left neighbour, so it is updated on its own before the others use it." },
+      { t: "mcq", d: 1, q: "Counting routes: which value does a blocked cell get?", o: ["0", "1", "A huge number", "The value of the cell before it"], why: "No route goes through it, so it must add nothing to its neighbours. A huge number is for minimum costs." },
+      { t: "mcq", d: 1, q: "Cheapest route with moves right and down. up and left are the values of the two cells you can come from. What does an inner cell get?", o: ["cost + min(up, left)", "cost + up + left", "min({cost, up, left})", "cost + max(up, left)"], why: "You enter from the cheaper neighbour and then pay for the cell itself. Adding both neighbours is for counting." },
+      { t: "out", d: 2, q: "What does this print?", code: `vector<int> row(4, 1);
+for (int r = 1; r <= 2; r++)
+    for (int c = 1; c < 4; c++)
+        row[c] += row[c - 1];
+for (int x : row) cout << x << " ";`, o: ["1 3 6 10", "1 2 3 4", "1 4 10 20", "1 3 5 7"], why: "After one round the row is 1 2 3 4, after two it is 1 3 6 10: the third row of the route table." },
+      { t: "bug", d: 2, q: "Counts routes in a grid where 1 is a wall. Which line is wrong?", code: `long long routes(const vector<vector<int>>& g) {
+    int cols = g[0].size();
+    vector<long long> row(cols);
+    row[0] = 1;
+    for (auto& line : g)
+        for (int c = 0; c < cols; c++)
+            if (line[c] == 1) row[c] = 1;
+            else if (c > 0) row[c] += row[c - 1];
+    return row.back();
+}`, line: 7, fix: `            if (line[c] == 1) row[c] = 0;`, check: `assert(routes({{0, 1}, {0, 0}}) == 1);
+assert(routes({{0, 0, 0}, {0, 1, 0}, {0, 0, 0}}) == 2);
+assert(routes({{0, 1}, {1, 0}}) == 0);`, why: "Nobody can stand on a wall, so it has 0 routes. The 1 in the grid is only the sign for a wall." },
+      { t: "order", d: 2, q: "Rebuild the cheapest route with one row.", lines: ["int cheapest(const vector<vector<int>>& g) {", "    vector<int> best(g[0].size(), 1e9); best[0] = 0;", "    for (auto& row : g) {", "        best[0] += row[0];", "        for (int c = 1; c < (int)row.size(); c++)", "            best[c] = min(best[c], best[c-1]) + row[c]; }", "    return best.back();", "}"], check: `assert(cheapest({{1, 3, 1}, {1, 5, 1}, {4, 2, 1}}) == 7);
+assert(cheapest({{5}}) == 5);
+assert(cheapest({{1, 9}, {1, 1}}) == 3);`, why: "The first column has no left neighbour, so it is updated on its own before the others use it." },
       { t: "num", d: 2, q: "Moves are right and down, and every cell costs its number, start and goal included. What does the cheapest route cost?", code: `2 8 1
 1 1 3
 9 1 1`, a: 6, why: "2, down 1, right 1, down 1, right 1. Over the 3 on the right it would cost 8." },
@@ -622,35 +611,33 @@ assert cheapest([[1, 9], [1, 1]]) == 3`, why: "The first column has no left neig
       { t: "num", d: 3, q: "A 5 x 5 grid, moves right and down. How many routes go through the centre cell?", a: 36, why: "The centre is the corner of two 3 x 3 grids: 6 routes to it and 6 from it, freely combined." },
     ],
     code: { title: "Crumb Trail", level: "Medium",
-      prompt: "The duck drifts through a grid from the top left to the bottom right cell. The current only lets it move **right** or **down**.\n\nEach cell holds the number of crumbs the duck eats there. A cell with `-1` holds a hawk: the duck cannot enter it.\n\nReturn the largest number of crumbs the duck can eat on its way, start and goal included. If no route leads to the goal, return -1.\n\nStart and goal are never hawks. The grid has at least one cell and at most 300 x 300.",
-      fn: "mostCrumbs", args: ["grid"],
+      prompt: "The duck drifts through a grid from the top left to the bottom right cell. The current only lets it move **right** or **down**.\n\nEach cell holds the number of crumbs the duck eats there. A cell with `-1` holds a hawk: the duck cannot enter it.\n\nReturn the largest number of crumbs the duck can eat on its way, start and goal included. If no route leads to the goal, return -1.\n\nStart and goal are never hawks. The grid has at least one cell and at most 300 x 300. All sums fit in an `int`.",
+      sig: "int mostCrumbs(vector<vector<int>>& grid)",
       tests: [{ args: [[[1, 2, 3], [4, -1, 1], [2, 5, 1]]], out: 13 }, { args: [[[0, -1], [-1, 0]]], out: -1 }, { args: [[[0, 0], [0, 0]]], out: 0 }, { args: [[[5]]], out: 5 }, { args: [[[1, 2, 3, 4]]], out: 10 }, { args: [[[1], [-1], [1]]], out: -1 }, { args: [[[1, -1, 9], [1, 1, -1], [9, 1, 1]]], out: 13 }, { args: [[[1, 9, -1, 9], [1, -1, 9, 9], [1, 1, 1, 1]]], out: 6 }, { args: [[[3, 1, 1], [1, 7, 1], [1, 1, 3]]], out: 15 }],
-      perf: { make: () => { const g = []; for (let r = 0; r < 300; r++) { const row = []; for (let c = 0; c < 300; c++) row.push((r * 31 + c * 17) % 23 === 0 && r + c > 0 && r + c < 598 ? -1 : (r * 7 + c * 13) % 50); g.push(row); } return [g]; }, note: "300 x 300 cells. The number of routes has more than 170 digits." },
-      hints: ["From which cells can you enter a cell? What do you need to know about them?", "A cell that cannot be reached must never win a max. Which starting value makes sure of that?", "Use minus infinity for hawks and unreachable cells, and crumbs + max(above, left) for the others. Only the start has its own value. At the end turn minus infinity into -1."],
-      sol: { py: `def mostCrumbs(grid):
-    NO = float("-inf")                     # cannot be reached
-    best = [NO] * len(grid[0])
-    best[0] = 0                            # so that the start works
-    for row in grid:
-        for c, crumbs in enumerate(row):
-            if crumbs == -1:
-                best[c] = NO
-            else:
-                left = best[c - 1] if c > 0 else NO
-                best[c] = max(best[c], left) + crumbs
-    return best[-1] if best[-1] != NO else -1`, js: `function mostCrumbs(grid) {
-  const NO = -Infinity;                    // cannot be reached
-  const best = new Array(grid[0].length).fill(NO);
-  best[0] = 0;                             // so that the start works
-  for (const row of grid) {
-    row.forEach((crumbs, c) => {
-      const left = c > 0 ? best[c - 1] : NO;
-      best[c] = crumbs === -1 ? NO : Math.max(best[c], left) + crumbs;
-    });
-  }
-  const answer = best[best.length - 1];
-  return answer === NO ? -1 : answer;
+      perf: { make: () => { const g = []; for (let r = 0; r < 300; r++) { const row = []; for (let c = 0; c < 300; c++) row.push((r * 31 + c * 17) % 23 === 0 && r + c > 0 && r + c < 598 ? -1 : (r * 7 + c * 13) % 50); g.push(row); } return [g]; }, note: "300 x 300 cells. The number of routes has more than 170 digits.",
+        slow: `int go(vector<vector<int>>& g, int r, int c) {
+    if (r < 0 || c < 0 || g[r][c] == -1) return -1;
+    if (r == 0 && c == 0) return g[0][0];
+    int from = max(go(g, r - 1, c), go(g, r, c - 1));
+    return from == -1 ? -1 : from + g[r][c];
+}
+int mostCrumbs(vector<vector<int>>& grid) {
+    return go(grid, grid.size() - 1, grid[0].size() - 1);
 }` },
+      hints: ["From which cells can you enter a cell? What do you need to know about them?", "A cell that cannot be reached must never win a max. Which value makes sure of that?", "Use -1 for hawks and unreachable cells. For the others take the larger of above and left: if it is -1, this cell is unreachable too, otherwise add the crumbs. Only the start has its own value."],
+      sol: `int mostCrumbs(vector<vector<int>>& grid) {
+    int cols = grid[0].size();
+    vector<int> best(cols, -1);   // -1: cannot be reached
+    best[0] = 0;                  // so that the start works
+    for (auto& row : grid)
+        for (int c = 0; c < cols; c++) {
+            int left = c > 0 ? best[c - 1] : -1;
+            int from = max(best[c], left);
+            if (row[c] == -1 || from == -1) best[c] = -1;
+            else best[c] = from + row[c];
+        }
+    return best.back();
+}`,
       cx: { t: "O(rows · cols)", s: "O(cols)" } },
     side: [{ t: "Unique Paths", slug: "unique-paths", d: "Medium" }, { t: "Unique Paths II", slug: "unique-paths-ii", d: "Medium" }, { t: "Minimum Path Sum", slug: "minimum-path-sum", d: "Medium" }],
   },

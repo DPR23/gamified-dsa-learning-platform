@@ -157,7 +157,7 @@
     const { lines } = tools(), T = new TextDecoder(), CAP = 20000; let runtime = null;
     class Stop { constructor(kind, msg, more) { this.kind = kind; this.msg = msg; this.stack = new Error().stack; Object.assign(this, more); } }
     const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
-    const runOne = (mod, prog, stdin) => {
+    const runOne = async (mod, prog, stdin) => {
       let x, shown = 0, mem = () => x.memory.buffer, inAt = 0, out = "", emit = []; const dec = [null, new TextDecoder(), new TextDecoder()];
       const u8 = () => new Uint8Array(mem()), dv = () => new DataView(mem()), cstr = (p) => { const b = u8(); let e = p; while (b[e]) e++; return T.decode(b.slice(p, e)); };
       const crash = (msg, more) => { throw new Stop("crash", msg, more); };
@@ -208,7 +208,7 @@
         x._initialize();
         const all = { __linear_memory: x.memory }; for (const i of WebAssembly.Module.imports(mod)) if (i.module === "env" && !(i.name in all)) all[i.name] = env[i.name] || x[i.name];
         inst = new WebAssembly.Instance(mod, { env: all, quack }); for (let i = 0; i < prog.inits; i++) inst.exports["init" + i]();
-        if (prog.main) inst.exports.main(0, 0); x.__wasm_call_dtors && x.__wasm_call_dtors();
+        if (prog.main) { const main = inst.exports.main; if (roomy) await roomy(main)(0, 0); else main(0, 0); } x.__wasm_call_dtors && x.__wasm_call_dtors();
       } catch (e) { stop = e; }
       const ms = performance.now() - t0; let sp = 1; try { sp = x.__stack_pointer.value; x.__stack_pointer.value = 8388608; x.quack_flush(); } catch (e) {}
       if (stop && stop.kind === "exit") stop = null;
@@ -216,17 +216,22 @@
       return { emit, out: out.length >= CAP ? out.slice(0, CAP) + "\n… (there was more)" : out, stop, ms, mb: x ? Math.round(x.memory.buffer.byteLength / 1048576) : 0 };
     };
     let last = null, job = 0, ticked = false;
+    /* a worker's own stack is small (500 KB in Chrome). Where the browser can run WebAssembly on a stack of its own, that one is about twice as large */
+    const roomy = typeof WebAssembly.promising === "function" ? WebAssembly.promising : null;
     const mine = (f) => f === "your code" || f === "snippet";
     const explain = (e, prog, sp) => {
-      const s = String(e.message || ""); let msg = e.msg, line = null, fn = "";
-      if (!msg) { const over = e instanceof RangeError || /recursion|call stack/i.test(s) || sp < 0; msg = over ? "The call stack overflowed. Is there a base case?" : /unreachable/.test(s) ? "The program reached a place it never should." : /divide by zero/.test(s) ? "Division by zero." : /signature|null function|indirect call|table index/i.test(s) ? "A function pointer was called that points nowhere." : /bounds/.test(s) ? "The program used memory that is not its own: a pointer that was never set, or whose object was deleted." : s; }
+      const s = String(e.message || ""); let msg = e.msg, line = null, deep = false;
+      if (!msg) { const over = e instanceof RangeError || /recursion|call stack/i.test(s) || sp < 0; deep = over; msg = over ? "The call stack overflowed. Is there a base case?" : /unreachable/.test(s) ? "The program reached a place it never should." : /divide by zero/.test(s) ? "Division by zero." : /signature|null function|indirect call|table index/i.test(s) ? "A function pointer was called that points nowhere." : /bounds/.test(s) ? "The program used memory that is not its own: a pointer that was never set, or whose object was deleted." : s; }
       if (e.at && mine(e.at.file)) line = e.at.line;
       if (!line) try { if (!last || last.bytes !== prog.bytes) last = { bytes: prog.bytes, find: lines(prog.bytes, prog.code) };
         for (const m of String(e.stack || "").matchAll(/wasm-function\[(\d+)\]:0x([0-9a-f]+)/g)) { if (!prog.funcs[+m[1]]) continue; const hit = last.find(parseInt(m[2], 16)).find((x) => mine(x.file) && x.line); if (hit) { line = hit.line; break; } } } catch (x) {}
-      return { kind: "crash", msg, line };
+      return { kind: "crash", msg, line, deep };
     };
-    onmessage = ({ data: m }) => { try { if (m.runtime) { runtime = m.runtime; return; }
-      job = m.id; ticked = false; const mod = new WebAssembly.Module(m.prog.bytes); m.inputs.forEach((s, k) => { postMessage({ id: m.id, begin: k }); postMessage({ id: m.id, k, r: runOne(mod, m.prog, new TextEncoder().encode(s)) }); }); postMessage({ id: m.id, end: 1 });
+    /* Deep recursion: code the browser has not optimised yet needs up to four times more stack per call. So an overflow is only
+       believed after some more tries, while the browser warms up. Every try starts from a clean slate, so nothing is counted twice */
+    const deep = async (mod, prog, stdin) => { const until = performance.now() + 400; for (let n = 0; ; n++) { const r = await runOne(mod, prog, stdin); if (!r.stop || !r.stop.deep || r.ms > 100 || n > 60 || performance.now() > until) return r; if (n % 10 === 9) await new Promise((ok) => setTimeout(ok, 5)); } };
+    onmessage = async ({ data: m }) => { try { if (m.runtime) { runtime = m.runtime; return; }
+      job = m.id; ticked = false; const mod = new WebAssembly.Module(m.prog.bytes), E = new TextEncoder(); for (const [k, s] of m.inputs.entries()) { postMessage({ id: m.id, begin: k }); postMessage({ id: m.id, k, r: await deep(mod, m.prog, E.encode(s)) }); } postMessage({ id: m.id, end: 1 });
     } catch (e) { postMessage({ id: m.id, fatal: String((e && e.message) || e) }); } };
   };
   const UBSAN = ["add_overflow", "sub_overflow", "mul_overflow", "negate_overflow", "divrem_overflow", "shift_out_of_bounds", "out_of_bounds", "builtin_unreachable", "missing_return", "type_mismatch_v1", "load_invalid_value"];

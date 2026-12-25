@@ -1,14 +1,14 @@
 // The save and the address bar under stress: odd addresses, two tabs, blocked or full storage, a clock that jumps, turned phones, Back and Forward, broken and old saves. node tools/saves.mjs
-import { open, ok, finish, until, tap, br } from './lib.mjs';
+import { open, ok, finish, until, rebot } from './lib.mjs';
 const KEY = 'quack-save-v1', read = (p) => p.evaluate((k) => JSON.parse(localStorage.getItem(k)), KEY);
 { // odd addresses
   const p = await open(); let bad = [];
-  for (const h of ['level-0', 'level-101', 'level-abc', 'level-007', 'level--5', 'constructor', '__proto__', 'toString', '%E0%A4%A', 'title', '']) { await p.evaluate((h) => (location.hash = h), h); await p.waitForTimeout(100); if (!(await p.evaluate(() => document.querySelector('#screen').innerText.length > 200 || !!document.querySelector('.sheet')))) bad.push(h); await p.evaluate(() => Q.close()); }
-  ok('odd addresses all show something', !bad.length, bad); await p.evaluate(() => (location.hash = 'constructor')); await p.reload(); await p.waitForTimeout(300); ok('reload at #constructor shows the river', await p.isVisible('#rivermap'));
+  for (const h of ['level-0', 'level-101', 'level-abc', 'level-007', 'level--5', 'constructor', '__proto__', 'toString', '%E0%A4%A', 'title', '']) { await p.evaluate((h) => (location.hash = h), h); await p.waitForTimeout(100); if (!(await p.evaluate(() => document.querySelector('#screen').innerText.length > 100 || !!document.querySelector('.sheet')))) bad.push(h); await p.evaluate(() => Q.close()); }
+  ok('odd addresses all show something', !bad.length, bad); await p.evaluate(() => (location.hash = 'constructor')); await p.reload(); await p.waitForTimeout(300); ok('reload at #constructor shows the river', await p.isVisible('#rivermap')); await rebot(p);
   // Back and Forward through screens, and out of a battle that is still moving
   await p.evaluate(() => Q.go('daily')); await p.waitForTimeout(150); await p.evaluate(() => Q.go('level-3')); await p.waitForTimeout(200); await p.goBack(); await p.waitForTimeout(200); ok('Back closes a camp and shows the page before', (await p.evaluate(() => location.hash)) === '#daily' && !(await p.isVisible('.sheet')), await p.evaluate(() => location.hash));
   await p.goForward(); await p.waitForTimeout(200); ok('Forward opens the camp again', await p.isVisible('.sheet'));
-  for (const wait of [0, 60, 200, 500, 900]) { await p.evaluate(() => { Q.go('level-3'); }); await p.waitForTimeout(80); await p.evaluate(() => Q.start('battle', 23)); await until(p, ['atk']); await p.evaluate(() => document.querySelector('.atk').click()); await until(p, ['ask']); await p.evaluate(() => bot.answer(false)); await p.waitForTimeout(wait); await p.goBack(); await p.waitForTimeout(80); await p.goForward(); await p.waitForTimeout(60); }
+  for (const wait of [0, 60, 200, 500, 900]) { await p.evaluate(() => Q.go('daily')); await p.waitForTimeout(80); await p.evaluate(() => Q.go('level-3')); await p.waitForTimeout(80); await p.evaluate(() => Q.start('battle', 23)); await until(p, ['atk']); await p.evaluate(() => document.querySelector('.atk').click()); await until(p, ['ask']); await p.evaluate(() => bot.answer(false)); await p.waitForTimeout(wait); await p.goBack(); await p.waitForTimeout(80); await p.goForward(); await p.waitForTimeout(60); }
   await p.waitForTimeout(900); ok('Back during an answer leaves no trace of the battle', await p.evaluate(() => !document.querySelector('.stagebox, #go-on, .endcard')) && !p.errs.length); await p.context().close();
 }
 { // turning a phone

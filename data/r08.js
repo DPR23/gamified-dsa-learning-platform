@@ -662,13 +662,13 @@ vector<int> h = {1, 2, 4, 9, 5};
 cout << pop(h);
 cout << " " << pop(h);
 cout << " " << h[0];`, out: "1 2 4" },
-      { h: "priority_queue, and which way round it is", p: "C++ has a finished heap: `priority_queue` with `push`, `top`, `pop`, `empty` and `size`. Two things surprise people.\n\n- The **largest** value is on top. For the smallest, write the long form with `greater<int>`\n- `pop()` returns nothing. Read `top()` first, and check `empty()` before both\n\nBuilding a heap from n values costs only O(n), because most nodes sit near the bottom and barely move. Popping them all afterwards is **heap sort**, O(n log n).", code: `priority_queue<int> high;
+      { h: "priority_queue, and which way round it is", p: "C++ has a finished heap: `priority_queue` with `push`, `top`, `pop`, `empty` and `size`. Two things surprise people.\n\n- The **largest** value is on top. For the smallest, write the long form with `greater<int>`\n- `pop()` returns nothing. Read `top()` first, and check `empty()` before both\n\nPushing n values one by one costs O(n log n). If you hand them over at once, `priority_queue<int> pq(v.begin(), v.end())`, building costs only O(n), because most nodes sit near the bottom and barely move. Popping them all afterwards is **heap sort**, O(n log n).", code: `priority_queue<int> high;
 priority_queue<int, vector<int>, greater<int>> low;
 for (int x : {5, 9, 2}) {
     high.push(x);
     low.push(x);
 }
-cout << high.top() << " " << low.top();`, out: "9 2", key: "top O(1), push and pop O(log n), build O(n). The default is a max-heap." },
+cout << high.top() << " " << low.top();`, out: "9 2", key: "top O(1), push and pop O(log n), build from a range O(n). The default is a max-heap." },
       { h: "Your own order", p: "For a struct you bring a comparator. It feels backwards: it answers \"does `a` have to wait behind `b`?\". So `>` puts the **smallest** number on top, just like `greater<int>`.\n\nWrite `>` or `<`, never `>=`. For equal items the answer must be false.", code: `struct Task { int minute; string name; };
 struct Later {
     bool operator()(const Task& a, const Task& b) const {
@@ -819,7 +819,7 @@ vector<int> mergeAll(const vector<vector<int>>& lists) {
 }
 for (int x : mergeAll({{1, 5}, {2, 3, 8}, {4}}))
     cout << x << " ";`, out: "1 2 3 4 5 8" },
-      { h: "Two heaps for the median", p: "The median of a growing stream sits in the middle, so split the numbers in two halves. The lower half goes in a **max-heap** (`priority_queue<int>`), the upper half in a **min-heap** (with `greater<int>`). The two tops are the middle values.\n\nKeep the sizes equal, or let the lower half have one more. For an odd count the median is the top of the larger heap, for an even count the average of both tops. Divide by `2.0`, not by `2`, or int division cuts off the half. Adding a number is O(log n)." },
+      { h: "Two heaps for the median", p: "The median of a growing stream sits in the middle, so split the numbers in two halves. The lower half goes in a **max-heap** (`priority_queue<int>`), the upper half in a **min-heap** (with `greater<int>`). The two tops are the middle values.\n\nKeep the sizes equal, or let the lower half have one more. For an odd count the median is the top of the larger heap, for an even count the average of both tops. Divide by `2.0`, not by `2`, or int division cuts off the half. For large values write `lo.top() / 2.0 + hi.top() / 2.0`, because the sum of two ints can overflow. Adding a number is O(log n)." },
       { h: "Which tool when", p: "- k is small, or the data is a stream: heap of size k, O(n log k)\n- One question on a vector in memory: **quickselect**, O(n) on average. C++ has it as `nth_element`\n- You need everything in order: `sort`, O(n log n)\n- k sorted sources: heap of fronts, O(N log k)\n\nIf k is close to n, the heap has no advantage over sorting.", key: "The heap pays off when you need only the edge of the order, not all of it." },
     ],
     questions: [
@@ -847,7 +847,7 @@ for (int i = 0; i < 3; i++) pq.push({ls[i][0], i, 0});
 vector<int> got;
 while (!pq.empty()) got.push_back(takeNext(pq, ls));
 assert((got == vector<int>{1, 2, 3, 4, 9}));`, why: "The new entry must carry the value at its new position j + 1. Here the old value is pushed again." },
-      { t: "order", d: 2, q: "`lo` is a max-heap with the lower half, `hi` a min-heap with the upper. lo may hold one more. Rebuild adding x.", lines: ["void add(auto& lo, auto& hi, int x) {", "    lo.push(x);", "    hi.push(lo.top());", "    lo.pop();", "    if (hi.size() <= lo.size()) return;", "    lo.push(hi.top());", "    hi.pop();", "}"], check: `priority_queue<int> lo;
+      { t: "order", d: 2, q: "`lo` is a max-heap with the lower half, `hi` a min-heap with the upper. lo may hold one more. Rebuild adding x. (`auto&` as a parameter: any type that fits.)", lines: ["void add(auto& lo, auto& hi, int x) {", "    lo.push(x);", "    hi.push(lo.top());", "    lo.pop();", "    if (hi.size() <= lo.size()) return;", "    lo.push(hi.top());", "    hi.pop();", "}"], check: `priority_queue<int> lo;
 priority_queue<int, vector<int>, greater<int>> hi;
 vector<double> got;
 for (int x : {5, 2, 9, 7, 1}) {
@@ -1172,7 +1172,7 @@ vector<vector<string>> suggest(vector<string>& songs,
         for (char c : prefix)
             if (t) t = t->next[c - 'a'];
         out.push_back({});
-        if (!t) continue;         // no song starts like this
+        if (!t) continue;       // no song starts like this
         for (int i : t->top) out.back().push_back(songs[i]);
     }
     return out;

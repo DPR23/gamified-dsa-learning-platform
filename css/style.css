@@ -312,7 +312,6 @@ body:is(.p-learn,.p-drill,.p-arcade,.p-daily,.p-coding,.v-daily,.v-arcade,.v-nes
 @media(max-width:760px){.cxget{grid-template-columns:minmax(0,1fr)}.cxraft{min-height:0;height:clamp(150px,27vh,220px)}.cxget.slim{grid-template-columns:minmax(0,1fr)}.cxget.slim .cxraft{height:144px}.cxget.slim:is(.going,.prep,.ready) .cxraft{height:auto;min-height:52px}.cxget.slim:is(.going,.prep,.ready){grid-template-columns:70px minmax(0,1fr)}.cxget.slim:is(.going,.prep,.ready) .cxtxt{padding:7px 12px;grid-template-columns:minmax(0,1fr) auto;gap:5px 10px}.cxget.slim:is(.going,.prep,.ready) .cxbar{grid-column:1/-1;grid-row:2}.cxhead b{font-size:19px}.cxterm{margin:10px;padding:12px;font-size:13.5px}.cxdiags{padding:10px}.cxdiag{grid-template-columns:minmax(0,1fr)}.cxdiag b{justify-self:start}.cxdiag code{grid-column:1}}
 /* small counters on a tinted page need a deeper orange than on white */
 .anum span,.agoal{color:#a03c06}
-@media(max-width:760px){.v-code .ln{padding:0 10px}}
 
 /* today's golden bug: its pad shines and carries a gold star */
 .pad.gold .leaf{position:relative;isolation:isolate}
@@ -322,3 +321,13 @@ body:is(.p-learn,.p-drill,.p-arcade,.p-daily,.p-coding,.v-daily,.v-arcade,.v-nes
 /* edge weights are the question: never smaller than the text around them, with a halo so a line can't cross them out */
 @media(max-width:760px){.v-graph .wgt text,.v-graph text.wgt{font-size:20px;paint-order:stroke;stroke:#fff;stroke-width:5px;stroke-linejoin:round}}
 @media(max-width:380px){.v-graph .wgt text,.v-graph text.wgt{font-size:22.5px}}
+.codebox>pre .ln{display:block}
+/* code to read, on phones: long lines wrap under their own indent (--in, in characters) instead of running off the edge, and never drop below 13px */
+@media(max-width:760px){
+body .v-code .ln,body .codebox>pre .ln{display:block;min-width:0;white-space:pre-wrap;overflow-wrap:anywhere;padding:0 12px 0 calc(12px + (var(--in,0) + 2)*1ch);text-indent:calc((var(--in,0) + 2)*-1ch)}
+body .codebox>pre{padding:14px 0;font-size:clamp(13px,calc((100vw - 96px)/(var(--ch,40)*.602)),14.5px)}body .codebox>pre:not(:has(.ln)){padding-inline:14px;white-space:pre-wrap;overflow-wrap:anywhere}
+body .v-code.qcode{font-size:clamp(13px,calc((100vw - 96px)/(var(--ch,40)*.602)),14.5px)}
+.buglines{overflow-x:visible}body .buglines .bl{min-width:0;min-height:44px;gap:8px;padding:5px 8px;align-items:baseline}
+body .buglines .bl code{flex:1;min-width:0;font-size:clamp(13px,calc((100vw - 116px)/(var(--ch,40)*.602)),15px);white-space:pre-wrap;overflow-wrap:anywhere;padding-left:calc((var(--in,0) + 2)*1ch);text-indent:calc((var(--in,0) + 2)*-1ch)}
+.buglines .bl i{flex:none;width:18px;text-align:right}
+}

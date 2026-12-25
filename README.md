@@ -1,31 +1,39 @@
 # gamified-dsa-learning-platform
 
-**Quack the Code** is a browser game that teaches 100 hours of data structures and algorithms. You are a rubber duck on a river of 100 levels in ten regions. The bugs are real.
+**Quack the Code** is a browser game that teaches 100 hours of data structures and algorithms in C++. You are a rubber duck on a river of 100 levels in ten regions. The bugs are real.
 
 Each level has four stages:
 
-- **Learn:** short cards and a demo that plays itself
+- **Learn:** short cards with C++ you can change and run, and a demo that plays itself
 - **Drill:** run the algorithm by hand, one step at a time
 - **Battle:** a turn-based fight where every attack is a question; each tenth level is a boss with its own rule
-- **Code:** a problem with real tests, in Python or JavaScript
+- **Code:** a problem with real tests. Your C++ is compiled and run in the browser
 
-There is also a daily review of missed questions, a 60-second arcade, a hat shop, a bug cabinet and a log of your hours.
+It starts at zero: level 1 explains what a type, a semicolon and `cout` are. Along the way it teaches the traps that are special to C++: copies and references, `int` overflow, reading past the end, iterators that go bad, and who deletes what.
+
+There is also a daily review of missed questions, a 60-second arcade, a scratch pad for your own C++, a hat shop, a bug cabinet and a log of your hours.
 
 ## Play
 
-There is no build step. Open `index.html` in a browser, or serve the folder:
+You need node, npm and Python 3. Fetch the compiler once (it is not in this repository, because it is about 27 MB of other people's software), then serve the folder:
+
+```bash
+tools/get-cpp.sh
+```
 
 ```bash
 python3 -m http.server 8000
 ```
 
-Python code runs in the browser with [Pyodide](https://github.com/pyodide/pyodide), loaded from a CDN the first time. To make the game carry its own copy instead (about 15 MB, not committed):
-
-```bash
-tools/get-python.sh
-```
+Then open `http://localhost:8000`. Without the first step the game tries to load the same compiler from a public CDN.
 
 Progress is saved in your browser. The log page can copy it out as text and load it back.
+
+## How C++ runs in a browser
+
+`js/cpp.js` runs [Clang](https://clang.llvm.org), itself compiled to WebAssembly by [browsercc](https://www.npmjs.com/package/browsercc), in a background worker. Your code becomes a small WebAssembly program and runs in a second worker, so an endless loop can be stopped without starting the compiler again. Extra checks catch what C++ normally lets pass: an index out of range, a null pointer, `int` overflow. No code leaves your computer.
+
+The browser build is 32-bit and has no exceptions, threads or files.
 
 ## What is where
 
@@ -34,14 +42,15 @@ Progress is saved in your browser. The log page can copy it out as text and load
 | `data/r01.js` to `r10.js` | lessons, questions, code problems and side quests, one file per region |
 | `js/drills.js` | the drill generators |
 | `js/battle.js`, `play.js`, `ui.js`, `nest.js` | the screens |
-| `js/core.js`, `harness.js` | saving, sound, the editor and the code runner |
+| `js/core.js` | saving, sound, text and the editor |
+| `js/cpp.js`, `js/harness.js`, `cpp/` | the compiler, the code runner and the test harness |
 | `js/art.js` | every drawing, as SVG |
 | `SPEC.md` | the format of a level |
 | `tools/` | checks and helpers |
 
 ## Checks
 
-The browser checks need Node and Playwright.
+These need node; the validator also needs g++ 13 or newer, and the browser checks need Playwright.
 
 ```bash
 node tools/validate.mjs all
@@ -52,7 +61,15 @@ node tools/test-drills.mjs 200 v
 ```
 
 ```bash
+node tools/runcode.mjs 1-10
+```
+
+```bash
 node tools/play.mjs 1-10 0.85 390 844
 ```
 
-The first one runs every snippet and reference solution, the second fuzzes the drills, and the third is a bot that plays levels in a real browser.
+The first compiles and runs every snippet and solution with memory and overflow checks, and proves that the slow solutions really are too slow. The second fuzzes the drills, the third runs the solutions in the browser's own compiler, and the fourth is a bot that plays levels in a real browser.
+
+## Licences of what it uses
+
+`tools/get-cpp.sh` fetches Clang and libc++ (Apache 2.0 with LLVM exceptions), wasi-libc and browsercc (MIT). See `cpp/NOTICE.txt`.

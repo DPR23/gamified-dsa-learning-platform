@@ -218,10 +218,10 @@
       busy = false; face(); last = r; said = -1; $("#c-dsay").hidden = true; const errs = r.diags.filter((d) => d.sev === "error"), warn = r.diags.filter((d) => d.sev !== "error"), warns = warn.length ? `<p class="hid">It runs, but the compiler has a remark:</p>${diagList(warn)}` : "";
       if (r.noCpp) { out.innerHTML = ""; $("#c-cx").scrollIntoView({ block: "nearest" }); return; }
       if (r.stopped) { out.innerHTML = `<div class="res mid"><b>Stopped</b></div>`; say("Stopped"); return; }
-      ed.mark([...r.diags.filter((d) => d.mine), ...r.rows.filter((x) => x.err && x.line).slice(0, 1).map((x) => ({ line: x.line, sev: "error" }))]);
+      ed.mark([...r.diags.filter((d) => d.mine), ...[r.fatal ? r : r.rows.find((x) => x.err && x.line)].filter((x) => x && x.line >= 1).map((x) => ({ line: x.line, sev: "error" }))]);
       if (errs.length) { fails++; Q.sfx("bad"); out.innerHTML = `<div class="res bad"><b>It doesn't compile yet</b>${errs.length > 1 ? `<p>${ECHO}</p>` : ""}</div>${diagList(r.diags)}`; say(`It doesn't compile yet. ${errs[0].mine ? `Line ${errs[0].line}: ` : ""}${errs[0].plain || errs[0].msg || ""}`); return show(); }
       if (r.tle && !r.rows.length) { fails++; Q.sfx("bad"); out.innerHTML = `<div class="res bad"><b>Time limit exceeded</b><p>Your code was still running, so it was stopped. Look for a loop that never ends.</p></div>${warns}`; say("Time limit exceeded"); return show(); }
-      if (r.fatal) { fails++; Q.sfx("bad"); out.innerHTML = `<div class="res bad"><b>It didn't run</b><pre>${esc(r.fatal)}</pre></div>${warns}`; say("It didn't run. " + r.fatal); return show(); }
+      if (r.fatal) { fails++; Q.sfx("bad"); out.innerHTML = `<div class="res bad"><b>It didn't run</b><pre>${esc(r.fatal)}</pre></div>${lineBtn(r.line)}${warns}`; say("It didn't run. " + r.fatal); return show(); }
       const good = r.rows.filter((x) => x.ok).length, bad = r.rows.filter((x) => !x.ok), perf = r.rows.find((x) => x.perf);
       if (r.pass) {
         const first = !Q.has(n, "code"), xp = first ? (L.boss ? 120 : 70) : 5, cr = first ? (L.boss ? 90 : 40) : 3; S().stars[n] = (S().stars[n] || 0) | 4; Q.sfx("win"); Q.gain(xp, cr); if (first) Q.quest("code"); const nextL = n < 100 ? n + 1 : null, battle = !Q.has(n, "battle");
