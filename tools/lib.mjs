@@ -104,7 +104,8 @@ export const covered = [];
 export const tap = async (p, sel, where = '') => {
   const s = await p.evaluate((sel) => bot.spot(sel), sel); if (s.none) return false;
   if (s.over) { if (!covered.some((c) => c.sel === sel && c.over === s.over)) { covered.push({ ...s, where }); console.log('COVERED', where, sel, 'by', s.over); } return false; }
-  await p.mouse.click(s.x, s.y); return true;
+  const l = p.last; if (l && l.sel !== sel && Math.hypot(l.x - s.x, l.y - s.y) < 16) await p.waitForTimeout(Math.max(0, 420 - (Date.now() - l.t))); /* the game takes two quick clicks in one spot for a double click */
+  await p.mouse.click(s.x, s.y); p.last = { sel, x: s.x, y: s.y, t: Date.now() }; return true;
 };
 /* answers what is on screen, right or wrong, with the mouse and the keyboard */
 export const play = async (p, good, where) => {
