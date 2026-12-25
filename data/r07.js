@@ -4,31 +4,93 @@ Q.levels(7, [
     goal: "Learn three simple sorts, what each pass guarantees, and when simple is good enough.",
     bug: { name: "Bubble Bee", blurb: "Swaps neighbours all day, and starts another round even when nothing moved." },
     lesson: [
-      { h: "Bubble sort: neighbours swap", p: "Walk along the row and compare neighbours. If the left one is larger, swap them. After one full pass the largest value has been carried all the way to the end. It is finished.\n\nRepeat for the rest. If a pass makes **no swap**, everything is in order and you can stop. Without that check you do n - 1 passes even on sorted data.", code: { py: `def bubble_sort(a):\n    end = len(a) - 1\n    swapped = True\n    while swapped:\n        swapped = False\n        for i in range(end):\n            if a[i] > a[i + 1]:\n                a[i], a[i + 1] = a[i + 1], a[i]\n                swapped = True\n        end -= 1            # the last place is final now\n    return a`, js: `function bubbleSort(a) {\n  let end = a.length - 1, swapped = true;\n  while (swapped) {\n    swapped = false;\n    for (let i = 0; i < end; i++) {\n      if (a[i] > a[i + 1]) {\n        [a[i], a[i + 1]] = [a[i + 1], a[i]];\n        swapped = true;\n      }\n    }\n    end--;                  // the last place is final now\n  }\n  return a;\n}` } },
+      { h: "Bubble sort: neighbours swap", p: "Walk along the row and compare neighbours. If the left one is larger, swap them. After one full pass the largest value has been carried all the way to the end. It is finished.\n\nRepeat for the rest. If a pass makes **no swap**, everything is in order and you can stop. Without that check you do n - 1 passes even on sorted data.", code: `void bubbleSort(vector<int>& a) {
+    int last = (int)a.size() - 1;
+    bool swapped = true;
+    while (swapped) {
+        swapped = false;
+        for (int i = 0; i < last; i++)
+            if (a[i] > a[i + 1]) {
+                swap(a[i], a[i + 1]);
+                swapped = true;
+            }
+        last--;             // the last place is final now
+    }
+}
+vector<int> a = {4, 1, 3, 2};
+bubbleSort(a);
+for (int x : a) cout << x << " ";`, out: "1 2 3 4" },
       { h: "Selection sort: pick the smallest", p: "Find the smallest value in the unsorted part and swap it to the front of that part. Then repeat from the next place.\n\nIt always makes n(n - 1) / 2 comparisons, sorted or not. But it makes at most **n - 1 swaps**. That is useful when moving an item is expensive and comparing is cheap." },
-      { h: "Insertion sort: like a hand of cards", p: "The left part is sorted. Take the next value, shift the larger ones one place to the right, and drop it into the gap.\n\nThe work depends on how far values are from home. On sorted data nothing shifts and it takes O(n). On reversed data every value travels the whole way: O(n²).", key: "Insertion sort is fast on data that is almost sorted.", code: { py: `def insertion_sort(a):\n    for i in range(1, len(a)):\n        x, j = a[i], i\n        while j > 0 and a[j - 1] > x:\n            a[j] = a[j - 1]     # shift right\n            j -= 1\n        a[j] = x                # drop into the gap\n    return a`, js: `function insertionSort(a) {\n  for (let i = 1; i < a.length; i++) {\n    const x = a[i];\n    let j = i;\n    while (j > 0 && a[j - 1] > x) {\n      a[j] = a[j - 1];          // shift right\n      j--;\n    }\n    a[j] = x;                   // drop into the gap\n  }\n  return a;\n}` } },
-      { h: "Is O(n²) ever fine?", p: "For 20 items, yes. Simple sorts have tiny overhead, so for very short arrays they beat the clever ones. That is why real library sorts use insertion sort for small pieces.\n\nFor 100,000 items, no: that is around 5 billion comparisons. From the next level on you will meet sorts that need under 2 million.", key: "Simple sorts for tiny or almost sorted input. O(n log n) for the rest." },
+      { h: "Insertion sort: like a hand of cards", p: "The left part is sorted. Take the next value, shift the larger ones one place to the right, and drop it into the gap. `j > 0` must be tested first, so that `a[-1]` is never read.\n\nThe work depends on how far values are from home. On sorted data nothing shifts and it takes O(n). On reversed data every value travels the whole way: O(n²).", key: "Insertion sort is fast on data that is almost sorted.", code: `void insertionSort(vector<int>& a) {
+    for (int i = 1; i < (int)a.size(); i++) {
+        int x = a[i], j = i;
+        while (j > 0 && a[j - 1] > x) {
+            a[j] = a[j - 1];  // shift right
+            j--;
+        }
+        a[j] = x;             // drop into the gap
+    }
+}
+vector<int> a = {5, 2, 8, 2};
+insertionSort(a);
+for (int x : a) cout << x << " ";`, out: "2 2 5 8" },
+      { h: "Is O(n²) ever fine?", p: "For 20 items, yes. Simple sorts have tiny overhead, so for very short arrays they beat the clever ones. That is why the library's `sort` uses insertion sort for small pieces.\n\nFor 100,000 items, no: that can be 5 billion comparisons. From the next level on you will meet sorts that need under 2 million.", key: "Simple sorts for tiny or almost sorted input. O(n log n) for the rest." },
     ],
     questions: [
       { t: "mcq", d: 1, q: "You run one full pass of bubble sort, smallest to largest. What is certain now?", o: ["The largest value is at the end", "The smallest value is at the front", "The first half is in order", "No two neighbours are out of order"], why: "The largest value wins every comparison on its way, so it is carried to the last place." },
       { t: "mcq", d: 1, q: "Which sort makes at most n - 1 swaps?", o: ["Selection sort", "Bubble sort", "Insertion sort with swaps", "Bubble sort with an early stop"], why: "It swaps once per place, after it has found the smallest remaining value." },
       { t: "num", d: 1, q: "How many comparisons does selection sort make on 5 items?", a: 10, why: "4 + 3 + 2 + 1 = 10, whatever the order of the items." },
       { t: "mcq", d: 1, q: "The array is already sorted. How long does insertion sort take?", o: ["O(n)", "O(n * n)", "O(log n)", "O(n log n)"], why: "Each value is compared once with its left neighbour and stays where it is." },
-      { t: "out", d: 2, q: "What does this print?", code: `a = [5, 1, 4, 2, 3]\nfor i in range(len(a) - 1):\n    if a[i] > a[i + 1]:\n        a[i], a[i + 1] = a[i + 1], a[i]\nprint(a)`, o: ["[1, 4, 2, 3, 5]", "[1, 5, 4, 2, 3]", "[1, 2, 3, 4, 5]", "[1, 4, 2, 5, 3]"], why: "This is one bubble pass. The 5 is carried to the end, and everything it passes moves one place to the left." },
-      { t: "bug", d: 2, q: "Should be insertion sort. Which line is wrong?", code: `def insertion(a):\n    for i in range(1, len(a)):\n        x, j = a[i], i\n        while j > 0 and a[j - 1] > x:\n            a[j] = a[j - 1]\n            j -= 1\n        a[i] = x\n    return a`, line: 7, fix: `        a[j] = x`, check: `assert insertion([3, 1, 2]) == [1, 2, 3]\nassert insertion([2, 1]) == [1, 2]`, why: "The gap has moved to j. Writing to index i puts x back where it came from and leaves a copy of another value in the gap." },
-      { t: "order", d: 2, q: "Rebuild selection sort.", lines: ["def selection(a):", "    for i in range(len(a)):", "        m = i", "        for j in range(i + 1, len(a)):", "            if a[j] < a[m]: m = j", "        a[i], a[m] = a[m], a[i]", "    return a"], check: `assert selection([4, 2, 9, 1]) == [1, 2, 4, 9]\nassert selection([3, 1, 2, 5, 4]) == [1, 2, 3, 4, 5]\nassert selection([]) == []`, why: "Guess that the first item is the smallest, correct the guess along the way, and swap once at the end." },
-      { t: "num", d: 2, q: "Insertion sort moves larger values one place to the right to make a gap. How many such shifts does `[3, 1, 4, 2]` need?", a: 3, why: "1 passes 3 (one shift), 4 stays, 2 passes 4 and 3 (two shifts). There is one shift per pair in the wrong order." },
-      { t: "mcq", d: 3, q: "In a long array every value is at most 3 places away from where it belongs. Which sort needs about 3n steps?", o: ["Insertion sort", "Selection sort", "Merge sort", "Bubble sort without an early stop"], why: "Each value shifts at most a few places. The others do the same amount of work whether or not the data is almost sorted." },
+      { t: "out", d: 2, q: "What does this print?", code: `vector<int> a = {5, 1, 4, 2, 3};
+for (int i = 0; i + 1 < (int)a.size(); i++)
+    if (a[i] > a[i + 1]) swap(a[i], a[i + 1]);
+for (int x : a) cout << x << " ";`, o: ["1 4 2 3 5", "1 5 4 2 3", "1 2 3 4 5", "1 4 2 5 3"], why: "This is one bubble pass. The 5 is carried to the end, and everything it passes moves one place to the left." },
+      { t: "bug", d: 2, q: "Should be insertion sort. Which line is wrong?", code: `void insertion(vector<int>& a) {
+    for (int i = 1; i < (int)a.size(); i++) {
+        int x = a[i], j = i;
+        while (j > 0 && a[j - 1] > x) {
+            a[j] = a[j - 1];
+            j--;
+        }
+        a[i] = x;
+    }
+}`, line: 8, fix: `        a[j] = x;`, check: `vector<int> a = {3, 1, 2};
+insertion(a);
+assert((a == vector<int>{1, 2, 3}));`, why: "The gap has moved to j. Writing to index i puts x back where it came from and leaves a copy of another value in the gap." },
+      { t: "order", d: 2, q: "Rebuild selection sort.", lines: ["void selection(vector<int>& a) {", "    for (int i = 0; i < (int)a.size(); i++) {", "        int m = i;", "        for (int j = i + 1; j < (int)a.size(); j++)", "            if (a[j] < a[m]) m = j;", "        swap(a[i], a[m]); }", "}"], check: `vector<int> a = {3, 1, 2, 5, 4}, none;
+selection(a);
+assert((a == vector<int>{1, 2, 3, 4, 5}));
+selection(none);
+assert(none.empty());`, why: "Guess that the first item is the smallest, correct the guess along the way, and swap once at the end." },
+      { t: "num", d: 2, q: "Insertion sort moves larger values one place to the right to make a gap. How many such shifts does `{3, 1, 4, 2}` need?", a: 3, why: "1 passes 3 (one shift), 4 stays, 2 passes 4 and 3 (two shifts). There is one shift per pair in the wrong order." },
+      { t: "mcq", d: 3, q: "In a long array every value is at most 3 places away from where it belongs. Which sort needs only O(n) steps?", o: ["Insertion sort", "Selection sort", "Merge sort", "Bubble sort without an early stop"], why: "Each value shifts at most a few places. The others do the same amount of work whether or not the data is almost sorted." },
       { t: "mcq", d: 3, q: "Bubble sort stops after a pass without swaps. For which input does it still need about n passes?", o: ["The smallest value is at the end", "The largest value is at the front", "The first two values are swapped", "Every value is the same"], why: "A small value moves only **one** place to the left per pass. A large value at the front reaches the end in a single pass." },
     ],
     code: { title: "After k Passes", level: "Easy",
-      prompt: "The lock keeper sorts barges by weight with bubble sort. In one **pass** he walks from the first barge to the last and swaps two neighbours whenever the left one is **heavier**.\n\nGiven `barges` and a number `k`, return the row after `k` passes, lightest towards the front. If the row is sorted earlier, nothing changes any more.\n\nExample: `[4, 3, 1, 2]` is `[3, 1, 2, 4]` after 1 pass.\n\nUp to 1,000 barges, but `k` can be as large as 1,000,000,000.",
-      fn: "afterPasses", args: ["barges", "k"],
+      prompt: "The lock keeper sorts barges by weight with bubble sort. In one **pass** he walks from the first barge to the last and swaps two neighbours whenever the left one is **heavier**.\n\nGiven `barges` and a number `k`, change `barges` **in place** so that it shows the row after `k` passes. If the row is sorted earlier, nothing changes any more.\n\nExample: `{4, 3, 1, 2}` becomes `{3, 1, 2, 4}` after 1 pass.\n\nUp to 1,000 barges, but `k` can be as large as 1,000,000,000.",
+      sig: "void afterPasses(vector<int>& barges, int k)", inplace: 0,
       tests: [{ args: [[4, 3, 1, 2], 1], out: [3, 1, 2, 4] }, { args: [[4, 3, 1, 2], 2], out: [1, 2, 3, 4] }, { args: [[5, 1, 4], 0], out: [5, 1, 4] }, { args: [[], 3], out: [] }, { args: [[7], 5], out: [7] }, { args: [[2, 3, 4, 5, 1], 3], out: [2, 1, 3, 4, 5] }, { args: [[2, 3, 4, 5, 1], 4], out: [1, 2, 3, 4, 5] }, { args: [[3, 3, 1, 1], 1], out: [3, 1, 1, 3] }, { args: [[-1, -5, 0, -5], 2], out: [-5, -5, -1, 0] }, { args: [[9, 8, 7, 6], 100], out: [6, 7, 8, 9] }],
-      perf: { make: () => { const a = []; for (let i = 0; i < 600; i++) a.push(600 - i); return [a, 1000000000]; }, note: "600 barges and a billion passes. Notice when there is nothing left to do." },
+      perf: { make: () => { const a = []; for (let i = 0; i < 1000; i++) a.push(1000 - i); return [a, 1000000000]; }, hash: "1r864dpyich", note: "1,000 barges and a billion passes. Notice when there is nothing left to do.",
+        slow: `void afterPasses(vector<int>& a, int k) {
+    for (; k > 0; k--)
+        for (int i = 0; i + 1 < (int)a.size(); i++)
+            if (a[i] > a[i + 1]) swap(a[i], a[i + 1]);
+}` },
       hints: ["Write one pass first: compare each pair of neighbours from left to right.", "How can you tell during a pass that the row is already sorted?", "While k > 0: make a pass and remember whether you swapped. If not, stop. Otherwise reduce k by 1."],
-      sol: { py: `def afterPasses(barges, k):\n    a = barges[:]\n    end = len(a) - 1\n    while k > 0:\n        swapped = False\n        for i in range(end):\n            if a[i] > a[i + 1]:\n                a[i], a[i + 1] = a[i + 1], a[i]\n                swapped = True\n        if not swapped:         # sorted: later passes change nothing\n            break\n        end -= 1                # the last place is final\n        k -= 1\n    return a`, js: `function afterPasses(barges, k) {\n  const a = barges.slice();\n  let end = a.length - 1;\n  while (k > 0) {\n    let swapped = false;\n    for (let i = 0; i < end; i++) {\n      if (a[i] > a[i + 1]) {\n        [a[i], a[i + 1]] = [a[i + 1], a[i]];\n        swapped = true;\n      }\n    }\n    if (!swapped) break;        // sorted: later passes change nothing\n    end--;                      // the last place is final\n    k--;\n  }\n  return a;\n}` },
-      cx: { t: "O(n * min(n, k))", s: "O(n) for the copy" } },
+      sol: `void afterPasses(vector<int>& barges, int k) {
+    int last = (int)barges.size() - 1;
+    for (; k > 0; k--) {
+        bool swapped = false;
+        for (int i = 0; i < last; i++)
+            if (barges[i] > barges[i + 1]) {
+                swap(barges[i], barges[i + 1]);
+                swapped = true;
+            }
+        if (!swapped) return;  // sorted: nothing changes
+        last--;                // the last place is final
+    }
+}`,
+      cx: { t: "O(n * min(n, k))", s: "O(1)" } },
     side: [{ t: "Height Checker", slug: "height-checker", d: "Easy" }, { t: "Insertion Sort List", slug: "insertion-sort-list", d: "Medium" }],
   },
 
@@ -37,30 +99,101 @@ Q.levels(7, [
     bug: { name: "Merge Conflict", blurb: "A two-tailed midge. Splits everything neatly, then drops a value while joining the halves." },
     lesson: [
       { h: "Merging is easy", p: "Two sorted rows of barges wait at a lock. To let them through in order, compare only the two front barges and take the lighter one. Each comparison sends one barge through, so n barges take at most n - 1 comparisons.\n\nSo joining two sorted halves costs O(n). If only the halves were sorted already!" },
-      { h: "Let recursion sort the halves", p: "Trust yourself: call the same function on each half. A row of 0 or 1 barges is sorted by definition, and that is the base case. All real work happens while merging on the way back up.", code: { py: `def merge_sort(a):\n    if len(a) < 2:\n        return a\n    mid = len(a) // 2\n    left, right = merge_sort(a[:mid]), merge_sort(a[mid:])\n    out, i, j = [], 0, 0\n    while i < len(left) and j < len(right):\n        if left[i] <= right[j]:       # <= keeps equal items in order\n            out.append(left[i]); i += 1\n        else:\n            out.append(right[j]); j += 1\n    return out + left[i:] + right[j:]   # one of them is empty`, js: `function mergeSort(a) {\n  if (a.length < 2) return a;\n  const mid = Math.floor(a.length / 2);\n  const left = mergeSort(a.slice(0, mid)), right = mergeSort(a.slice(mid));\n  const out = [];\n  let i = 0, j = 0;\n  while (i < left.length && j < right.length) {\n    if (left[i] <= right[j]) out.push(left[i++]);   // <= keeps equal items in order\n    else out.push(right[j++]);\n  }\n  return out.concat(left.slice(i), right.slice(j));   // one of them is empty\n}` } },
+      { h: "Let recursion sort the halves", p: "Trust yourself: call the same function on each half. A row of 0 or 1 barges is sorted by definition, and that is the base case. All real work happens while merging on the way back up.\n\n`vector<int>(first, last)` copies the items from `first` up to, but not including, `last`.", code: `vector<int> mergeSort(const vector<int>& a) {
+    if (a.size() < 2) return a;
+    auto mid = a.begin() + a.size() / 2;
+    auto l = mergeSort(vector<int>(a.begin(), mid));
+    auto r = mergeSort(vector<int>(mid, a.end()));
+    vector<int> out;
+    int i = 0, j = 0, n = l.size(), m = r.size();
+    while (i < n && j < m)
+        if (l[i] <= r[j]) out.push_back(l[i++]);
+        else out.push_back(r[j++]);
+    while (i < n) out.push_back(l[i++]);  // the rest: only
+    while (j < m) out.push_back(r[j++]);  // one has any
+    return out;
+}
+for (int x : mergeSort({7, 2, 9, 4, 1})) cout << x << " ";`, out: "1 2 4 7 9" },
       { h: "Why n log n", p: "Draw the levels. On the top level you merge n items once. Below that, two merges of n / 2. Then four of n / 4. **Every level costs about n.**\n\nAnd how many levels are there? As many as you can halve n: log₂ n. For a million items that is 20 levels, so about 20 million steps. A quadratic sort would need hundreds of billions.", key: "log n levels, each one costs n: O(n log n)." },
-      { h: "Strengths and price", p: "- The time is O(n log n) for **every** input. There is no bad case.\n- It is **stable**: equal items keep their order, thanks to the `<=`.\n- It only reads from front to back, so it suits linked lists and files too big for memory.\n- The price: merging needs O(n) extra space." },
-      { h: "Counting while merging", p: "An **inversion** is a pair in the wrong order: a larger value before a smaller one. It measures how unsorted a list is, and there can be n² / 2 of them.\n\nMerging counts them in groups. When you take a value from the **right** half, it jumps over everything still waiting in the left half. Each of those is one inversion.", key: "Taking from the right? Every value left in the left half is an inversion.", code: { py: `# inside the merge:\nif left[i] <= right[j]:\n    out.append(left[i]); i += 1\nelse:\n    inversions += len(left) - i     # all of them are larger\n    out.append(right[j]); j += 1`, js: `// inside the merge:\nif (left[i] <= right[j]) {\n  out.push(left[i++]);\n} else {\n  inversions += left.length - i;    // all of them are larger\n  out.push(right[j++]);\n}` } },
+      { h: "Strengths and price", p: "- The time is O(n log n) for **every** input. There is no bad case.\n- It is **stable**: equal items keep their order, thanks to the `<=`.\n- It only reads from front to back, so it suits linked lists and files too big for memory.\n- The price: merging needs O(n) extra space.\n\nIn C++ you rarely write it yourself: `stable_sort` is a merge sort, and `merge` joins two sorted ranges." },
+      { h: "Counting while merging", p: "An **inversion** is a pair in the wrong order: a larger value before a smaller one. It measures how unsorted a list is. There can be n² / 2 of them, soon too many for an `int`.\n\nMerging counts them in groups. When you take a value from the **right** half, it jumps over everything still waiting in the left half. Each of those is one inversion.", key: "Taking from the right? Every value left in the left half is an inversion.", code: `vector<int> l = {3, 6, 8}, r = {1, 6, 7};  // both sorted
+int i = 0, j = 0, n = l.size(), m = r.size();
+long long inversions = 0;
+while (i < n && j < m) {
+    if (l[i] <= r[j]) {
+        i++;
+    } else {
+        inversions += n - i;     // all of them are larger
+        j++;
+    }
+}
+cout << inversions;   // 3 for the 1, then 1 and 1`, out: "5" },
     ],
     questions: [
       { t: "num", d: 1, q: "16 items are halved until every piece holds 1 item. How many times do you halve?", a: 4, why: "16, 8, 4, 2, 1. That is log₂ 16 = 4." },
       { t: "mcq", d: 1, q: "What is the worst-case running time of merge sort?", o: ["O(n log n)", "O(n * n)", "O(n)", "O(log n)"], why: "It always splits in the middle, so there are always about log n levels of O(n) work." },
       { t: "mcq", d: 1, q: "How much extra space does the usual merge sort on an array need?", o: ["O(n)", "O(1)", "O(n * n)", "O(2^n)"], why: "Merging writes into a new array. The recursion adds only O(log n) on top." },
       { t: "mcq", d: 1, q: "Which piece is the base case that needs no work?", o: ["One with 0 or 1 items", "One with exactly 2 items", "One with an even length", "One without repeated items"], why: "A single item cannot be out of order. A piece of 2 still has to be compared." },
-      { t: "out", d: 2, q: "What does this print?", code: `def ms(a):\n    if len(a) < 2: return a\n    m = len(a) // 2\n    print(a[:m], end=" ")\n    return sorted(ms(a[:m]) + ms(a[m:]))\nms([7, 2, 9, 4, 1])`, o: ["[7, 2] [7] [9] [4]", "[7, 2] [9, 4] [7] [1]", "[7, 2, 9] [7, 2] [4]", "[7, 2] [7] [9, 4] [9]"], why: "The left half is finished completely before the right one starts. [9, 4, 1] splits into [9] and [4, 1]." },
-      { t: "bug", d: 2, q: "Should merge two sorted lists. Which line is wrong?", code: `def merge(l, r):\n    out, i, j = [], 0, 0\n    while i < len(l) and j < len(r):\n        if l[i] <= r[j]:\n            out.append(l[i]); i += 1\n        else:\n            out.append(r[j]); j += 1\n    return out + l[i:]`, line: 8, fix: `    return out + l[i:] + r[j:]`, check: `assert merge([1, 4], [2, 3, 9]) == [1, 2, 3, 4, 9]\nassert merge([5], [1]) == [1, 5]`, why: "Either side may have values left. If the left list runs out first, the rest of the right one is lost." },
-      { t: "order", d: 2, q: "Rebuild a merge that takes values off the front of two sorted lists.", lines: ["def merge(a, b):", "    out = []", "    while a and b:", "        side = a if a[0] <= b[0] else b", "        out.append(side.pop(0))", "    return out + a + b"], check: `assert merge([1, 4], [2, 3, 9]) == [1, 2, 3, 4, 9]\nassert merge([], [1]) == [1]\nassert merge([2], [1]) == [1, 2]`, why: "Choose the side with the smaller front, move that value, and add the leftover at the end. (`pop(0)` is slow. Real code moves an index.)" },
-      { t: "num", d: 2, q: "You merge `[2, 8, 9]` and `[3, 4]` and count inversions. How many are there between the two halves?", a: 4, why: "3 is taken while 8 and 9 still wait: 2 inversions. The same happens for 4: 2 more." },
-      { t: "mcq", d: 3, q: "Why does the merge test `left <= right` and not `left < right` ?", o: ["So equal items keep their order", "So the loop is sure to end", "So fewer items are compared", "So an empty half is allowed"], why: "With `<`, a tie would take the item from the right half first and overtake an equal one. Both versions sort numbers correctly, but only one is stable." },
-      { t: "mcq", d: 3, q: "Merge sort takes 10 ms for 1,000 items. About how long does it take for 1,000,000?", o: ["20 seconds", "10 seconds", "200 milliseconds", "3 hours"], why: "1,000 times the items and twice the levels (20, not 10) make 2,000 times the work. Three hours would be an O(n²) sort." },
+      { t: "out", d: 2, q: "It splits like merge sort and prints each left half. What does this print?", code: `void split(string s) {
+    if (s.size() < 2) return;
+    int mid = s.size() / 2;
+    cout << s.substr(0, mid) << " ";
+    split(s.substr(0, mid));
+    split(s.substr(mid));
+}
+split("river");`, o: ["ri r v e", "ri ve r r", "riv ri e", "ri r ve v"], why: "The left half is finished completely before the right one starts. \"ver\" splits into \"v\" and \"er\", and \"er\" into \"e\" and \"r\"." },
+      { t: "bug", d: 2, q: "Should merge two strings whose letters are sorted. Which line is wrong?", code: `string join(const string& l, const string& r) {
+    string out;
+    int i = 0, j = 0, n = l.size(), m = r.size();
+    while (i < n && j < m)
+        if (l[i] <= r[j]) out += l[i++];
+        else out += r[j++];
+    return out + l.substr(i);
+}`, line: 7, fix: `    return out + l.substr(i) + r.substr(j);`, check: `assert(join("ad", "bcz") == "abcdz");
+assert(join("e", "a") == "ae");`, why: "Either side may have letters left. If the left one runs out first, the rest of the right one is lost." },
+      { t: "order", d: 2, q: "Rebuild a merge that takes letters off the front of two sorted strings.", lines: ["string join(string a, string b) {", "    string out;", "    while (!a.empty() && !b.empty()) {", "        string& side = a[0] <= b[0] ? a : b;", "        out += side[0]; side.erase(0, 1);", "    }", "    return out + a + b;", "}"], check: `assert(join("ad", "bcz") == "abcdz");
+assert(join("", "a") == "a");
+assert(join("b", "a") == "ab");`, why: "Choose the side with the smaller front, move that letter, and add the leftover at the end. Without the `&`, `side` would be a copy and the loop would never end. (`erase` at the front is slow. Real code moves an index.)" },
+      { t: "num", d: 2, q: "You merge `{2, 8, 9}` and `{3, 4}` and count inversions. How many are there between the two halves?", a: 4, why: "3 is taken while 8 and 9 still wait: 2 inversions. The same happens for 4: 2 more." },
+      { t: "mcq", d: 3, q: "Why does the merge test `l[i] <= r[j]` and not `l[i] < r[j]` ?", o: ["So equal items keep their order", "So the loop is sure to end", "So fewer items are compared", "So an empty half is allowed"], why: "With `<`, a tie would take the item from the right half first and overtake an equal one. Both versions sort numbers correctly, but only one is stable." },
+      { t: "mcq", d: 3, q: "Merge sort takes 50 microseconds for 1,000 items. About how long does it take for 1,000,000?", o: ["100 milliseconds", "50 milliseconds", "1 millisecond", "50 seconds"], why: "1,000 times the items and twice the levels (20, not 10) make 2,000 times the work. 50 seconds would be an O(n²) sort." },
     ],
     code: { title: "Barges Out of Order", level: "Medium",
-      prompt: "Barges wait in a row. A **conflict** is a pair of barges in which the one in front is strictly heavier than the one behind it (they need not be neighbours).\n\nReturn how many conflicts there are in `weights`.\n\nExample: `[3, 1, 2]` has two: 3 before 1, and 3 before 2.\n\nUp to 60,000 barges. Looking at every pair would be almost two billion checks.",
-      fn: "countConflicts", args: ["weights"],
+      prompt: "Barges wait in a row. A **conflict** is a pair of barges in which the one in front is strictly heavier than the one behind it (they need not be neighbours).\n\nReturn how many conflicts there are in `weights`.\n\nExample: `{3, 1, 2}` has two: 3 before 1, and 3 before 2.\n\nUp to 300,000 barges. Looking at every pair would be 45 billion checks, and the count may not fit in an `int`.",
+      sig: "long long countConflicts(const vector<int>& weights)",
       tests: [{ args: [[3, 1, 2]], out: 2 }, { args: [[1, 2, 3, 4]], out: 0 }, { args: [[4, 3, 2, 1]], out: 6 }, { args: [[]], out: 0 }, { args: [[5]], out: 0 }, { args: [[2, 2, 2]], out: 0 }, { args: [[2, 1, 2, 1]], out: 3 }, { args: [[-1, -3, 0, -2]], out: 3 }, { args: [[7, 3, 9, 1, 5]], out: 6 }],
-      perf: { make: () => { const a = []; for (let i = 0; i < 60000; i++) a.push(60000 - i); return [a]; }, note: "60,000 barges in reverse order: 1.8 billion conflicts. Count them in groups." },
-      hints: ["Sort with merge sort. During which step do you notice that two values are in the wrong order?", "When you take a value from the right half, it is smaller than everything that is still waiting in the left half.", "Write sort(a) that returns the sorted list and the count. The total is left count + right count + the conflicts found while merging: add len(left) - i whenever you take from the right."],
-      sol: { py: `def countConflicts(weights):\n    def sort(a):                          # returns (sorted list, conflicts)\n        if len(a) < 2:\n            return a, 0\n        mid = len(a) // 2\n        left, x = sort(a[:mid])\n        right, y = sort(a[mid:])\n        out, i, j, count = [], 0, 0, x + y\n        while i < len(left) and j < len(right):\n            if left[i] <= right[j]:\n                out.append(left[i])\n                i += 1\n            else:\n                count += len(left) - i    # all of these are heavier\n                out.append(right[j])\n                j += 1\n        out += left[i:]\n        out += right[j:]\n        return out, count\n    return sort(weights)[1]`, js: `function countConflicts(weights) {\n  let count = 0;\n  function sort(a) {\n    if (a.length < 2) return a;\n    const mid = Math.floor(a.length / 2);\n    const left = sort(a.slice(0, mid)), right = sort(a.slice(mid));\n    const out = [];\n    let i = 0, j = 0;\n    while (i < left.length && j < right.length) {\n      if (left[i] <= right[j]) {\n        out.push(left[i++]);\n      } else {\n        count += left.length - i;         // all of these are heavier\n        out.push(right[j++]);\n      }\n    }\n    while (i < left.length) out.push(left[i++]);\n    while (j < right.length) out.push(right[j++]);\n    return out;\n  }\n  sort(weights);\n  return count;\n}` },
+      perf: { make: () => { const a = []; for (let i = 0; i < 300000; i++) a.push(300000 - i); return [a]; }, out: 44999850000, note: "300,000 barges in reverse order: 45 billion conflicts. Count them in groups.",
+        slow: `long long countConflicts(const vector<int>& w) {
+    int n = w.size();
+    long long found = 0;
+    for (int i = 0; i < n; i++)
+        for (int j = i + 1; j < n; j++)
+            if (w[i] > w[j]) found++;
+    return found;
+}` },
+      hints: ["Sort with merge sort. During which step do you notice that two values are in the wrong order?", "When you take a value from the right half, it is smaller than everything that is still waiting in the left half.", "Write a helper that sorts a vector and returns its conflicts. The total is left count + right count + the conflicts found while merging: add (left size - i) whenever you take from the right."],
+      sol: `// sorts a and returns how many conflicts it had
+long long sortCount(vector<int>& a) {
+    if (a.size() < 2) return 0;
+    auto mid = a.begin() + a.size() / 2;
+    vector<int> l(a.begin(), mid), r(mid, a.end());
+    long long found = sortCount(l) + sortCount(r);
+    int i = 0, j = 0, n = l.size(), m = r.size();
+    for (int& x : a) {
+        if (j == m || (i < n && l[i] <= r[j])) {
+            x = l[i++];
+        } else {
+            found += n - i;    // all of these are heavier
+            x = r[j++];
+        }
+    }
+    return found;
+}
+
+long long countConflicts(const vector<int>& weights) {
+    vector<int> a = weights;
+    return sortCount(a);
+}`,
       cx: { t: "O(n log n)", s: "O(n)" } },
     side: [{ t: "Sort an Array", slug: "sort-an-array", d: "Medium" }, { t: "Reverse Pairs", slug: "reverse-pairs", d: "Hard" }, { t: "Count of Smaller Numbers After Self", slug: "count-of-smaller-numbers-after-self", d: "Hard" }],
   },
@@ -70,30 +203,117 @@ Q.levels(7, [
     bug: { name: "Pivot Pest", blurb: "Always takes the last item as pivot. Give it sorted data and watch it crawl." },
     lesson: [
       { h: "One value finds its place", p: "Merge sort splits without thinking and works while joining. **Quick sort** does the opposite. It works while splitting, and joining is free.\n\nPick one value, the **pivot**. Move everything smaller to its left and the rest to its right. The pivot now stands exactly where it belongs in the sorted order, for good. Then treat both sides in the same way.", key: "After a partition, the pivot is in its final place." },
-      { h: "Partition in place", p: "Use the last item as pivot. `k` marks where the next small value goes. Everything before `k` is smaller than the pivot. When the scan ends, swap the pivot to position `k`.", code: { py: `def partition(a, lo, hi):\n    pivot, k = a[hi], lo\n    for i in range(lo, hi):\n        if a[i] < pivot:\n            a[i], a[k] = a[k], a[i]\n            k += 1\n    a[k], a[hi] = a[hi], a[k]     # pivot to its place\n    return k\n\ndef quick_sort(a, lo, hi):\n    if lo < hi:\n        k = partition(a, lo, hi)\n        quick_sort(a, lo, k - 1)\n        quick_sort(a, k + 1, hi)`, js: `function partition(a, lo, hi) {\n  const pivot = a[hi];\n  let k = lo;\n  for (let i = lo; i < hi; i++) {\n    if (a[i] < pivot) {\n      [a[i], a[k]] = [a[k], a[i]];\n      k++;\n    }\n  }\n  [a[k], a[hi]] = [a[hi], a[k]];  // pivot to its place\n  return k;\n}\n\nfunction quickSort(a, lo, hi) {\n  if (lo < hi) {\n    const k = partition(a, lo, hi);\n    quickSort(a, lo, k - 1);\n    quickSort(a, k + 1, hi);\n  }\n}` } },
-      { h: "Good and bad pivots", p: "If the pivot lands near the middle, the halves shrink fast: O(n log n). If it is always the smallest or the largest value, one side is empty and the other has n - 1 items. Then there are n levels: **O(n²)**.\n\nThat is no rare accident. With the last item as pivot, it happens on **sorted** input. Choose the pivot at random, and no particular input is bad any more.", key: "Average O(n log n), worst O(n²). A random pivot makes the worst case very unlikely." },
+      { h: "Partition in place", p: "Use the last item as pivot. `k` marks where the next small value goes. Everything before `k` is smaller than the pivot. When the scan ends, swap the pivot to position `k`.", code: `int split(vector<int>& a, int lo, int hi) {
+    int pivot = a[hi], k = lo;
+    for (int i = lo; i < hi; i++)
+        if (a[i] < pivot) swap(a[i], a[k++]);
+    swap(a[k], a[hi]);           // pivot to its place
+    return k;
+}
+void quickSort(vector<int>& a, int lo, int hi) {
+    if (lo >= hi) return;
+    int k = split(a, lo, hi);
+    quickSort(a, lo, k - 1);
+    quickSort(a, k + 1, hi);
+}
+vector<int> a = {6, 2, 9, 4, 5};
+quickSort(a, 0, (int)a.size() - 1);
+for (int x : a) cout << x << " ";`, out: "2 4 5 6 9" },
+      { h: "Good and bad pivots", p: "If the pivot lands near the middle, the halves shrink fast: O(n log n). If it is always the smallest or the largest value, one side is empty and the other has n - 1 items: **O(n²)**. With the last item as pivot, that happens on **sorted** input. A pivot chosen at random has no such weak spot.\n\nThe library's `sort(a.begin(), a.end())` is a quick sort that watches its depth. If the pivots turn out badly, it changes to another method, so it is always O(n log n).", key: "Average O(n log n), worst O(n²). A random pivot makes the worst case very unlikely." },
       { h: "Many equal values", p: "With `<` in the test, values equal to the pivot all go to the right. If all items are equal, every split is as bad as possible, whatever pivot you take.\n\nThe cure is to partition into **three** groups: less, equal, greater. The equal group is finished at once, and only the other two are treated further. You saw this three-way split in the Rapids." },
-      { h: "Quickselect: follow one side", p: "You want only the k-th smallest item. After one partition you know which side it is on. Ignore the other side.\n\nThe work is about n + n/2 + n/4 + ..., which is less than 2n: **O(n) on average**, without sorting anything.", code: { py: `import random\n\ndef kth_smallest(a, k):             # k counts from 0\n    pivot = random.choice(a)\n    less = [x for x in a if x < pivot]\n    equal = [x for x in a if x == pivot]\n    if k < len(less):\n        return kth_smallest(less, k)\n    if k < len(less) + len(equal):\n        return pivot\n    greater = [x for x in a if x > pivot]\n    return kth_smallest(greater, k - len(less) - len(equal))`, js: `function kthSmallest(a, k) {        // k counts from 0\n  const pivot = a[Math.floor(Math.random() * a.length)];\n  const less = a.filter((x) => x < pivot);\n  const equal = a.filter((x) => x === pivot);\n  if (k < less.length) return kthSmallest(less, k);\n  if (k < less.length + equal.length) return pivot;\n  const greater = a.filter((x) => x > pivot);\n  return kthSmallest(greater, k - less.length - equal.length);\n}` } },
+      { h: "Quickselect: follow one side", p: "You want only the k-th smallest item. After one partition you know which side it is on. Ignore the other side.\n\nThe work is about n + n/2 + n/4 + ..., which is less than 2n: **O(n) on average**, without sorting anything. The library calls it `nth_element`.", code: `int kthSmallest(const vector<int>& a, int k) { // k from 0
+    int pivot = a[a.size() / 2], same = 0;
+    vector<int> low, high;
+    for (int x : a) {
+        if (x < pivot) low.push_back(x);
+        else if (x > pivot) high.push_back(x);
+        else same++;
+    }
+    int n = low.size();
+    if (k < n) return kthSmallest(low, k);
+    if (k < n + same) return pivot;
+    return kthSmallest(high, k - n - same);
+}
+vector<int> a = {9, 1, 7, 3, 5};
+cout << kthSmallest(a, 1) << " ";
+nth_element(a.begin(), a.begin() + 1, a.end());
+cout << a[1];                    // the library agrees`, out: "3 3" },
     ],
     questions: [
       { t: "mcq", d: 1, q: "You have partitioned an array around a pivot. What is certain?", o: ["The pivot is in its final place", "The pivot is in the middle", "The left part is sorted", "The pivot is at the front"], why: "Everything smaller is to its left and nothing smaller to its right. The two sides are still unsorted, and they may differ in size." },
-      { t: "mcq", d: 1, q: "What is the worst-case running time of quick sort?", o: ["O(n * n)", "O(n log n)", "O(n)", "O(2^n)"], why: "If every pivot is the smallest or largest value, each partition removes only one item." },
+      { t: "mcq", d: 1, q: "What is the worst-case running time of plain quick sort?", o: ["O(n * n)", "O(n log n)", "O(n)", "O(2^n)"], why: "If every pivot is the smallest or largest value, each partition removes only one item." },
       { t: "mcq", d: 1, q: "How do you make bad pivots unlikely, whatever the input looks like?", o: ["Pick the pivot at random", "Always pick the first item", "Always pick the last item", "Pick the largest item"], why: "A fixed position can be bad for a whole class of inputs, such as sorted data. A random choice has no such weakness." },
-      { t: "num", d: 1, q: "`[6, 2, 9, 4, 7]` is partitioned around the pivot 7. At which index does the 7 end up?", a: 3, why: "Three values, 6, 2 and 4, are smaller. They take the indices 0 to 2." },
-      { t: "out", d: 2, q: "The last item is the pivot. What does this print?", code: `a, k = [8, 3, 9, 1, 5], 0\nfor i in range(4):\n    if a[i] < a[4]:\n        a[i], a[k] = a[k], a[i]\n        k += 1\na[4], a[k] = a[k], a[4]\nprint(a)`, o: ["[3, 1, 5, 8, 9]", "[1, 3, 5, 8, 9]", "[3, 1, 5, 9, 8]", "[3, 1, 8, 9, 5]"], why: "3 and 1 move to the front in the order in which they are met, so the left side is not sorted. Then 5 swaps with the 9 at index 2." },
-      { t: "bug", d: 2, q: "Should return the k-th smallest value, k counting from 0. Which line is wrong?", code: `def kth(a, k):\n    p = a[len(a) // 2]\n    low = [x for x in a if x < p]\n    same = [x for x in a if x == p]\n    if k < len(low): return kth(low, k)\n    if k < len(low) + len(same): return p\n    high = [x for x in a if x > p]\n    return kth(high, k)`, line: 8, fix: `    return kth(high, k - len(low) - len(same))`, check: `assert [kth([5, 1, 4, 2, 3], k) for k in range(5)] == [1, 2, 3, 4, 5]\nassert kth([7, 7, 8], 2) == 8`, why: "`low` and `same` were thrown away, and they are all smaller. In the rest, the wanted item has a smaller index." },
-      { t: "order", d: 2, q: "Rebuild a short quick sort that builds new lists.", lines: ["def quick(a):", "    if not a:", "        return []", "    p = a.pop()", "    low = quick([x for x in a if x < p])", "    return low + [p] + quick([x for x in a if x >= p])"], check: `assert quick([3, 1, 2, 3, 0]) == [0, 1, 2, 3, 3]\nassert quick([]) == []\nassert quick([2, 1]) == [1, 2]`, why: "Take the pivot out of the list first. If it stayed in, the `>=` side would never get smaller." },
+      { t: "num", d: 1, q: "`{6, 2, 9, 4, 7}` is partitioned around the pivot 7. At which index does the 7 end up?", a: 3, why: "Three values, 6, 2 and 4, are smaller. They take the indices 0 to 2." },
+      { t: "out", d: 2, q: "The last item is the pivot. What does this print?", code: `vector<int> a = {8, 3, 9, 1, 5};
+int k = 0;
+for (int i = 0; i < 4; i++)
+    if (a[i] < a[4]) swap(a[i], a[k++]);
+swap(a[4], a[k]);
+for (int x : a) cout << x << " ";`, o: ["3 1 5 8 9", "1 3 5 8 9", "3 1 5 9 8", "3 1 8 9 5"], why: "3 and 1 move to the front in the order in which they are met, so the left side is not sorted. Then 5 swaps with the 9 at index 2." },
+      { t: "bug", d: 2, q: "Should return the k-th smallest value, k counting from 0. Which line is wrong?", code: `int kth(const vector<int>& a, int k) {
+    vector<int> low, high;
+    int p = a[a.size() / 2], same = 0;
+    for (int x : a)
+        if (x == p) same++;
+        else (x < p ? low : high).push_back(x);
+    int n = low.size();
+    if (k < n) return kth(low, k);
+    return k < n + same ? p : kth(high, k);
+}`, line: 9, fix: `    return k < n + same ? p : kth(high, k - n - same);`, check: `for (int k = 0; k < 5; k++)
+    assert(kth({5, 1, 4, 2, 3}, k) == k + 1);
+assert(kth({7, 7, 8}, 2) == 8);`, why: "`low` and the copies of p were thrown away, and they are all smaller. In the rest, the wanted item has a smaller index." },
+      { t: "order", d: 2, q: "Rebuild the partition with the last item as pivot. It returns where the pivot ends up.", lines: ["int split(vector<int>& a, int lo, int hi) {", "    int p = a[hi], k = lo;", "    for (int i = lo; i < hi; i++)", "        if (a[i] < p)", "            swap(a[i], a[k++]);", "    swap(a[k], a[hi]);", "    return k;", "}"], check: `vector<int> a = {8, 3, 9, 1, 5}, b = {2, 1};
+assert(split(a, 0, 4) == 2);
+assert(a[2] == 5 && a[0] + a[1] == 4);
+assert(split(b, 0, 1) == 0 && b[0] == 1);`, why: "Collect the small values at the front, and only then swap the pivot into the first place after them." },
       { t: "mcq", d: 2, q: "1,000 **equal** values, and the partition only asks `a[i] < pivot`. How does quick sort do?", o: ["Every split is lopsided: O(n * n)", "It stops after the first pass: O(n)", "It halves as usual: O(n log n)", "It runs for ever on equal values"], why: "Nothing is smaller than the pivot, so one side is always empty. Partitioning into less, equal and greater solves this." },
       { t: "mcq", d: 3, q: "Why is quickselect O(n) on average and not O(n log n)?", o: ["It follows only one side: n + n/2 + ...", "It does not need to partition anything", "It stops when half the items are sorted", "It compares each item only one time"], why: "Quick sort treats both sides, so every level costs n. Quickselect drops one side, and the levels get cheaper." },
       { t: "num", d: 3, q: "Quick sort with the **last** item as pivot runs on 6 different items that are already sorted. How many comparisons with a pivot are made?", a: 15, why: "Each partition removes only the pivot: 5 + 4 + 3 + 2 + 1 = 15. Every possible pair is compared." },
     ],
     code: { title: "The k-th Barge", level: "Medium",
-      prompt: "The lock master wants to know the weight of the **k-th lightest** barge, where `k = 1` means the lightest. Equal weights count separately.\n\nExample: in `[7, 2, 9, 2]` the lightest is 2, the 2nd is 2, the 3rd is 7.\n\n`k` is always valid. Up to 100,000 barges. Sorting everything works, but you need only one of them: can you do it by partitioning?",
-      fn: "kthBarge", args: ["weights", "k"],
+      prompt: "The lock master wants to know the weight of the **k-th lightest** barge, where `k = 1` means the lightest. Equal weights count separately.\n\nExample: in `{7, 2, 9, 2}` the lightest is 2, the 2nd is 2, the 3rd is 7.\n\n`k` is always valid. Up to 300,000 barges. Sorting everything works, and so does `nth_element`. But try it by partitioning yourself: that is the point of this lock.",
+      sig: "int kthBarge(const vector<int>& weights, int k)",
       tests: [{ args: [[7, 2, 9, 2], 3], out: 7 }, { args: [[7, 2, 9, 2], 2], out: 2 }, { args: [[5], 1], out: 5 }, { args: [[3, 1, 2], 3], out: 3 }, { args: [[4, 4, 4, 4], 2], out: 4 }, { args: [[-1, -7, 0, 3], 1], out: -7 }, { args: [[10, 9, 8, 7, 6, 5], 4], out: 8 }, { args: [[1, 2, 3, 4, 5, 6, 7], 5], out: 5 }, { args: [[2, 1, 2, 1, 2, 1], 4], out: 2 }],
-      perf: { make: () => { const a = []; for (let i = 0; i < 100000; i++) a.push(Math.floor(i / 2)); return [a, 1000]; }, note: "100,000 barges that are already in order. A pivot from a fixed end goes quadratic here." },
-      hints: ["Pick a pivot and split the barges into lighter, equal and heavier. Where must the k-th one be?", "Compare k with the sizes of the groups. Only one group is worth looking at further.", "Repeat: if k <= len(lighter), continue there. Else if k <= len(lighter) + len(equal), return the pivot. Else subtract both sizes from k and continue with heavier. Choose the pivot at random."],
-      sol: { py: `import random\n\ndef kthBarge(weights, k):\n    a = weights\n    while True:\n        pivot = random.choice(a)\n        lighter = [x for x in a if x < pivot]\n        equal = sum(x == pivot for x in a)\n        if k <= len(lighter):\n            a = lighter\n        elif k <= len(lighter) + equal:\n            return pivot\n        else:\n            k -= len(lighter) + equal        # these are all skipped\n            a = [x for x in a if x > pivot]`, js: `function kthBarge(weights, k) {\n  let a = weights;\n  while (true) {\n    const pivot = a[Math.floor(Math.random() * a.length)];\n    const lighter = a.filter((x) => x < pivot);\n    const heavier = a.filter((x) => x > pivot);\n    const equal = a.length - lighter.length - heavier.length;\n    if (k <= lighter.length) {\n      a = lighter;\n    } else if (k <= lighter.length + equal) {\n      return pivot;\n    } else {\n      k -= lighter.length + equal;           // these are all skipped\n      a = heavier;\n    }\n  }\n}` },
+      perf: { make: () => { const a = []; for (let i = 0; i < 300000; i++) a.push(Math.floor(i / 2)); return [a, 1000]; }, out: 499, note: "300,000 barges that are already in order. A pivot from a fixed end goes quadratic here.",
+        slow: `int kthBarge(const vector<int>& weights, int k) {
+    vector<int> a = weights;
+    while (true) {
+        int pivot = a.back(), same = 0;
+        vector<int> low, high;
+        for (int x : a) {
+            if (x < pivot) low.push_back(x);
+            else if (x > pivot) high.push_back(x);
+            else same++;
+        }
+        int n = low.size();
+        if (k <= n) a = low;
+        else if (k <= n + same) return pivot;
+        else { k -= n + same; a = high; }
+    }
+}` },
+      hints: ["Pick a pivot and split the barges into lighter, equal and heavier. Where must the k-th one be?", "Compare k with the sizes of the groups. Only one group is worth looking at further.", "Repeat: if k <= size of lighter, continue there. Else if k <= lighter + equal, return the pivot. Else subtract both sizes from k and continue with heavier. Take the pivot from the middle, not from an end."],
+      sol: `int kthBarge(const vector<int>& weights, int k) {
+    vector<int> a = weights;
+    while (true) {
+        // the middle is a good pivot for sorted input
+        int pivot = a[a.size() / 2], same = 0;
+        vector<int> low, high;
+        for (int x : a) {
+            if (x < pivot) low.push_back(x);
+            else if (x > pivot) high.push_back(x);
+            else same++;
+        }
+        int n = low.size();
+        if (k <= n) {
+            a = low;
+        } else if (k <= n + same) {
+            return pivot;
+        } else {
+            k -= n + same;       // these are all skipped
+            a = high;
+        }
+    }
+}`,
       cx: { t: "O(n) on average", s: "O(n)" } },
     side: [{ t: "Minimum Moves to Equal Array Elements II", slug: "minimum-moves-to-equal-array-elements-ii", d: "Medium" }, { t: "Wiggle Sort II", slug: "wiggle-sort-ii", d: "Medium" }],
   },
@@ -103,61 +323,152 @@ Q.levels(7, [
     bug: { name: "Bucket Beetle", blurb: "Sorts three numbers by setting out four billion buckets first." },
     lesson: [
       { h: "Under the n log n limit", p: "Any sort that only **compares** items needs about n log n comparisons in the worst case. That is a proven limit.\n\nBut nobody forces you to compare. If you know that all values are ages from 0 to 120, you can simply count how often each age occurs. A value then tells you by itself where it belongs." },
-      { h: "Counting sort", p: "Keep one counter per possible value. Count everything, then write each value out as often as it was seen. For n items with values 0 to k this takes **O(n + k)**.", key: "The value itself is the index. No comparisons needed.", code: { py: `def counting_sort(a, k):            # values 0..k\n    count = [0] * (k + 1)\n    for x in a:\n        count[x] += 1\n    out = []\n    for value, times in enumerate(count):\n        out += [value] * times\n    return out`, js: `function countingSort(a, k) {       // values 0..k\n  const count = new Array(k + 1).fill(0);\n  for (const x of a) count[x]++;\n  const out = [];\n  count.forEach((times, value) => {\n    for (let t = 0; t < times; t++) out.push(value);\n  });\n  return out;\n}` } },
-      { h: "When does it pay?", p: "The cost depends on n **and** on the range k. A million ages: excellent, k is only 120. Ten phone numbers: terrible, because you would need billions of counters for ten items.\n\nRule of thumb: use it when k is not much larger than n, and the keys are whole numbers (or can be turned into them, like letters).", key: "Counting sort is good only if the range is small compared with n." },
-      { h: "Radix sort: one digit at a time", p: "For larger numbers, sort by the **ones** digit, then by the tens, then the hundreds. Each pass has only 10 buckets. For d digits this takes O(d * (n + 10)).\n\nIt sounds odd to start with the least important digit. It works because each pass is **stable**: numbers with the same tens digit stay in the order of their ones digits.", code: { py: `def radix_sort(a):                  # whole numbers >= 0\n    place = 1\n    while a and max(a) // place > 0:\n        buckets = [[] for _ in range(10)]\n        for x in a:\n            buckets[x // place % 10].append(x)\n        a = [x for b in buckets for x in b]   # keeps the order\n        place *= 10\n    return a`, js: `function radixSort(a) {              // whole numbers >= 0\n  const max = Math.max(0, ...a);\n  for (let place = 1; Math.floor(max / place) > 0; place *= 10) {\n    const buckets = Array.from({ length: 10 }, () => []);\n    for (const x of a) buckets[Math.floor(x / place) % 10].push(x);\n    a = buckets.flat();              // keeps the order\n  }\n  return a;\n}` } },
-      { h: "Watch it work", p: "`[52, 31, 42, 11]`\n\n- by ones: 31, 11, 52, 42\n- by tens: 11, 31, 42, 52\n\nIn the first pass 31 comes before 11, since both end in 1 and 31 came first. In the second pass the tens digit decides, and it puts 11 in front.\n\nIf two numbers have the same tens digit, the earlier pass has already put them in order.", key: "Radix sort needs stable passes, from the least important digit to the most important." },
+      { h: "Counting sort", p: "Keep one counter per possible value. Count everything, then write each value out as often as it was seen. For n items with values 0 to k this takes **O(n + k)**.\n\nThe value is used as an index, so it must really lie between 0 and k. A -1 or a k + 1 in the data would write outside the vector: undefined behaviour.", key: "The value itself is the index. No comparisons needed.", code: `vector<int> countingSort(const vector<int>& a, int k) {
+    vector<int> times(k + 1, 0);      // for values 0..k
+    for (int x : a) times[x]++;
+    vector<int> out;
+    for (int v = 0; v <= k; v++)
+        for (int t = 0; t < times[v]; t++)
+            out.push_back(v);
+    return out;
+}
+for (int x : countingSort({4, 1, 3, 1, 0}, 4))
+    cout << x << " ";`, out: "0 1 1 3 4" },
+      { h: "When does it pay?", p: "The cost depends on n **and** on the range k. A million ages: excellent, k is only 120. Ten phone numbers: terrible, because you would need billions of counters for ten items.\n\nRule of thumb: use it when k is not much larger than n, and the keys are whole numbers (or can be turned into them, like letters with `c - 'a'`).", key: "Counting sort is good only if the range is small compared with n." },
+      { h: "Radix sort: one digit at a time", p: "For larger numbers, sort by the **ones** digit, then by the tens, then the hundreds. Each pass has only 10 buckets. For d digits this takes O(d * (n + 10)).\n\nIt sounds odd to start with the least important digit. It works because each pass is **stable**: numbers with the same tens digit stay in the order of their ones digits.\n\n`place` is a `long long`: after a billion comes ten billion, too much for an `int`.", code: `vector<int> radixSort(vector<int> a) {   // values >= 0
+    int big = 0;
+    for (int x : a) big = max(big, x);
+    for (long long place = 1; place <= big; place *= 10) {
+        vector<vector<int>> bucket(10);
+        for (int x : a) bucket[x / place % 10].push_back(x);
+        a.clear();
+        for (auto& b : bucket)           // keeps the order
+            for (int x : b) a.push_back(x);
+    }
+    return a;
+}
+for (int x : radixSort({170, 45, 75, 90, 2}))
+    cout << x << " ";`, out: "2 45 75 90 170" },
+      { h: "Watch it work", p: "`{52, 31, 42, 11}`\n\n- by ones: 31, 11, 52, 42\n- by tens: 11, 31, 42, 52\n\nIn the first pass 31 comes before 11, since both end in 1 and 31 came first. In the second pass the tens digit decides, and it puts 11 in front.\n\nIf two numbers have the same tens digit, the earlier pass has already put them in order.", key: "Radix sort needs stable passes, from the least important digit to the most important." },
     ],
     questions: [
       { t: "mcq", d: 1, q: "Counting sort on n values between 0 and k takes how long?", o: ["O(n + k)", "O(n * k)", "O(n log n)", "O(k log n)"], why: "One walk over the items to count, one walk over the counters to write the result." },
-      { t: "num", d: 1, q: "The values run from 0 to 9. How many counters does counting sort need?", a: 10, why: "One for every possible value, including 0." },
+      { t: "num", d: 1, q: "The values run from 0 to 9. How many counters does counting sort need?", a: 10, why: "One for every possible value, including 0. With a vector of size 9, `times[9]` would be out of range." },
       { t: "mcq", d: 1, q: "Where does the usual radix sort begin?", o: ["With the ones digit", "With the leading digit", "With the largest number", "With the longest number"], why: "It goes from the least important digit to the most important, so the leading digit has the last word." },
       { t: "mcq", d: 1, q: "Which data suits counting sort best?", o: ["A million ages in years", "Ten numbers up to a billion", "A thousand random decimals", "A hundred full names"], why: "Many items and few possible whole-number values. For ten numbers up to a billion almost every counter would stay empty." },
-      { t: "out", d: 2, q: "What does this print?", code: `count = [0] * 5\nfor x in [3, 1, 4, 1, 3, 3]:\n    count[x] += 1\nfor i in range(1, 5):\n    count[i] += count[i - 1]\nprint(count)`, o: ["[0, 2, 2, 5, 6]", "[0, 2, 0, 3, 1]", "[0, 2, 2, 3, 4]", "[0, 1, 1, 3, 4]"], why: "The counts are 0, 2, 0, 3, 1. Their running sums say how many items are less than or equal to each value." },
-      { t: "bug", d: 2, q: "Should make one radix pass for the digit at `place` (1, 10, 100, ...). Which line is wrong?", code: `def by_digit(a, place):\n    buckets = [[] for _ in range(10)]\n    for x in a:\n        buckets[x // place].append(x)\n    return [x for b in buckets for x in b]`, line: 4, fix: `        buckets[x // place % 10].append(x)`, check: `assert by_digit([170, 45, 75, 90, 2], 10) == [2, 45, 170, 75, 90]\nassert by_digit([31, 52, 11], 1) == [31, 11, 52]`, why: "`x // place` cuts off the digits to the right. You still need `% 10` to drop the digits to the left." },
-      { t: "order", d: 2, q: "Rebuild counting sort for values from 0 to k.", lines: ["def counting(a, k):", "    count = [0] * (k + 1)", "    for x in a:", "        count[x] += 1", "    return [v for v in range(k + 1)", "            for _ in range(count[v])]"], check: `assert counting([3, 1, 0, 3, 1], 3) == [0, 1, 1, 3, 3]\nassert counting([], 2) == []`, why: "Set up the counters, count, then write every value as often as it was seen." },
-      { t: "mcq", d: 2, q: "`[52, 31, 42, 11]` is sorted by the **ones** digit only, with a stable pass. What is the result?", o: ["31, 11, 52, 42", "11, 31, 42, 52", "31, 11, 42, 52", "11, 31, 52, 42"], why: "31 and 11 end in 1, 52 and 42 end in 2. Inside each group the original order stays." },
+      { t: "out", d: 2, q: "What does this print?", code: `vector<int> times(5);
+for (int x : {3, 1, 4, 1, 3, 3}) times[x]++;
+for (int i = 1; i < 5; i++) times[i] += times[i - 1];
+for (int t : times) cout << t << " ";`, o: ["0 2 2 5 6", "0 2 0 3 1", "0 2 2 3 4", "0 1 1 3 4"], why: "The counts are 0, 2, 0, 3, 1. Their running sums say how many items are less than or equal to each value." },
+      { t: "bug", d: 2, q: "Should make one radix pass for the digit at `place` (1, 10, 100, ...). Which line is wrong?", code: `vector<int> byDigit(const vector<int>& a, int place) {
+    vector<vector<int>> bucket(10);
+    for (int x : a)
+        bucket[x / place].push_back(x);
+    vector<int> out;
+    for (auto& b : bucket)
+        for (int x : b) out.push_back(x);
+    return out;
+}`, line: 4, fix: `        bucket[x / place % 10].push_back(x);`, check: `assert((byDigit({170, 45, 75, 90, 2}, 10) == vector<int>{2, 45, 170, 75, 90}));
+assert((byDigit({31, 52, 11}, 1) == vector<int>{31, 11, 52}));`, why: "`x / place` cuts off the digits to the right. You still need `% 10` to drop the digits to the left. Without it, 170 goes into bucket 17, which does not exist." },
+      { t: "order", d: 2, q: "Rebuild counting sort for values from 0 to k.", lines: ["vector<int> counting(const vector<int>& a, int k) {", "    vector<int> out, times(k + 1);", "    for (int x : a) times[x]++;", "    for (int v = 0; v <= k; v++)", "        for (int t = 0; t < times[v]; t++)", "            out.push_back(v);", "    return out;", "}"], check: `assert((counting({3, 1, 0, 3, 1}, 3) == vector<int>{0, 1, 1, 3, 3}));
+assert(counting({}, 2).empty());`, why: "Set up the counters, count, then write every value as often as it was seen." },
+      { t: "mcq", d: 2, q: "`{52, 31, 42, 11}` is sorted by the **ones** digit only, with a stable pass. What is the result?", o: ["31, 11, 52, 42", "11, 31, 42, 52", "31, 11, 42, 52", "11, 31, 52, 42"], why: "31 and 11 end in 1, 52 and 42 end in 2. Inside each group the original order stays." },
       { t: "mcq", d: 3, q: "Why must every pass of radix sort be **stable**?", o: ["Ties must keep the order of earlier passes", "Unstable passes would need more buckets", "Unstable passes would read digits twice", "The largest number must stay at the end"], why: "If two numbers share the current digit, only their order from the earlier passes knows which is smaller." },
       { t: "mcq", d: 3, q: "Sorting needs about n log n **comparisons**. Why does counting sort not break that rule?", o: ["It never compares two items", "It compares only neighbours", "It works only on sorted input", "It sorts only half of the items"], why: "The limit holds for sorts that learn about the order by comparing. Counting sort uses the value as an address." },
     ],
     code: { title: "Half-Finished Radix", level: "Medium",
-      prompt: "The lock machine sorts tickets with radix sort: first by the ones digit, then the tens, then the hundreds, and so on, always keeping ties in their current order. Today it stops early.\n\nGiven whole numbers `tickets` (0 to 1,000,000,000) and `p`, return the list after the first `p` passes. A digit that a number does not have counts as 0. `p` is between 0 and 10.\n\nExample: `[52, 31, 42, 11]` with `p = 1` gives `[31, 11, 52, 42]`.\n\nTry it with ten buckets per pass.",
-      fn: "radixPasses", args: ["tickets", "p"],
+      prompt: "The lock machine sorts tickets with radix sort: first by the ones digit, then the tens, then the hundreds, and so on, always keeping ties in their current order. Today it stops early.\n\nGiven whole numbers `tickets` (0 to 1,000,000,000) and `p`, return the list after the first `p` passes. A digit that a number does not have counts as 0. `p` is between 0 and 10.\n\nExample: `{52, 31, 42, 11}` with `p = 1` gives `{31, 11, 52, 42}`.\n\nTry it with ten buckets per pass.",
+      sig: "vector<int> radixPasses(const vector<int>& tickets, int p)",
       tests: [{ args: [[52, 31, 42, 11], 1], out: [31, 11, 52, 42] }, { args: [[52, 31, 42, 11], 2], out: [11, 31, 42, 52] }, { args: [[170, 45, 75, 90, 2], 2], out: [2, 45, 170, 75, 90] }, { args: [[], 3], out: [] }, { args: [[9, 8, 7], 0], out: [9, 8, 7] }, { args: [[100, 1, 10], 1], out: [100, 10, 1] }, { args: [[100, 1, 10], 3], out: [1, 10, 100] }, { args: [[5, 5, 15, 5], 1], out: [5, 5, 15, 5] }, { args: [[1000000000, 7, 999999999], 10], out: [7, 999999999, 1000000000] }, { args: [[1000000000, 7, 999999999], 9], out: [1000000000, 7, 999999999] }],
-      hints: ["Write one pass first: put every number into the bucket of its digit, then empty the buckets in order.", "The digit at place 1, 10, 100, ... is `x // place % 10`. In JavaScript use Math.floor for the division.", "place = 1. Repeat p times: make 10 empty buckets, append each number to the bucket of its digit, join the buckets into a new list, multiply place by 10."],
-      sol: { py: `def radixPasses(tickets, p):\n    a, place = tickets[:], 1\n    for _ in range(p):\n        buckets = [[] for _ in range(10)]\n        for x in a:\n            buckets[x // place % 10].append(x)\n        a = [x for b in buckets for x in b]   # ties keep their order\n        place *= 10\n    return a`, js: `function radixPasses(tickets, p) {\n  let a = tickets.slice(), place = 1;\n  for (let pass = 0; pass < p; pass++) {\n    const buckets = Array.from({ length: 10 }, () => []);\n    for (const x of a) buckets[Math.floor(x / place) % 10].push(x);\n    a = buckets.flat();                       // ties keep their order\n    place *= 10;\n  }\n  return a;\n}` },
+      hints: ["Write one pass first: put every number into the bucket of its digit, then empty the buckets in order.", "The digit at place 1, 10, 100, ... is `x / place % 10`. After ten passes `place` is ten billion, so make it a `long long`.", "place = 1. Repeat p times: make 10 empty buckets, push each number into the bucket of its digit, write the buckets back one after the other, multiply place by 10."],
+      sol: `vector<int> radixPasses(const vector<int>& tickets, int p) {
+    vector<int> a = tickets;
+    long long place = 1;              // reaches 10^10
+    for (int pass = 0; pass < p; pass++) {
+        vector<vector<int>> bucket(10);
+        for (int x : a) bucket[x / place % 10].push_back(x);
+        a.clear();
+        for (auto& b : bucket)        // ties keep their order
+            for (int x : b) a.push_back(x);
+        place *= 10;
+    }
+    return a;
+}`,
       cx: { t: "O(p * (n + 10))", s: "O(n)" } },
     side: [{ t: "Relative Sort Array", slug: "relative-sort-array", d: "Easy" }, { t: "H-Index", slug: "h-index", d: "Medium" }, { t: "Maximum Gap", slug: "maximum-gap", d: "Medium" }],
   },
 
   { n: 65,
     goal: "Tell a sort what to compare, and rely on ties keeping their order.",
-    bug: { name: "Lexi Locust", blurb: "Puts 10 before 9, because \"1\" comes before \"9\". Nobody gave it a comparator." },
+    bug: { name: "Lexi Locust", blurb: "Keeps its numbers as text, so \"10\" lands before \"9\". Nobody gave it a comparator." },
     lesson: [
-      { h: "Sort by what?", p: "In real programs you rarely sort bare numbers. You sort ducks by age or files by size. So you tell the sort which **key** to look at.\n\nCareful in JavaScript: without a comparator, `sort()` turns everything into text. `[10, 9, 1]` becomes `[1, 10, 9]`. For numbers always pass a function.", code: { py: `ducks = [{"name": "Moss", "age": 3}, {"name": "Fern", "age": 1}]\nducks.sort(key=lambda d: d["age"])        # youngest first\nducks.sort(key=lambda d: -d["age"])       # oldest first\n\nprint(sorted([10, 9, 1]))                  # [1, 9, 10]`, js: `const ducks = [{ name: "Moss", age: 3 }, { name: "Fern", age: 1 }];\nducks.sort((a, b) => a.age - b.age);      // youngest first\nducks.sort((a, b) => b.age - a.age);      // oldest first\n\nconsole.log([10, 9, 1].sort((a, b) => a - b));   // [1, 9, 10]` } },
-      { h: "What a comparator says", p: "A comparator `(a, b)` returns a number:\n\n- **negative**: a goes first\n- **positive**: b goes first\n- **zero**: a tie\n\nReturning `a > b` is a common mistake. That is only true or false, so \"smaller\" and \"equal\" look the same to the sort. The answers must also fit together: if a goes before b and b before c, then a must go before c.", key: "Negative: a first. Positive: b first. Zero: a tie." },
-      { h: "Stable means ties keep their order", p: "A **stable** sort leaves items with equal keys in the order they had. Python's sort is stable, and so is JavaScript's in all current engines. Merge sort and insertion sort are stable. The usual quick sort and heap sort are not.\n\nThat gives you a trick: to sort by age, and by name within the same age, sort by **name first**, then by age.", key: "With a stable sort, sort by the least important key first." },
-      { h: "Several keys at once", p: "Usually it is easier to compare everything in one go. In Python, return a tuple as the key: the second entry counts only if the first ones are equal. In JavaScript, join the comparisons with `||`: a tie gives 0, and 0 lets the next comparison decide.", code: { py: `# most wins first, then name A to Z\nteams = [("Reeds", 2), ("Ash", 5), ("Moss", 2)]\nteams.sort(key=lambda t: (-t[1], t[0]))\nprint(teams)     # Ash 5, Moss 2, Reeds 2`, js: `// most wins first, then name A to Z\nconst teams = [["Reeds", 2], ["Ash", 5], ["Moss", 2]];\nteams.sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1));\nconsole.log(teams);     // Ash 5, Moss 2, Reeds 2` } },
-      { h: "When no key will do", p: "Join `[3, 30, 34]` into the largest number. No single value per item tells you the order. But for **two** items it is easy: compare `\"3\" + \"30\"` with `\"30\" + \"3\"`. 330 beats 303, so 3 goes first.\n\nThat is a rule for pairs, a true comparator. Python wraps it with `functools.cmp_to_key`. JavaScript takes it as it is.", key: "If you can only judge pairs, write a comparator." },
+      { h: "Sort by what?", p: "`sort(a.begin(), a.end())` uses `<`. For numbers that means smallest first. For strings it means alphabetical, so the text \"10\" comes before \"9\".\n\nIn real programs you rarely sort bare numbers. You sort ducks by age or files by size. A struct of your own has no `<`, so you pass a third argument: a **comparator** that says which of two items goes first.", code: `struct Duck { string name; int age; };
+vector<Duck> d = {{"Moss", 3}, {"Fern", 1}, {"Ash", 2}};
+sort(d.begin(), d.end(), [](const Duck& a, const Duck& b) {
+    return a.age < b.age;          // youngest first
+});
+for (const Duck& x : d) cout << x.name << " ";`, out: "Fern Ash Moss" },
+      { h: "What a comparator says", p: "A comparator `(a, b)` answers one question: **must a stand before b?** It returns `true` or `false`. For the opposite order, write `>`.\n\nIt must be strict. For two equal items the answer is `false` both ways: neither has to go first. With `<=` you claim that each of them goes first. That breaks the rules of `sort`: undefined behaviour, and it can even run past the end of the array.\n\nThe answers must also fit together: if a goes before b and b before c, then a goes before c.", key: "true means: a goes first. Always < or >, never <= or >=." },
+      { h: "Stable means ties keep their order", p: "A **stable** sort leaves items with equal keys in the order they had. `sort` does **not** promise that. `stable_sort` does, and it is called in the same way.\n\nMerge sort and insertion sort are stable. The usual quick sort is not, and neither is heap sort (you meet it at level 77).\n\nStability gives you a trick: to sort by age, and by name within the same age, sort by **name first**, then stably by age.", key: "sort may reorder ties, stable_sort never does. Sort by the least important key first." },
+      { h: "Several keys at once", p: "Usually it is easier to compare everything in one go: if the first key differs, it decides. If not, look at the next one.\n\nA `pair` already works like that. `<` on pairs compares `first`, and `second` only on a tie. So a plain `sort` on pairs needs no comparator, as long as you want both parts to go upwards.", code: `vector<pair<string, int>> t;
+t = {{"Reeds", 2}, {"Ash", 5}, {"Moss", 2}};
+sort(t.begin(), t.end(), [](const auto& a, const auto& b) {
+    if (a.second != b.second)
+        return a.second > b.second;  // most wins first
+    return a.first < b.first;        // then name A to Z
+});
+for (const auto& [name, wins] : t)
+    cout << name << " " << wins << ", ";`, out: "Ash 5, Moss 2, Reeds 2," },
+      { h: "When no key will do", p: "Join `{3, 30, 34}` into the largest number. No single value per item tells you the order. But for **two** items it is easy: compare `\"3\" + \"30\"` with `\"30\" + \"3\"`. 330 beats 303, so 3 goes first.\n\nThat is a rule for pairs, and a comparator is just that: keep the numbers as strings and return `a + b > b + a`.", key: "If you can only judge pairs, let the comparator judge pairs." },
     ],
     questions: [
       { t: "mcq", d: 1, q: "What does a stable sort promise?", o: ["Items with equal keys keep their order", "Sorted input is returned unchanged in O(1)", "The running time is the same every time", "No item moves further than it has to"], why: "Stability is only about ties. It says nothing about speed." },
-      { t: "mcq", d: 1, q: "What is the result of `[10, 9, 1].sort()` in JavaScript?", o: ["[1, 10, 9]", "[1, 9, 10]", "[10, 9, 1]", "[9, 10, 1]"], why: "Without a comparator the values are compared as text, and \"10\" comes before \"9\"." },
-      { t: "mcq", d: 1, q: "A comparator `(a, b)` returns a negative number. What does that mean?", o: ["a goes before b", "b goes before a", "a and b are equal", "a is below zero"], why: "Think of `a - b`: it is negative exactly when a is smaller, and the smaller one goes first." },
-      { t: "mcq", d: 1, q: "Which of these is stable in its usual form?", o: ["Merge sort", "Quick sort", "Heap sort", "Selection sort"], why: "On a tie, the merge takes the item from the left half. The other three make long swaps that can carry an item past an equal one." },
-      { t: "out", d: 2, q: "What does this print?", code: `d = [("Moss", 3), ("Fern", 1), ("Ash", 3), ("Reed", 1)]\nd.sort(key=lambda x: x[1])\nprint([x[0] for x in d])`, o: ["['Fern', 'Reed', 'Moss', 'Ash']", "['Fern', 'Reed', 'Ash', 'Moss']", "['Moss', 'Ash', 'Fern', 'Reed']", "['Ash', 'Fern', 'Moss', 'Reed']"], why: "Only the number is compared. Within a tie the original order stays, so Moss is still in front of Ash." },
-      { t: "bug", d: 2, q: "Should sort by score, highest first, and ties by name A to Z. Which line is wrong?", code: `def rank(players):\n    def key(p):\n        name, score = p\n        return (score, name)\n    return sorted(players, key=key)`, line: 4, fix: `        return (-score, name)`, check: `assert rank([("b", 2), ("a", 2), ("c", 9)]) == [("c", 9), ("a", 2), ("b", 2)]`, why: "This sorts the lowest score first. `reverse=True` would fix the scores but turn the names around as well. A minus flips only the score." },
-      { t: "order", d: 2, q: "Sort (name, age) pairs by age, and by name within the same age, with two stable sorts.", lines: ["def rank(ducks):", "    ducks = sorted(ducks, key=lambda d: d[0])", "    ducks = sorted(ducks, key=lambda d: d[1])", "    return ducks"], check: `assert rank([("b", 2), ("c", 1), ("a", 2)]) == [("c", 1), ("a", 2), ("b", 2)]`, why: "The last sort decides. It keeps ties in place, so the names must already be in order when it starts." },
-      { t: "mcq", d: 2, q: "Sort words by length, and words of the same length alphabetically. Which Python key is right?", o: ["(len(w), w)", "(w, len(w))", "len(w) + w", "len(w)"], why: "Tuples are compared from left to right. With only `len(w)`, words of the same length would keep their old order." },
-      { t: "mcq", d: 3, q: "A JavaScript comparator returns `a > b`. What is the problem?", o: ["\"Smaller\" and \"equal\" look the same", "The array comes out in reverse order", "The sort refuses to start at all", "Only text can be compared this way"], why: "false counts as 0, which means a tie. The sort is never told that a should go before b, and the result may be wrong." },
+      { t: "mcq", d: 1, q: "You call `sort` on the **strings** \"10\", \"9\", \"1\" without a comparator. What is the order now?", o: ["1, 10, 9", "1, 9, 10", "10, 9, 1", "9, 10, 1"], why: "Strings are compared letter by letter, and '1' comes before '9'. How long they are matters only if one is the beginning of the other." },
+      { t: "mcq", d: 1, q: "Your comparator is called with (a, b) and returns `true`. What does that mean?", o: ["a goes before b", "b goes before a", "a and b are equal", "a and b must be swapped"], why: "Think of `a < b`: it is true exactly when a is smaller, and the smaller one goes first." },
+      { t: "mcq", d: 1, q: "Which of these is stable in its usual form? (You meet heap sort at level 77.)", o: ["Merge sort", "Quick sort", "Heap sort", "Selection sort"], why: "On a tie, the merge takes the item from the left half. The other three make long swaps that can carry an item past an equal one." },
+      { t: "out", d: 2, q: "What does this print?", code: `using P = pair<string, int>;
+bool byAge(const P& a, const P& b) {
+    return a.second < b.second;
+}
+vector<P> d = {{"Moss", 3}, {"Fern", 1}};
+d.push_back({"Ash", 3});
+d.push_back({"Reed", 1});
+stable_sort(d.begin(), d.end(), byAge);
+for (const P& x : d) cout << x.first << " ";`, o: ["Fern Reed Moss Ash", "Fern Reed Ash Moss", "Moss Ash Fern Reed", "Ash Fern Moss Reed"], why: "Only the number is compared. `stable_sort` keeps the original order within a tie, so Moss is still in front of Ash." },
+      { t: "bug", d: 2, q: "Used by `sort`: highest score first, and ties by name A to Z. Which line is wrong?", code: `using P = pair<string, int>;       // name, score
+bool before(const P& a, const P& b) {
+    if (a.second != b.second)
+        return a.second < b.second;
+    return a.first < b.first;
+}`, line: 4, fix: `        return a.second > b.second;`, check: `vector<P> v = {{"b", 2}, {"a", 2}, {"c", 9}};
+sort(v.begin(), v.end(), before);
+assert((v == vector<P>{{"c", 9}, {"a", 2}, {"b", 2}}));`, why: "This puts the lowest score first. Turning the whole result around would fix the scores but spoil the names. Only the score comparison must change." },
+      { t: "order", d: 2, q: "Sort (name, age) pairs by age, and by name within the same age, with two sorts in a row.", lines: ["using P = pair<string, int>;", "bool byAge(const P& a, const P& b) {", "    return a.second < b.second;", "}", "void rankDucks(vector<P>& d) {", "    sort(d.begin(), d.end());", "    stable_sort(d.begin(), d.end(), byAge);", "}"], check: `vector<P> d = {{"b", 2}, {"c", 1}, {"a", 2}};
+rankDucks(d);
+assert((d == vector<P>{{"c", 1}, {"a", 2}, {"b", 2}}));`, why: "The last sort decides. It keeps ties in place, so the names must already be in order when it starts. The plain `sort` compares the pairs by name first." },
+      { t: "mcq", d: 2, q: "Sort words by length, and words of the same length alphabetically. What should the comparator return?", o: ["pair(a.size(), a) < pair(b.size(), b)", "pair(a, a.size()) < pair(b, b.size())", "a.size() < b.size() && a < b", "a.size() <= b.size()"], why: "Pairs are compared from left to right: length first, then the word. With `&&`, \"b\" would not go before \"aa\", although it is shorter." },
+      { t: "mcq", d: 3, q: "A comparator for `sort` returns `a <= b`. What is the problem?", o: ["Equal items break the rules of sort", "The array comes out in reverse order", "It makes the sort stable, but slow", "It does not compile, `sort` needs `<`"], why: "For equal items it says \"a first\" and \"b first\" at the same time. That is undefined behaviour: `sort` may even read past the end of the array." },
       { t: "mcq", d: 3, q: "Join 3, 30 and 34 into the largest number. How do you decide the order of 3 and 30?", o: ["Compare 330 with 303", "Compare 3 with 30 as numbers", "Compare \"3\" with \"30\" as text", "Compare how many digits they have"], why: "Put them together both ways and see which is larger. As plain text \"30\" is the larger one, yet 30 first would give 303." },
     ],
     code: { title: "Regatta Results", level: "Medium",
-      prompt: "The regatta is over. Each entry in `ducks` is `[name, wins, time]`. Rank them:\n\n- more wins first\n- if wins are equal, the **smaller** time first\n- if time is equal as well, by name from A to Z\n\nReturn the list of names, best duck first. Names are different and use lowercase letters only.\n\nExample: `[\"moss\", 2, 50]`, `[\"fern\", 3, 70]`, `[\"ash\", 2, 45]` gives `[\"fern\", \"ash\", \"moss\"]`.",
-      fn: "rankDucks", args: ["ducks"],
-      tests: [{ args: [[["moss", 2, 50], ["fern", 3, 70], ["ash", 2, 45]]], out: ["fern", "ash", "moss"] }, { args: [[["b", 1, 9], ["a", 1, 9]]], out: ["a", "b"] }, { args: [[["x", 0, 100], ["y", 10, 100], ["z", 9, 1]]], out: ["y", "z", "x"] }, { args: [[]], out: [] }, { args: [[["solo", 0, 0]]], out: ["solo"] }, { args: [[["c", 5, 10], ["b", 5, 9], ["a", 5, 100]]], out: ["b", "c", "a"] }, { args: [[["reed", 1, 5], ["reeds", 1, 5], ["ree", 1, 5]]], out: ["ree", "reed", "reeds"] }, { args: [[["d", 2, 3], ["c", 2, 3], ["b", 3, 9], ["a", 1, 1]]], out: ["b", "c", "d", "a"] }],
-      hints: ["You need one rule that looks at three things, one after the other.", "Python: a tuple as key, with a minus to turn round the wins. JavaScript: join three comparisons with `||`.", "Key: (-wins, time, name). Comparator: b.wins - a.wins || a.time - b.time || (a.name < b.name ? -1 : 1). Then keep only the names."],
-      sol: { py: `def rankDucks(ducks):\n    # minus: more wins first. time and name go upwards.\n    ranked = sorted(ducks, key=lambda d: (-d[1], d[2], d[0]))\n    return [name for name, wins, time in ranked]`, js: `function rankDucks(ducks) {\n  return [...ducks]\n    .sort((a, b) => b[1] - a[1] || a[2] - b[2] || (a[0] < b[0] ? -1 : 1))  // a tie (0) moves on\n    .map(([name]) => name);\n}` },
+      prompt: "The regatta is over. Duck number `i` is called `names[i]`, has `wins[i]` wins and needed `times[i]` seconds. Rank the ducks:\n\n- more wins first\n- if wins are equal, the **smaller** time first\n- if time is equal as well, by name from A to Z\n\nReturn the names, best duck first. Names are different and use lowercase letters only. The three lists have the same length.\n\nExample: names `{\"moss\", \"fern\", \"ash\"}`, wins `{2, 3, 2}`, times `{50, 70, 45}` gives `{\"fern\", \"ash\", \"moss\"}`.\n\nIf you sort one list alone, the others no longer fit to it. So what should you sort?",
+      sig: "vector<string> rankDucks(const vector<string>& names, const vector<int>& wins, const vector<int>& times)",
+      tests: [{ args: [["moss", "fern", "ash"], [2, 3, 2], [50, 70, 45]], out: ["fern", "ash", "moss"] }, { args: [["b", "a"], [1, 1], [9, 9]], out: ["a", "b"] }, { args: [["x", "y", "z"], [0, 10, 9], [100, 100, 1]], out: ["y", "z", "x"] }, { args: [[], [], []], out: [] }, { args: [["solo"], [0], [0]], out: ["solo"] }, { args: [["c", "b", "a"], [5, 5, 5], [10, 9, 100]], out: ["b", "c", "a"] }, { args: [["reed", "reeds", "ree"], [1, 1, 1], [5, 5, 5]], out: ["ree", "reed", "reeds"] }, { args: [["d", "c", "b", "a"], [2, 2, 3, 1], [3, 3, 9, 1]], out: ["b", "c", "d", "a"] }],
+      hints: ["You need one rule that looks at three things, one after the other.", "Sort the **indices** 0 to n - 1. The comparator gets two indices i and j and looks up their wins, times and names. A lambda with `[&]` can see the three lists.", "In the comparator: if wins differ, return wins[i] > wins[j]. If times differ, return times[i] < times[j]. Otherwise return names[i] < names[j]. At the end, turn the sorted indices into names."],
+      sol: `vector<string> rankDucks(const vector<string>& names,
+                         const vector<int>& wins,
+                         const vector<int>& times) {
+    vector<int> order(names.size());
+    iota(order.begin(), order.end(), 0);    // 0, 1, 2, ...
+    sort(order.begin(), order.end(), [&](int i, int j) {
+        if (wins[i] != wins[j]) return wins[i] > wins[j];
+        if (times[i] != times[j]) return times[i] < times[j];
+        return names[i] < names[j];
+    });
+    vector<string> ranked;
+    for (int i : order) ranked.push_back(names[i]);
+    return ranked;
+}`,
       cx: { t: "O(n log n)", s: "O(n)" } },
     side: [{ t: "Largest Number", slug: "largest-number", d: "Medium" }, { t: "Custom Sort String", slug: "custom-sort-string", d: "Medium" }, { t: "Rank Teams by Votes", slug: "rank-teams-by-votes", d: "Medium" }],
   },
@@ -167,30 +478,95 @@ Q.levels(7, [
     bug: { name: "Infinite Midge", blurb: "Sets lo to mid instead of mid + 1, and looks at the same spot for ever." },
     lesson: [
       { h: "Open the book in the middle", p: "You look for a name in a sorted list of a million. Look at the middle one. If your name comes later, the whole first half is out, half a million names at a single glance. Do the same with the rest.\n\nHow often can you halve a million until one is left? About 20 times. For a billion it is about 30.", key: "Each look halves the range: O(log n)." },
-      { h: "The code", p: "`lo` and `hi` are the first and last index that can still hold the target. While that range is not empty, look at its middle and throw away the half that cannot contain the target.", code: { py: `def find(a, target):\n    lo, hi = 0, len(a) - 1\n    while lo <= hi:               # range not empty\n        mid = (lo + hi) // 2\n        if a[mid] == target:\n            return mid\n        if a[mid] < target:\n            lo = mid + 1          # mid and all before it are out\n        else:\n            hi = mid - 1          # mid and all after it are out\n    return -1`, js: `function find(a, target) {\n  let lo = 0, hi = a.length - 1;\n  while (lo <= hi) {              // range not empty\n    const mid = Math.floor((lo + hi) / 2);\n    if (a[mid] === target) return mid;\n    if (a[mid] < target) lo = mid + 1;   // mid and all before it are out\n    else hi = mid - 1;                   // mid and all after it are out\n  }\n  return -1;\n}` } },
+      { h: "The code", p: "`lo` and `hi` are the first and last index that can still hold the target. While that range is not empty, look at its middle and throw away the half that cannot contain the target.", code: `int find(const vector<int>& a, int target) {
+    int lo = 0, hi = (int)a.size() - 1;
+    while (lo <= hi) {                // range not empty
+        int mid = lo + (hi - lo) / 2;
+        if (a[mid] == target) return mid;
+        if (a[mid] < target)
+            lo = mid + 1;   // mid and all before it are out
+        else
+            hi = mid - 1;   // mid and all after it are out
+    }
+    return -1;
+}
+cout << find({1, 4, 6, 9, 13}, 9) << " "
+     << find({1, 4, 6, 9, 13}, 5);`, out: "3 -1" },
       { h: "The promise behind the loop", p: "One sentence stays true all the time: **if the target is in the list, its index is between lo and hi.** Such a promise is called an invariant.\n\nCheck each line against it. May I set `lo = mid + 1`? Yes, because `a[mid]` is too small, and so is everything before it. When the range is empty, the promise says that the target is not there.", key: "If the target exists, it is between lo and hi. Every update must keep that true." },
-      { h: "Three classic slips", p: "- `while lo < hi` with these bounds skips the last candidate. A list of one item is never looked at.\n- `lo = mid` or `hi = mid` may leave the range as it was. Then the loop never ends.\n- In Java or C, `lo + hi` can exceed the largest integer. Write `lo + (hi - lo) / 2`. Python and JavaScript do not have this problem at normal sizes." },
-      { h: "When may you use it?", p: "The data must be **sorted** by the thing you search for, and you need fast access to the middle. An array has that, a linked list does not.\n\nSorting only for one search does not pay: O(n log n) against a plain O(n) scan. For many searches it does.", code: { py: `from bisect import bisect_left\n\ndef find(a, target):              # the library way\n    i = bisect_left(a, target)\n    return i if i < len(a) and a[i] == target else -1`, js: `// JavaScript has no built-in binary search.\n// indexOf and includes scan the whole array: O(n).\nconst a = [2, 5, 8, 12];\nconsole.log(a.indexOf(8));        // 2, found by walking` } },
+      { h: "Three classic slips", p: "- `while (lo < hi)` with these bounds skips the last candidate. A list of one item is never looked at.\n- `lo = mid` or `hi = mid` may leave the range as it was. Then the loop never ends.\n- `(lo + hi) / 2` looks harmless, but `lo + hi` can pass the largest `int`, 2,147,483,647. That is undefined behaviour, and in practice mid becomes negative. `lo + (hi - lo) / 2` is the same middle without the large sum.", key: "Write mid = lo + (hi - lo) / 2, always." },
+      { h: "When may you use it?", p: "The data must be **sorted** by the thing you search for, and you need fast access to the middle. A vector has that, a linked list does not.\n\nSorting only for one search does not pay: O(n log n) against a plain O(n) scan. For many searches it does.\n\nThe library has it too. `binary_search` tells you only yes or no. `lower_bound` gives you a place, as an iterator: subtract `a.begin()` to get the index. The next level is about it.", code: `vector<int> a = {2, 5, 8, 12};
+cout << binary_search(a.begin(), a.end(), 8) << " ";
+auto it = lower_bound(a.begin(), a.end(), 8);
+cout << it - a.begin();`, out: "1 2" },
     ],
     questions: [
       { t: "num", d: 1, q: "A sorted list has 15 items. How many items does binary search look at in the worst case?", a: 4, why: "After each look 7, then 3, then 1 candidates remain, and the last one is looked at too." },
       { t: "mcq", d: 1, q: "What must be true of the list before you can use binary search?", o: ["It is sorted", "It has no repeated values", "Its length is a power of two", "It holds only positive numbers"], why: "Only sorted order lets you discard a half after looking at a single item." },
       { t: "mcq", d: 1, q: "The list is ascending and `a[mid]` is smaller than the target. What is the next step?", o: ["lo = mid + 1", "hi = mid - 1", "lo = mid - 1", "hi = mid + 1"], why: "mid and everything before it are too small, so the search goes on to the right of mid." },
       { t: "mcq", d: 1, q: "The list grows from 1 million to 2 million items. How many more looks are needed at most?", o: ["1", "2", "20", "1 million"], why: "One more look halves 2 million back to 1 million." },
-      { t: "out", d: 2, q: "Which values are looked at? What does this print?", code: `a, t, seen = [2, 5, 8, 12, 16, 23, 38], 16, []\nlo, hi = 0, 6\nwhile lo <= hi:\n    mid = (lo + hi) // 2\n    seen.append(a[mid])\n    if a[mid] == t: break\n    if a[mid] < t: lo = mid + 1\n    else: hi = mid - 1\nprint(seen)`, o: ["[12, 23, 16]", "[12, 16]", "[12, 38, 16]", "[2, 12, 16]"], why: "Index 3 holds 12, too small. The middle of 4 to 6 is index 5 with 23, too large. Only index 4 is left." },
-      { t: "bug", d: 2, q: "Should return the index of t, or -1. Which line is wrong?", code: `def find(a, t):\n    lo, hi = 0, len(a) - 1\n    while lo < hi:\n        mid = (lo + hi) // 2\n        if a[mid] == t: return mid\n        if a[mid] < t: lo = mid + 1\n        else: hi = mid - 1\n    return -1`, line: 3, fix: `    while lo <= hi:`, check: `assert find([4], 4) == 0\nassert find([1, 3, 5], 5) == 2\nassert find([1, 3], 2) == -1`, why: "When lo equals hi, one candidate is still unchecked. With `<` the loop gives up before looking at it." },
-      { t: "multi", d: 2, q: "The loop is `while lo <= hi`. Which updates always make the range smaller? Pick all.", o: ["lo = mid + 1", "hi = mid - 1", "lo = mid", "hi = mid"], n: 2, why: "mid lies inside the range. If you keep it, a range of one item never changes and the loop runs for ever." },
-      { t: "mcq", d: 2, q: "You search for 7 in `[1, 3, 5, 9, 11]`. The loop `while lo <= hi` ends without a hit. What is lo?", o: ["3, where 7 would be inserted", "2, the last smaller value", "5, just past the end", "0, because nothing was found"], why: "At the end lo is the first index whose value is larger than 7. That is useful, as the next level shows." },
-      { t: "mcq", d: 3, q: "Why do Java and C programmers write `lo + (hi - lo) / 2` ?", o: ["lo + hi may be too large for an int", "It rounds up, not down", "It also works on unsorted arrays", "It saves one comparison per step"], why: "Both forms give the same middle. The sum can overflow for huge arrays, and the index then becomes negative." },
+      { t: "out", d: 2, q: "Which values are looked at? What does this print?", code: `vector<int> a = {2, 5, 8, 12, 16, 23, 38};
+int lo = 0, hi = 6, t = 16;
+while (lo <= hi) {
+    int mid = lo + (hi - lo) / 2;
+    cout << a[mid] << " ";
+    if (a[mid] == t) break;
+    if (a[mid] < t) lo = mid + 1;
+    else hi = mid - 1;
+}`, o: ["12 23 16", "12 16", "12 38 16", "2 12 16"], why: "Index 3 holds 12, too small. The middle of 4 to 6 is index 5 with 23, too large. Only index 4 is left." },
+      { t: "bug", d: 2, q: "Should return the index of t, or -1. Which line is wrong?", code: `int find(const vector<int>& a, int t) {
+    int lo = 0, hi = (int)a.size() - 1;
+    while (lo < hi) {
+        int mid = lo + (hi - lo) / 2;
+        if (a[mid] == t) return mid;
+        if (a[mid] < t) lo = mid + 1;
+        else hi = mid - 1;
+    }
+    return -1;
+}`, line: 3, fix: `    while (lo <= hi) {`, check: `assert(find({4}, 4) == 0);
+assert(find({1, 3, 5}, 5) == 2);
+assert(find({1, 3}, 2) == -1);`, why: "When lo equals hi, one candidate is still unchecked. With `<` the loop gives up before looking at it." },
+      { t: "multi", d: 2, q: "The loop is `while (lo <= hi)`. Which updates always make the range smaller? Pick all.", o: ["lo = mid + 1", "hi = mid - 1", "lo = mid", "hi = mid"], n: 2, why: "mid lies inside the range. If you keep it, a range of one item never changes and the loop runs for ever." },
+      { t: "mcq", d: 2, q: "You search for 7 in `{1, 3, 5, 9, 11}`. The loop `while (lo <= hi)` ends without a hit. What is lo?", o: ["3, where 7 would be inserted", "2, the last smaller value", "5, just past the end", "0, because nothing was found"], why: "At the end lo is the first index whose value is larger than 7. That is useful, as the next level shows." },
+      { t: "mcq", d: 3, q: "Why do C++ programmers write `lo + (hi - lo) / 2` and not `(lo + hi) / 2` ?", o: ["lo + hi may be too large for an int", "It rounds up, not down", "It also works on unsorted arrays", "It saves one comparison per step"], why: "Both forms give the same middle. But the sum can overflow for large bounds, and signed overflow is undefined behaviour." },
       { t: "mcq", d: 3, q: "Why is binary search a poor fit for a sorted **linked list**?", o: ["Reaching the middle means walking there", "A linked list cannot be kept in order", "The nodes cannot be compared by value", "It would only work in a circular list"], why: "The comparisons would be few, but every jump to the middle costs O(n) steps. You need access by index." },
     ],
     code: { title: "Down the Lock Stairs", level: "Easy",
-      prompt: "The locks go downhill. `heights` lists their water levels from top to bottom, so the values are strictly **descending**.\n\nFor each level in `wanted`, find the index of the lock with exactly that level, or `-1` if there is none. Return the list of answers.\n\nExample: `heights = [9, 7, 4, 1]`, `wanted = [4, 8]` gives `[2, -1]`.\n\nUp to 50,000 locks and 50,000 wanted levels. Walking down the stairs for each of them is too slow.",
-      fn: "findLocks", args: ["heights", "wanted"],
+      prompt: "The locks go downhill. `heights` lists their water levels from top to bottom, so the values are strictly **descending**.\n\nFor each level in `wanted`, find the index of the lock with exactly that level, or `-1` if there is none. Return the list of answers.\n\nExample: `heights = {9, 7, 4, 1}`, `wanted = {4, 8}` gives `{2, -1}`.\n\nUp to 200,000 locks and 200,000 wanted levels. Walking down the stairs for each of them is too slow.",
+      sig: "vector<int> findLocks(const vector<int>& heights, const vector<int>& wanted)",
       tests: [{ args: [[9, 7, 4, 1], [4, 8]], out: [2, -1] }, { args: [[9, 7, 4, 1], [9, 1]], out: [0, 3] }, { args: [[5], [5, 4, 6]], out: [0, -1, -1] }, { args: [[], [3]], out: [-1] }, { args: [[8, 2], []], out: [] }, { args: [[10, 0, -10], [-10, 0, 10, 5]], out: [2, 1, 0, -1] }, { args: [[6, 5, 4, 3, 2, 1], [6, 5, 4, 3, 2, 1]], out: [0, 1, 2, 3, 4, 5] }, { args: [[100, 50], [50, 50, 100]], out: [1, 1, 0] }, { args: [[3, 2, 1], [0, 4]], out: [-1, -1] }],
-      perf: { make: () => { const h = [], w = []; for (let i = 0; i < 50000; i++) { h.push(200000 - 2 * i); w.push(100002 + i); } return [h, w]; }, note: "50,000 locks and 50,000 questions. One full walk per question is billions of steps." },
+      perf: { make: () => { const h = [], w = []; for (let i = 0; i < 200000; i++) { h.push(800000 - 2 * i); w.push(400002 + i); } return [h, w]; }, note: "200,000 locks and 200,000 questions. One full walk per question is billions of steps.",
+        slow: `vector<int> findLocks(const vector<int>& h,
+                      const vector<int>& wanted) {
+    vector<int> out;
+    for (int level : wanted) {
+        int at = -1;
+        for (int i = 0; i < (int)h.size() && at < 0; i++)
+            if (h[i] == level) at = i;
+        out.push_back(at);
+    }
+    return out;
+}` },
       hints: ["Write a binary search for one wanted level, then call it for each.", "The order is reversed. If the middle value is too large, on which side is the target?", "lo = 0, hi = n - 1. While lo <= hi: if heights[mid] equals the level, return mid. If heights[mid] is larger, go right: lo = mid + 1. Otherwise hi = mid - 1."],
-      sol: { py: `def findLocks(heights, wanted):\n    def find(level):\n        lo, hi = 0, len(heights) - 1\n        while lo <= hi:\n            mid = (lo + hi) // 2\n            if heights[mid] == level:\n                return mid\n            if heights[mid] > level:    # descending: smaller ones are right\n                lo = mid + 1\n            else:\n                hi = mid - 1\n        return -1\n    return [find(level) for level in wanted]`, js: `function findLocks(heights, wanted) {\n  function find(level) {\n    let lo = 0, hi = heights.length - 1;\n    while (lo <= hi) {\n      const mid = Math.floor((lo + hi) / 2);\n      if (heights[mid] === level) return mid;\n      if (heights[mid] > level) lo = mid + 1;   // descending: smaller ones are right\n      else hi = mid - 1;\n    }\n    return -1;\n  }\n  return wanted.map(find);\n}` },
+      sol: `int findLevel(const vector<int>& heights, int level) {
+    int lo = 0, hi = (int)heights.size() - 1;
+    while (lo <= hi) {
+        int mid = lo + (hi - lo) / 2;
+        if (heights[mid] == level) return mid;
+        if (heights[mid] > level)
+            lo = mid + 1;      // smaller levels are right
+        else
+            hi = mid - 1;
+    }
+    return -1;
+}
+
+vector<int> findLocks(const vector<int>& heights,
+                      const vector<int>& wanted) {
+    vector<int> out;
+    for (int level : wanted)
+        out.push_back(findLevel(heights, level));
+    return out;
+}`,
       cx: { t: "O(q log n) for q wanted levels", s: "O(1) besides the result" } },
     side: [{ t: "Binary Search", slug: "binary-search", d: "Easy" }, { t: "Guess Number Higher or Lower", slug: "guess-number-higher-or-lower", d: "Easy" }, { t: "Search a 2D Matrix", slug: "search-a-2d-matrix", d: "Medium" }],
   },

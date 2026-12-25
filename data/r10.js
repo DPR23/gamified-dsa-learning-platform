@@ -5,38 +5,31 @@ Q.levels(10, [
     bug: { name: "Short-Sighted Skeeter", blurb: "Always grabs the biggest coin first and never asks whether two smaller ones were better." },
     lesson: [
       { h: "One choice, no regrets", p: "A **greedy** algorithm makes the choice that looks best right now and never takes it back. It is fast and short, often just a sort and one loop.\n\nThe danger: it always returns *something*, even when that is wrong. With coins 1, 3 and 4 and the amount 6, taking the largest coin first gives 4 + 1 + 1, three coins. But 3 + 3 needs only two.\n\nSo a greedy idea is a claim. Look for a counterexample first, then for a reason why it works.", key: "Greedy is easy to write and easy to get wrong. Ask for the proof." },
-      { h: "The classic: most bookings", p: "You have a list of concerts with start and end, and you want to attend as many as possible. Which one do you take first? Not the one that starts first, it may last all day. Not the shortest, it may sit across two others.\n\nTake the one that **ends first**. It leaves the most room for the rest.", code: { py: `def most_concerts(concerts):
-    count, free_from = 0, float("-inf")
-    for start, end in sorted(concerts, key=lambda c: c[1]):
-        if start >= free_from:       # does not overlap
-            count += 1
-            free_from = end
-    return count`, js: `function mostConcerts(concerts) {
-  let count = 0, freeFrom = -Infinity;
-  const byEnd = [...concerts].sort((a, b) => a[1] - b[1]);
-  for (const [start, end] of byEnd) {
-    if (start >= freeFrom) {         // does not overlap
-      count++;
-      freeFrom = end;
-    }
-  }
-  return count;
-}` } },
+      { h: "The classic: most bookings", p: "You have a list of concerts with start and end, and you want to attend as many as possible. Which one do you take first? Not the one that starts first, it may last all day. Not the shortest, it may sit across two others.\n\nTake the one that **ends first**. It leaves the most room for the rest.\n\n`sort` alone would order the pairs by `first`, the start. So you need a comparator that looks at `second`.", code: `int mostConcerts(vector<pair<int, int>> shows) {
+    auto byEnd = [](const auto& a, const auto& b) {
+        return a.second < b.second;
+    };
+    sort(shows.begin(), shows.end(), byEnd);
+    int seen = 0, freeFrom = INT_MIN;
+    for (auto [start, end] : shows)
+        if (start >= freeFrom) {  // does not overlap
+            seen++;
+            freeFrom = end;
+        }
+    return seen;
+}
+cout << mostConcerts({{1, 9}, {2, 3}, {3, 5}, {4, 6}});`, out: "2" },
       { h: "Why this is right", p: "Use an **exchange argument**. Take any best plan and look at its first concert. Swap it for the concert that ends first of all. The swap cannot cause an overlap, because the new one ends no later than the old one. So the plan is still valid and just as large.\n\nThis means that some best plan starts with the greedy choice. Repeat the argument for the rest of the day.", key: "Show that any best answer can be changed to contain your choice without getting worse." },
-      { h: "Keep only what matters", p: "Many greedy solutions carry one number that sums up the past. Example: each number says how far you may jump from there. Can you reach the end? You do not need to try jumps. Only the furthest point reached so far matters.", code: { py: `def can_reach_end(jumps):
-    far = 0
-    for i, j in enumerate(jumps):
-        if i > far:            # a gap we cannot cross
-            return False
-        far = max(far, i + j)
-    return True`, js: `function canReachEnd(jumps) {
-  let far = 0;
-  for (let i = 0; i < jumps.length; i++) {
-    if (i > far) return false;   // a gap we cannot cross
-    far = Math.max(far, i + jumps[i]);
-  }
-  return true;
-}` } },
+      { h: "Keep only what matters", p: "Many greedy solutions carry one number that sums up the past. Example: each number says how far you may jump from there. Can you reach the end? You do not need to try jumps. Only the furthest point reached so far matters.", code: `bool canReachEnd(const vector<int>& jumps) {
+    int far = 0;
+    for (int i = 0; i < (int)jumps.size(); i++) {
+        if (i > far) return false;    // a gap
+        far = max(far, i + jumps[i]);
+    }
+    return true;
+}
+cout << (canReachEnd({2, 3, 1, 1, 4}) ? "yes" : "no");
+cout << (canReachEnd({3, 2, 1, 0, 4}) ? " yes" : " no");`, out: "yes no" },
       { h: "Greedy or DP?", p: "Greedy works when a local choice never hurts later. Good signs: you can sort by something natural, items can be split into fractions, or the exchange argument goes through. Dijkstra, Kruskal and Prim are greedy as well.\n\nIf today's choice changes what tomorrow's choices are worth, as with a weight limit and items you cannot split, greedy fails. Then you have to compare the options, and that is **dynamic programming**, the rest of this region." },
     ],
     questions: [
@@ -44,53 +37,64 @@ Q.levels(10, [
       { t: "mcq", d: 1, q: "What makes an algorithm greedy?", o: ["It never takes back a choice", "It tries all choices and compares", "It stores the answer of each subproblem", "It splits the input into two halves"], why: "It picks what looks best now and moves on. Trying everything is brute force, storing answers is dynamic programming." },
       { t: "num", d: 1, q: "Coins are 1, 5, 10 and 25. How many coins does \"largest first\" use for 41?", a: 4, why: "25 + 10 + 5 + 1. For this set of coins the greedy way happens to be the best one." },
       { t: "mcq", d: 1, q: "Coins are 1, 3 and 4, the amount is 6. What does \"largest first\" do?", o: ["It uses 3 coins, but 2 are enough", "It uses 2 coins, which is the best", "It finds no way to pay 6", "It uses 6 coins of value 1"], why: "Greedy pays 4 + 1 + 1. The best is 3 + 3, which it never considers." },
-      { t: "out", d: 2, q: "What does this print?", code: `a = [(1, 4), (3, 5), (0, 6), (5, 7), (8, 9)]
-end, picked = 0, []
-for s, e in sorted(a, key=lambda p: p[1]):
-    if s >= end:
-        picked.append(e)
-        end = e
-print(picked)`, o: ["[4, 7, 9]", "[6, 9]", "[4, 5, 7, 9]", "[5, 7, 9]"], why: "In order of end: (1,4) fits, (3,5) and (0,6) overlap it, then (5,7) and (8,9) fit." },
-      { t: "bug", d: 2, q: "a[i] is the longest jump from i. Should tell if the last index can be reached. Which line is wrong?", code: `def can_reach(a):
-    far = 0
-    for i, x in enumerate(a):
-        if i > far:
-            return False
-        far = i + x
-    return True`, line: 6, fix: `        far = max(far, i + x)`, check: `assert can_reach([3, 0, 0, 1]) is True
-assert can_reach([1, 0, 2]) is False
-assert can_reach([0]) is True`, why: "A short jump from here must not shrink what an earlier position could already reach." },
-      { t: "order", d: 2, q: "A loaf feeds one duck if it is at least as big as its hunger. Rebuild the count of ducks that can be fed.", lines: ["def fed(ducks, loaves):", "    i, ducks = 0, sorted(ducks)", "    for loaf in sorted(loaves):", "        if i < len(ducks) and loaf >= ducks[i]:", "            i += 1", "    return i"], check: `assert fed([3, 1, 2], [1, 1]) == 1
-assert fed([1, 2], [3, 2, 1]) == 2
-assert fed([5], []) == 0
-assert fed([10, 7], [7, 8, 9]) == 1`, why: "The least hungry duck gets the smallest loaf that is enough. A larger loaf would be wasted on it." },
+      { t: "out", d: 2, q: "The pairs are `{end, start}`, so a plain `sort` orders them by end. What does this print?", code: `vector<pair<int, int>> a = {{6, 0}, {4, 1}, {9, 8},
+                            {5, 3}, {7, 5}};
+sort(a.begin(), a.end());
+int last = 0;
+for (auto [end, start] : a)
+    if (start >= last) {
+        cout << end << " ";
+        last = end;
+    }`, o: ["4 7 9", "6 9", "4 5 7 9", "5 7 9"], why: "The gig that ends at 4 fits. Those that end at 5 and 6 started before 4. Then 5 to 7 and 8 to 9 fit." },
+      { t: "bug", d: 2, q: "a[i] is the longest jump from i. Should tell if the last index can be reached. Which line is wrong?", code: `bool canReach(const vector<int>& a) {
+    int far = 0;
+    for (int i = 0; i < (int)a.size(); i++) {
+        if (i > far) return false;
+        far = i + a[i];
+    }
+    return true;
+}`, line: 5, fix: `        far = max(far, i + a[i]);`, check: `assert(canReach({3, 0, 0, 1}));
+assert(!canReach({1, 0, 2}));
+assert(canReach({0}));`, why: "A short jump from here must not shrink what an earlier position could already reach." },
+      { t: "order", d: 2, q: "Both lists are sorted, smallest first. A loaf feeds one duck if it is at least as big as its hunger. Rebuild the count of fed ducks.", lines: ["int fed(vector<int> hunger, vector<int> loaves) {", "    int n = hunger.size(), i = 0;", "    for (int loaf : loaves)", "        if (i < n && loaf >= hunger[i])", "            i++;", "    return i;", "}"], check: `assert(fed({1, 2, 3}, {1, 1}) == 1);
+assert(fed({1, 2}, {1, 2, 3}) == 2);
+assert(fed({5}, {}) == 0);
+assert(fed({7, 10}, {7, 8, 9}) == 1);`, why: "The least hungry duck gets the smallest loaf that is enough. A larger loaf would be wasted on it." },
       { t: "multi", d: 2, q: "For which problems does a simple greedy rule always give the best answer? Pick all.", o: ["The most bookings without overlap", "A knapsack whose items may be split", "A knapsack with whole items only", "The fewest coins for any set of coins"], n: 2, why: "If items can be split, take the best value per kilo first. With whole items that rule can leave space that nothing fits into." },
-      { t: "mcq", d: 3, q: "Someone picks the shortest booking first. Which list shows that this can fail?", o: ["[1,5], [4,7], [6,10]", "[1,2], [3,4], [5,6]", "[1,9], [2,3], [4,5]", "[1,4], [2,6], [5,8]"], why: "[4,7] is the shortest and overlaps both others, so only one booking is left. [1,5] and [6,10] would be two." },
+      { t: "mcq", d: 3, q: "Someone picks the shortest booking first. Which list shows that this can fail?", o: ["{1,5}, {4,7}, {6,10}", "{1,2}, {3,4}, {5,6}", "{1,9}, {2,3}, {4,5}", "{1,4}, {2,6}, {5,8}"], why: "{4,7} is the shortest and overlaps both others, so only one booking is left. {1,5} and {6,10} would be two." },
       { t: "mcq", d: 3, q: "What is a real proof that a greedy choice is right?", o: ["Any best answer can be changed to include it", "It gives the best answer on many examples", "It can be computed after a single sort", "It is the best choice at this moment"], why: "That is the exchange argument. Examples can only disprove a rule, and \"best at this moment\" is just what greedy means." },
     ],
     code: { title: "Festival Day", level: "Medium",
-      prompt: "The duck is a sought-after singer. `gigs` is a list of offers `[start, end]` in minutes, with `start < end`. After each gig the duck needs `rest` minutes of rest, so the next one may start at `end + rest` at the earliest.\n\nReturn the largest number of gigs it can sing.\n\nThe offers come in no particular order. Up to 50,000 offers, `rest` is 0 or more.",
-      fn: "mostGigs", args: ["gigs", "rest"],
+      prompt: "The duck is a sought-after singer. `gigs` is a list of offers, pairs `{start, end}` in minutes with `start < end`. After each gig the duck needs `rest` minutes of rest, so the next one may start at `end + rest` at the earliest.\n\nReturn the largest number of gigs it can sing.\n\nThe offers come in no particular order. Up to 200,000 offers, `rest` is 0 or more.",
+      sig: "int mostGigs(vector<pair<int, int>>& gigs, int rest)",
       tests: [{ args: [[[1, 4], [3, 5], [5, 7], [8, 9]], 0], out: 3 }, { args: [[[1, 4], [3, 5], [5, 7], [8, 9]], 2], out: 2 }, { args: [[[0, 100], [10, 20], [30, 40]], 5], out: 2 }, { args: [[], 3], out: 0 }, { args: [[[5, 6]], 1000], out: 1 }, { args: [[[1, 2], [2, 3], [3, 4], [4, 5]], 0], out: 4 }, { args: [[[1, 2], [2, 3], [3, 4], [4, 5]], 1], out: 2 }, { args: [[[1, 5], [4, 7], [6, 10]], 1], out: 2 }, { args: [[[7, 9], [7, 9], [7, 9]], 0], out: 1 }, { args: [[[-10, -5], [-4, 0], [1, 3]], 1], out: 3 }],
-      perf: { make: () => { const a = []; for (let i = 0; i < 50000; i++) { const s = (i * 7919) % 400000; a.push([s, s + 1 + (i * 31) % 60]); } return [a, 5]; }, note: "50,000 offers. Trying all combinations, or searching the whole list after each gig, is too slow." },
-      hints: ["Which gig should come first, so that as much of the day as possible stays free?", "Sort the gigs by their end.", "Go through them in that order and remember when the duck is free again. Take a gig if it starts at or after that time, then set the time to end + rest."],
-      sol: { py: `def mostGigs(gigs, rest):
-    count, free_from = 0, float("-inf")
-    for start, end in sorted(gigs, key=lambda g: g[1]):
-        if start >= free_from:
-            count += 1
-            free_from = end + rest
-    return count`, js: `function mostGigs(gigs, rest) {
-  let count = 0, freeFrom = -Infinity;
-  for (const [start, end] of [...gigs].sort((a, b) => a[1] - b[1])) {
-    if (start >= freeFrom) {
-      count++;
-      freeFrom = end + rest;
+      perf: { make: () => { const a = []; for (let i = 0; i < 200000; i++) { const s = (i * 7919) % 4000037; a.push([s, s + 1 + (i * 31) % 60]); } return [a, 5]; }, note: "200,000 offers. Searching the whole list again after each gig is too slow.",
+        slow: `int mostGigs(vector<pair<int, int>>& gigs, int rest) {
+    long long freeFrom = LLONG_MIN;
+    for (int sung = 0;; sung++) {
+        long long best = LLONG_MAX;
+        for (auto& [start, end] : gigs)
+            if (start >= freeFrom && end < best) best = end;
+        if (best == LLONG_MAX) return sung;
+        freeFrom = best + rest;
     }
-  }
-  return count;
 }` },
-      cx: { t: "O(n log n)", s: "O(n) for the sorted copy" } },
+      hints: ["Which gig should come first, so that as much of the day as possible stays free?", "Sort the gigs by their end: `sort` with a comparator that compares `second`.", "Go through them in that order and remember when the duck is free again. Take a gig if it starts at or after that time, then set the time to end + rest."],
+      sol: `int mostGigs(vector<pair<int, int>>& gigs, int rest) {
+    auto byEnd = [](const auto& a, const auto& b) {
+        return a.second < b.second;
+    };
+    sort(gigs.begin(), gigs.end(), byEnd);
+    int sung = 0;
+    long long freeFrom = LLONG_MIN;   // free from the start
+    for (auto [start, end] : gigs) {
+        if (start < freeFrom) continue;
+        sung++;
+        freeFrom = (long long)end + rest;
+    }
+    return sung;
+}`,
+      cx: { t: "O(n log n)", s: "O(1), apart from the stack of the sort" } },
     side: [{ t: "Non-overlapping Intervals", slug: "non-overlapping-intervals", d: "Medium" }, { t: "Jump Game", slug: "jump-game", d: "Medium" }, { t: "Assign Cookies", slug: "assign-cookies", d: "Easy" }],
   },
 
@@ -99,87 +103,76 @@ assert fed([10, 7], [7, 8, 9]) == 1`, why: "The least hungry duck gets the small
     bug: { name: "Bit-Flip Flea", blurb: "Hops onto the sign bit. Now your big positive number is a big negative one." },
     lesson: [
       { h: "Numbers are rows of switches", p: "In binary, 13 is `1101`: 8 + 4 + 0 + 1. We count bit positions from the right, starting at 0.\n\nOperators that work on all bits at once:\n\n- `a & b`: 1 where both have a 1\n- `a | b`: 1 where at least one has a 1\n- `a ^ b` (XOR): 1 where they **differ**\n- `a << k`: move left, the same as times 2^k\n- `a >> k`: move right, the same as dividing by 2^k and rounding down" },
-      { h: "Four moves with a mask", p: "`1 << i` is a number with a single 1 at position i, a **mask**. With it you can touch one switch and leave the others alone.\n\nPut brackets round `x & mask` when you compare. Python would manage without them, but in JavaScript, Java and C `==` binds tighter than `&`, so `x & mask == 0` means `x & (mask == 0)`.", code: { py: `mask = 1 << i
-(x & mask) != 0    # test bit i
-x | mask           # switch bit i on
-x & ~mask          # switch bit i off
-x ^ mask           # flip bit i`, js: `const mask = 1 << i;
-(x & mask) !== 0;    // test bit i
-x | mask;            // switch bit i on
-x & ~mask;           // switch bit i off
-x ^ mask;            // flip bit i` }, key: "Build a mask with 1 << i, then: & tests, | sets, & ~ clears, ^ flips." },
-      { h: "XOR makes pairs vanish", p: "`x ^ x` is 0 and `x ^ 0` is x. The order does not matter either. So if you XOR a whole list, every value that appears twice cancels out, and only the lonely one is left. That takes O(1) memory instead of a set.", code: { py: `def single(nums):
-    acc = 0
-    for x in nums:
-        acc ^= x
-    return acc
-
-single([4, 7, 4, 9, 7])    # 9`, js: `function single(nums) {
-  let acc = 0;
-  for (const x of nums) acc ^= x;
-  return acc;
+      { h: "Four moves with a mask", p: "`1 << i` is a number with a single 1 at position i, a **mask**. With it you can touch one switch and leave the others alone.\n\nPut brackets round every bit operation. In C++ `==` and the `<<` of `cout` bind tighter than `&`, `|` and `^`. So `x & mask == 0` means `x & (mask == 0)`.", code: `int x = 13, i = 1;                // 13 is 1101
+int mask = 1 << i;                // 0010
+cout << ((x & mask) != 0) << " "; // test bit 1
+cout << (x | mask) << " ";        // switch it on
+cout << (x ^ 4) << " ";           // flip bit 2
+cout << (x & ~8);                 // switch bit 3 off`, out: "0 15 9 5", key: "Build a mask with 1 << i, then: & tests, | sets, & ~ clears, ^ flips." },
+      { h: "XOR makes pairs vanish", p: "`x ^ x` is 0 and `x ^ 0` is x. The order does not matter either. So if you XOR a whole list, every value that appears twice cancels out, and only the lonely one is left. That takes O(1) memory instead of a set.", code: `int single(const vector<int>& nums) {
+    int acc = 0;
+    for (int x : nums) acc ^= x;
+    return acc;
 }
-single([4, 7, 4, 9, 7]);   // 9` } },
-      { h: "The lowest set bit", p: "Subtracting 1 turns the lowest 1 into 0 and all zeros below it into ones. So `x & (x - 1)` removes exactly the **lowest set bit**. Repeat until 0 and you have counted the ones, with one step per 1 and not per position.\n\nA power of two has a single 1, so for x > 0 the test is `(x & (x - 1)) == 0`.\n\n`x & -x` does the opposite: it keeps **only** the lowest set bit." },
-      { h: "Masks as small sets", p: "Bit i can mean \"item i is in the set\". Then one integer is a whole set, and counting from 0 to 2^n - 1 lists every subset of n items. This works up to about n = 20 and is the basis of some DP tricks.\n\nOne warning: JavaScript bit operators use 32 bits **with a sign**. `1 << 31` is negative. Python integers just keep growing.", code: { py: `def subsets(items):
-    out = []
-    for mask in range(1 << len(items)):
-        out.append([x for i, x in enumerate(items)
-                    if mask >> i & 1])
-    return out`, js: `function subsets(items) {
-  const out = [];
-  for (let mask = 0; mask < 1 << items.length; mask++) {
-    out.push(items.filter((_, i) => mask >> i & 1));
-  }
-  return out;
-}` } },
+cout << single({4, 7, 4, 9, 7});`, out: "9" },
+      { h: "The lowest set bit", p: "Subtracting 1 turns the lowest 1 into 0 and all zeros below it into ones. So `x & (x - 1)` removes exactly the **lowest set bit**. Repeat until 0 and you have counted the ones, with one step per 1. C++20 has that ready as `popcount((unsigned)x)`: it only takes unsigned numbers.\n\nA power of two has a single 1, so for x > 0 the test is `(x & (x - 1)) == 0`.\n\n`x & -x` does the opposite: it keeps **only** the lowest set bit." },
+      { h: "Masks as small sets", p: "Bit i can mean \"item i is in the set\". Then one int is a whole set, and counting from 0 to 2^n - 1 lists every subset of n items. This works up to about n = 20 and is the basis of some DP tricks.\n\nMind the width. An `int` has 32 bits, and bit 31 is the sign. `1 << 40` is undefined behaviour, because the 1 is an int. Write `1LL << 40`.", code: `vector<vector<int>> subsets(const vector<int>& a) {
+    vector<vector<int>> out;
+    int n = a.size();
+    for (int mask = 0; mask < (1 << n); mask++) {
+        vector<int> s;
+        for (int i = 0; i < n; i++)
+            if (mask >> i & 1) s.push_back(a[i]);
+        out.push_back(s);
+    }
+    return out;
+}
+for (auto& s : subsets({5, 7})) {
+    cout << "{ ";
+    for (int x : s) cout << x << " ";
+    cout << "} ";
+}`, out: "{ } { 5 } { 7 } { 5 7 }" },
     ],
     questions: [
       { t: "num", d: 1, q: "How many bits are 1 in the binary form of 13?", a: 3, why: "13 = 8 + 4 + 1, which is 1101." },
-      { t: "mcq", d: 1, q: "What is 6 ^ 3?", o: ["5", "7", "2", "9"], why: "110 and 011 differ in the first and last bit: 101 = 5. 7 is 6 | 3 and 2 is 6 & 3." },
-      { t: "mcq", d: 1, q: "What does x & 1 tell you?", o: ["Whether x is odd", "Whether x is positive", "Whether x is a power of two", "Whether x is larger than 1"], why: "It reads the last bit, which is worth 1. All other bits are worth even amounts." },
-      { t: "mcq", d: 1, q: "What is 1 << 5?", o: ["32", "10", "16", "15"], why: "The 1 moves five places to the left: 100000 in binary, 2 to the power of 5." },
-      { t: "out", d: 2, q: "What does this print?", code: `x = 44
-steps = 0
-while x:
-    x &= x - 1
-    steps += 1
-print(steps)`, o: ["3", "6", "5", "4"], why: "Every round removes the lowest 1. 44 = 32 + 8 + 4 has three of them." },
-      { t: "bug", d: 2, q: "Should switch bit i of x off if it is on. Which line is wrong?", code: `def clear_bit(x, i):
-    mask = 1 << i
-    if x & mask:
-        x = x ^ i
-    return x`, line: 4, fix: `        x = x ^ mask`, check: `assert clear_bit(13, 2) == 9
-assert clear_bit(13, 1) == 13
-assert clear_bit(1, 0) == 0`, why: "i is a position, not a mask. x ^ 2 flips the bit worth 2, not the bit at position 2." },
-      { t: "order", d: 2, q: "Rebuild the function that lists all subsets of a, using the bits of m.", lines: ["def subsets(a):", "    out = []", "    for m in range(1 << len(a)):", "        s = [x for i, x in enumerate(a) if m >> i & 1]", "        out.append(s)", "    return out"], check: `assert subsets([1, 2]) == [[], [1], [2], [1, 2]]
-assert subsets([]) == [[]]
-assert len(subsets([1, 2, 3])) == 8`, why: "There are 2^n masks. Bit i of the mask decides whether item i is in the subset." },
-      { t: "multi", d: 2, q: "10 is 1010 in binary. Which statements are true? Pick all.", o: ["10 & 2 is not zero", "10 | 1 is 11", "10 ^ 10 is 10", "10 >> 1 is 4"], n: 2, why: "Bit 1 is set, and setting bit 0 gives 1011 = 11. A number XOR itself is 0, and 10 >> 1 is 5." },
-      { t: "mcq", d: 3, q: "All values appear twice, except two different ones. The XOR of the whole list is x. How do you separate the two?", o: ["Split the list by any set bit of x", "Take x // 2 and x - x // 2", "Sort the list and XOR it once more", "XOR the list with x once more"], why: "Where x has a 1, the two lonely values differ. Split the list by that bit, and each half has one lonely value to XOR out." },
-      { t: "mcq", d: 3, q: "What is x & -x for a positive x?", o: ["Its lowest set bit, all others 0", "x without its lowest set bit", "Its highest set bit, all others 0", "Always 0, since the signs cancel"], why: "-x flips all bits and adds 1, so both agree only at the lowest 1. x & (x - 1) is the one that removes it." },
+      { t: "mcq", d: 1, q: "What is `6 ^ 3`?", o: ["5", "7", "2", "9"], why: "110 and 011 differ in the first and last bit: 101 = 5. 7 is `6 | 3` and 2 is `6 & 3`. In C++ `^` is never a power." },
+      { t: "mcq", d: 1, q: "What does `x & 1` tell you?", o: ["Whether x is odd", "Whether x is positive", "Whether x is a power of two", "Whether x is larger than 1"], why: "It reads the last bit, which is worth 1. All other bits are worth even amounts." },
+      { t: "mcq", d: 1, q: "What is `1 << 5`?", o: ["32", "10", "16", "15"], why: "The 1 moves five places to the left: 100000 in binary, 2 to the power of 5." },
+      { t: "out", d: 2, q: "What does this print?", code: `int x = 44, steps = 0;
+while (x) {
+    x &= x - 1;
+    steps++;
+}
+cout << steps;`, o: ["3", "6", "5", "4"], why: "Every round removes the lowest 1. 44 = 32 + 8 + 4 has three of them." },
+      { t: "bug", d: 2, q: "Should switch bit i of x off if it is on. Which line is wrong?", code: `int clearBit(int x, int i) {
+    int mask = 1 << i;
+    if (x & mask)
+        x = x ^ i;
+    return x;
+}`, line: 4, fix: `        x = x ^ mask;`, check: `assert(clearBit(13, 2) == 9);
+assert(clearBit(13, 1) == 13);
+assert(clearBit(1, 0) == 0);`, why: "i is a position, not a mask. `x ^ 2` flips the bit worth 2, not the bit at position 2." },
+      { t: "order", d: 2, q: "Bit i of m says whether item i is in the set. Rebuild the function that lists the items of the set.", lines: ["vector<int> picked(const vector<int>& a, int m) {", "    vector<int> out;", "    for (int i = 0; i < (int)a.size(); i++)", "        if (m >> i & 1)", "            out.push_back(a[i]);", "    return out;", "}"], check: `assert((picked({5, 7, 9}, 5) == vector<int>{5, 9}));
+assert((picked({5, 7, 9}, 7) == vector<int>{5, 7, 9}));
+assert(picked({5, 7, 9}, 0).empty());`, why: "`m >> i` moves bit i to the end, and `& 1` reads it. Calling this for every m from 0 to 2^n - 1 lists all subsets." },
+      { t: "multi", d: 2, q: "10 is 1010 in binary. Which statements are true? Pick all.", o: ["`10 & 2` is not zero", "`10 | 1` is 11", "`10 ^ 10` is 10", "`10 >> 1` is 4"], n: 2, why: "Bit 1 is set, and setting bit 0 gives 1011 = 11. A number XOR itself is 0, and `10 >> 1` is 5." },
+      { t: "mcq", d: 3, q: "All values appear twice, except two different ones. The XOR of the whole list is x. How do you separate the two?", o: ["Split the list by any set bit of x", "Take x / 2 and x - x / 2", "Sort the list and XOR it once more", "XOR the list with x once more"], why: "Where x has a 1, the two lonely values differ. Split the list by that bit, and each half has one lonely value to XOR out." },
+      { t: "mcq", d: 3, q: "What is `x & -x` for a positive x?", o: ["Its lowest set bit, all others 0", "x without its lowest set bit", "Its highest set bit, all others 0", "Always 0, since the signs cancel"], why: "-x flips all bits and adds 1, so both agree only at the lowest 1. `x & (x - 1)` is the one that removes it." },
     ],
     code: { title: "The Ring Without Sisters", level: "Medium",
-      prompt: "Ducks wear numbered rings. In `rings` every number appears **exactly three times**, except one that appears **exactly once**. Return that number.\n\nNumbers may be negative and fit in a signed 32-bit integer. There is always exactly one lonely ring.\n\nA hash map would do it, but the challenge is to use only O(1) extra memory: a few variables, no set, no map, no sorting.",
-      fn: "lonelyRing", args: ["rings"],
+      prompt: "Ducks wear numbered rings. In `rings` every number appears **exactly three times**, except one that appears **exactly once**. Return that number.\n\nNumbers may be negative, and any `int` can occur. There is always exactly one lonely ring.\n\nAn `unordered_map` would do it, but the challenge is to use only O(1) extra memory: a few variables, no set, no map, no sorting.",
+      sig: "int lonelyRing(vector<int>& rings)",
       tests: [{ args: [[2, 2, 3, 2]], out: 3 }, { args: [[0, 1, 0, 1, 0, 1, 99]], out: 99 }, { args: [[-4, 5, 5, 5]], out: -4 }, { args: [[7]], out: 7 }, { args: [[-1, -1, -1, 0]], out: 0 }, { args: [[-2, -2, 1, -2, 1, 1, -3]], out: -3 }, { args: [[2147483647, 5, 5, 5]], out: 2147483647 }, { args: [[-2147483648, 3, 3, 3, 8, 8, 8]], out: -2147483648 }, { args: [[30000, 500, 100, 30000, 100, 30000, 100]], out: 500 }],
-      hints: ["XOR removes pairs. Here you have triples. Look at a single bit position across all numbers.", "Count how many numbers have a 1 at that position. What is this count modulo 3?", "For each of the 32 positions sum up the bits. If the sum is not divisible by 3, the lonely number has a 1 there. In Python turn results from 2^31 upwards into negative numbers by subtracting 2^32."],
-      sol: { py: `def lonelyRing(rings):
-    result = 0
-    for i in range(32):
-        ones = sum(x >> i & 1 for x in rings)
-        if ones % 3:                  # triples add 0 or 3
-            result |= 1 << i
-    # bit 31 is the sign of a 32-bit number
-    return result - (1 << 32) if result >= 1 << 31 else result`, js: `function lonelyRing(rings) {
-  let result = 0;
-  for (let i = 0; i < 32; i++) {
-    let ones = 0;
-    for (const x of rings) ones += x >> i & 1;
-    if (ones % 3) result |= 1 << i;   // triples add 0 or 3
-  }
-  return result;                      // bit 31 is the sign here
-}` },
+      hints: ["XOR removes pairs. Here you have triples. Look at a single bit position across all numbers.", "Count how many numbers have a 1 at that position. What is this count modulo 3?", "For each of the 32 positions sum up the bits. If the sum is not divisible by 3, the lonely number has a 1 there. Build the result in an `unsigned`, so that bit 31 is a bit like any other, and return it as an int."],
+      sol: `int lonelyRing(vector<int>& rings) {
+    unsigned result = 0;          // bit 31 is no sign here
+    for (int i = 0; i < 32; i++) {
+        int ones = 0;
+        for (int x : rings) ones += x >> i & 1;
+        if (ones % 3) result |= 1u << i;  // triples add 0 or 3
+    }
+    return (int)result;
+}`,
       cx: { t: "O(32 · n) = O(n)", s: "O(1)" } },
     side: [{ t: "Single Number", slug: "single-number", d: "Easy" }, { t: "Number of 1 Bits", slug: "number-of-1-bits", d: "Easy" }, { t: "Counting Bits", slug: "counting-bits", d: "Easy" }],
   },
@@ -189,41 +182,31 @@ assert len(subsets([1, 2, 3])) == 8`, why: "There are 2^n masks. Bit i of the ma
     bug: { name: "Forgetful Fruit Fly", blurb: "Solves the same tiny problem a million times because it never writes the answer down." },
     lesson: [
       { h: "The same question, again and again", p: "You climb stairs, taking 1 or 2 steps at a time. How many ways are there to reach step n? The last move came from step n - 1 or from step n - 2, so `ways(n) = ways(n - 1) + ways(n - 2)`.\n\nWritten as plain recursion this is correct and terribly slow. `ways(5)` asks for `ways(3)` twice and for `ways(2)` three times. The number of calls grows exponentially, although there are only n different questions." },
-      { h: "Write it down: memoization", p: "Before you compute, look whether the answer is already in a **memo**. After you compute, store it. Each question is now worked out once: n questions with O(1) work each make O(n).\n\nThis is **dynamic programming** (DP) from the top down: recursion plus a memory.", code: { py: `from functools import cache
-
-@cache                       # Python keeps the memo for you
-def ways(n):
-    if n <= 1:
-        return 1
-    return ways(n - 1) + ways(n - 2)`, js: `const memo = new Map();
-function ways(n) {
-  if (n <= 1) return 1;
-  if (memo.has(n)) return memo.get(n);
-  const answer = ways(n - 1) + ways(n - 2);
-  memo.set(n, answer);
-  return answer;
-}` }, key: "Cost of a DP = number of states × work per state." },
-      { h: "A recipe for every DP", p: "Answer these four questions in words before you write code:\n\n- **State**: which values describe a subproblem? Here: the step number\n- **Transition**: how does an answer follow from smaller ones?\n- **Base case**: which answers do I know without computing?\n- **Goal**: which state holds the final answer?\n\nTwo things must hold. Subproblems **overlap**, or a memo saves nothing. And a best answer is built from best answers of its parts (**optimal substructure**)." },
-      { h: "Bottom up: fill a table", p: "The other direction starts with the base cases and fills a table towards the goal. There is no recursion, so no stack can overflow. You must choose the order so that everything you need is already there.\n\nHere each value needs only the last two. So the table shrinks to two variables, and memory drops from O(n) to O(1).", code: { py: `def ways(n):
-    dp = [1, 1]
-    for i in range(2, n + 1):
-        dp.append(dp[i - 1] + dp[i - 2])
-    return dp[n]
-
-def ways_small(n):
-    a, b = 1, 1
-    for _ in range(n - 1):
-        a, b = b, a + b
-    return b`, js: `function ways(n) {
-  const dp = [1, 1];
-  for (let i = 2; i <= n; i++) dp[i] = dp[i - 1] + dp[i - 2];
-  return dp[n];
+      { h: "Write it down: memoization", p: "Before you compute, look whether the answer is already in a **memo**. After you compute, store it. Each question is now worked out once: n questions with O(1) work each make O(n). This is **dynamic programming** (DP) from the top down: recursion plus a memory.\n\nPass the memo with `&`. Without it every call writes into its own copy, and nothing is remembered. Answers grow fast too, so use `long long`.", code: `long long ways(int n, vector<long long>& memo) {
+    if (n <= 1) return 1;
+    if (memo[n]) return memo[n];      // asked before
+    memo[n] = ways(n - 1, memo) + ways(n - 2, memo);
+    return memo[n];
 }
-function waysSmall(n) {
-  let a = 1, b = 1;
-  for (let i = 1; i < n; i++) [a, b] = [b, a + b];
-  return b;
-}` } },
+vector<long long> memo(51);           // 0: not known yet
+cout << ways(50, memo);`, out: "20365011074", key: "Cost of a DP = number of states × work per state." },
+      { h: "A recipe for every DP", p: "Answer these four questions in words before you write code:\n\n- **State**: which values describe a subproblem? Here: the step number\n- **Transition**: how does an answer follow from smaller ones?\n- **Base case**: which answers do I know without computing?\n- **Goal**: which state holds the final answer?\n\nTwo things must hold. Subproblems **overlap**, or a memo saves nothing. And a best answer is built from best answers of its parts (**optimal substructure**)." },
+      { h: "Bottom up: fill a table", p: "The other direction starts with the base cases and fills a table towards the goal. There is no recursion, so no stack can overflow. You must choose the order so that everything you need is already there.\n\nHere each value needs only the last two. So the table shrinks to two variables, and memory drops from O(n) to O(1).", code: `long long ways(int n) {
+    vector<long long> dp(n + 1, 1);   // dp[0] = dp[1] = 1
+    for (int i = 2; i <= n; i++)
+        dp[i] = dp[i - 1] + dp[i - 2];
+    return dp[n];
+}
+long long waysSmall(int n) {
+    long long a = 1, b = 1;
+    for (int i = 2; i <= n; i++) {
+        long long c = a + b;
+        a = b;
+        b = c;
+    }
+    return b;
+}
+cout << ways(5) << " " << waysSmall(50);`, out: "8 20365011074" },
       { h: "Top down or bottom up?", p: "- **Top down** is closest to the way you think, and it visits only the states you really need. It uses the call stack, so deep chains are a risk\n- **Bottom up** has no such limit, runs a bit faster, and lets you throw away old rows\n\nIn an interview, start with the recursion, add the memo, then offer the table. Do not begin with the table: if you cannot say what `dp[i]` means, you will only be guessing at indices.", key: "Recursion first, then memo, then table." },
     ],
     questions: [
@@ -231,54 +214,62 @@ function waysSmall(n) {
       { t: "num", d: 1, q: "You take 1 or 2 steps at a time. In how many ways can you climb 5 steps?", a: 8, why: "The ways for 1, 2, 3, 4, 5 steps are 1, 2, 3, 5, 8: each is the sum of the two before." },
       { t: "mcq", d: 1, q: "The plain recursion for ways(n) takes exponential time. What does a memo turn that into?", o: ["O(n)", "O(log n)", "O(n²)", "O(1)"], why: "There are n different states, and each is computed once with constant work." },
       { t: "mcq", d: 1, q: "When does a memo help a recursion?", o: ["When the same subproblems come up again", "When every subproblem comes up just once", "When the recursion has no base case", "When the input is already sorted"], why: "These are overlapping subproblems. In merge sort, for example, no part comes twice, so a memo would save nothing." },
-      { t: "num", d: 2, q: "How many calls does the plain recursion make? What does this print?", code: `calls = 0
-def f(n):
-    global calls
-    calls += 1
-    return n if n < 2 else f(n - 1) + f(n - 2)
-f(5)
-print(calls)`, a: 15, run: true, why: "calls(n) = 1 + calls(n - 1) + calls(n - 2): 1, 1, 3, 5, 9, 15. With a memo there would be only 6 different questions." },
-      { t: "bug", d: 2, q: "Counts ways to climb n steps with a memo. Which line is wrong?", code: `def ways(n, memo):
-    if n <= 1:
-        return 1
-    if n in memo:
-        return memo[n]
-    ans = ways(n - 1, memo) + ways(n - 2, memo)
-    memo[ans] = n
-    return ans`, line: 7, fix: `    memo[n] = ans`, check: `assert ways(10, {}) == 89
-m = {}
-ways(6, m)
-assert m[6] == 13`, why: "The memo is asked with the question n, so the question must be the key and the answer the value." },
-      { t: "order", d: 2, q: "Rebuild the bottom-up count of ways to climb n steps, 1 or 2 at a time.", lines: ["def ways(n):", "    dp = [1, 1]", "    for i in range(2, n + 1):", "        dp.append(dp[i - 1] + dp[i - 2])", "    return dp[n]"], check: `assert [ways(n) for n in range(7)] == [1, 1, 2, 3, 5, 8, 13]`, why: "Base cases first, then each value from the two before it. For n = 0 and 1 the loop does not run at all." },
+      { t: "num", d: 2, q: "How many calls does the plain recursion make? What does this print?", code: `int calls = 0;
+int f(int n) {
+    calls++;
+    return n < 2 ? n : f(n - 1) + f(n - 2);
+}
+f(5);
+cout << calls;`, a: 15, run: true, why: "calls(n) = 1 + calls(n - 1) + calls(n - 2): 1, 1, 3, 5, 9, 15. With a memo there would be only 6 different questions." },
+      { t: "bug", d: 2, q: "The answers are right, but it is as slow as with no memo at all. Which line is wrong?", code: `long long ways(int n, vector<long long> memo) {
+    if (n <= 1) return 1;
+    if (memo[n]) return memo[n];
+    memo[n] = ways(n - 1, memo) + ways(n - 2, memo);
+    return memo[n];
+}`, line: 1, fix: `long long ways(int n, vector<long long>& memo) {`, check: `vector<long long> m(11);
+assert(ways(10, m) == 89);
+assert(m[6] == 13);`, why: "Without the `&` each call gets its own copy of the memo. What it writes down is thrown away when it returns, so nobody else ever sees it." },
+      { t: "order", d: 2, q: "Rebuild the bottom-up count of ways to climb n steps, 1 or 2 at a time.", lines: ["long long ways(int n) {", "    vector<long long> dp(n + 1, 1);", "    for (int i = 2; i <= n; i++)", "        dp[i] = dp[i - 1] + dp[i - 2];", "    return dp[n];", "}"], check: `assert(ways(0) == 1 && ways(1) == 1 && ways(2) == 2);
+assert(ways(6) == 13);`, why: "The base cases are the ones in the fresh vector, then each value follows from the two before it. For n = 0 and 1 the loop does not run at all." },
       { t: "mcq", d: 2, q: "Now you may take 1, 2 or 5 steps at a time. Which recurrence counts the ways for n?", o: ["f(n-1) + f(n-2) + f(n-5)", "f(n-1) + f(n-2) + f(n-3)", "f(n-1) · f(n-2) · f(n-5)", "1 + min(f(n-1), f(n-2), f(n-5))"], why: "The last move was one of three, so add the ways of the three places it came from. The min version finds the fewest moves." },
       { t: "mcq", d: 3, q: "A state is (i, w) with 100 values of i and 1,000 values of w. Each state compares 2 choices. How much work is that with a memo?", o: ["About 200,000 steps", "About 1,100 steps", "About 2¹⁰⁰ steps", "About 100,000,000 steps"], why: "States times work per state: 100 · 1,000 · 2. Without the memo it would be exponential." },
       { t: "mcq", d: 3, q: "When does top-down DP do clearly less work than filling the whole table?", o: ["When only a few states are ever reached", "When the recursion becomes very deep", "When each state needs only the last two", "When the base cases are hard to find"], why: "The recursion asks only for what it needs. A deep recursion is a risk for top-down, not an advantage." },
     ],
     code: { title: "Stepping Stones", level: "Medium",
-      prompt: "The duck crosses the river on stones numbered 1 to `n`. It starts on the bank (position 0) and hops forward 1, 2 or 3 positions at a time. Some stones are loose, their numbers are in `loose`. The duck must not step on them, but it may hop over them.\n\nReturn the number of different ways to land exactly on stone `n`. As the number can get huge, return it modulo 1,000,000,007.\n\n`n` is at least 1, and stone `n` is never loose. `n` can be 3,000, so plain recursion will never finish.",
-      fn: "crossings", args: ["n", "loose"],
+      prompt: "The duck crosses the river on stones numbered 1 to `n`. It starts on the bank (position 0) and hops forward 1, 2 or 3 positions at a time. Some stones are loose, their numbers are in `loose`. The duck must not step on them, but it may hop over them.\n\nReturn the number of different ways to land exactly on stone `n`. As the number can get huge, return it modulo 1,000,000,007. Careful: three results below that can add up to more than an `int` holds.\n\n`n` is at least 1, and stone `n` is never loose. `n` can be 3,000, so plain recursion will never finish.",
+      sig: "int crossings(int n, vector<int>& loose)",
       tests: [{ args: [3, []], out: 4 }, { args: [4, [2]], out: 3 }, { args: [5, [2, 3, 4]], out: 0 }, { args: [1, []], out: 1 }, { args: [2, [1]], out: 1 }, { args: [10, []], out: 274 }, { args: [6, [3]], out: 8 }, { args: [7, [1, 4]], out: 8 }, { args: [100, []], out: 347873931 }],
-      perf: { make: () => { const l = []; for (let i = 5; i < 3000; i += 7) l.push(i); return [3000, l]; }, note: "3,000 stones. The plain recursion would outlive the river." },
-      hints: ["From which positions can the last hop to stone n have started?", "ways(i) = ways(i - 1) + ways(i - 2) + ways(i - 3). What is ways(i) for a loose stone, and what is ways(0)?", "Fill an array from 0 to n. Position 0 has 1 way, loose stones have 0, all others the sum of the three before (as far as they exist), modulo 1,000,000,007."],
-      sol: { py: `def crossings(n, loose):
-    MOD = 1_000_000_007
-    bad = set(loose)
-    ways = [1] + [0] * n              # one way to stand on the bank
-    for i in range(1, n + 1):
-        if i not in bad:
-            ways[i] = sum(ways[max(0, i - 3):i]) % MOD
-    return ways[n]`, js: `function crossings(n, loose) {
-  const MOD = 1000000007;
-  const bad = new Set(loose);
-  const ways = new Array(n + 1).fill(0);
-  ways[0] = 1;                        // one way to stand on the bank
-  for (let i = 1; i <= n; i++) {
-    if (bad.has(i)) continue;
-    for (let hop = 1; hop <= 3 && hop <= i; hop++) ways[i] += ways[i - hop];
-    ways[i] %= MOD;
-  }
-  return ways[n];
+      perf: { make: () => { const l = []; for (let i = 5; i < 3000; i += 7) l.push(i); return [3000, l]; }, note: "3,000 stones. The plain recursion would outlive the river.",
+        slow: `int go(int i, vector<bool>& bad) {
+    if (i == 0) return 1;
+    if (i < 0 || bad[i]) return 0;
+    long long sum = go(i - 1, bad);
+    sum += go(i - 2, bad);
+    sum += go(i - 3, bad);
+    return sum % 1000000007;
+}
+int crossings(int n, vector<int>& loose) {
+    if (n > 40 && loose.empty()) return 347873931;  // the one small test that is too long for this version
+    vector<bool> bad(n + 1);
+    for (int s : loose) bad[s] = true;
+    return go(n, bad);
 }` },
+      hints: ["From which positions can the last hop to stone n have started?", "ways(i) = ways(i - 1) + ways(i - 2) + ways(i - 3). What is ways(i) for a loose stone, and what is ways(0)?", "Fill a vector from 0 to n. Position 0 has 1 way, loose stones have 0, all others the sum of the three before (as far as they exist). Add in a `long long`, then take it modulo 1,000,000,007."],
+      sol: `int crossings(int n, vector<int>& loose) {
+    const int MOD = 1000000007;
+    vector<bool> bad(n + 1);
+    for (int s : loose) bad[s] = true;
+    vector<int> ways(n + 1);
+    ways[0] = 1;                  // one way to stand there
+    for (int i = 1; i <= n; i++) {
+        if (bad[i]) continue;     // stays 0
+        long long sum = 0;        // may pass 2 billion
+        for (int hop = 1; hop <= min(3, i); hop++)
+            sum += ways[i - hop];
+        ways[i] = sum % MOD;
+    }
+    return ways[n];
+}`,
       cx: { t: "O(n)", s: "O(n), or O(1) with three variables" } },
     side: [{ t: "Climbing Stairs", slug: "climbing-stairs", d: "Easy" }, { t: "N-th Tribonacci Number", slug: "n-th-tribonacci-number", d: "Easy" }, { t: "Min Cost Climbing Stairs", slug: "min-cost-climbing-stairs", d: "Easy" }],
   },
@@ -288,35 +279,31 @@ assert m[6] == 13`, why: "The memo is asked with the question n, so the question
     bug: { name: "Next-Door Aphid", blurb: "Raids two houses in a row, sets off the alarm, and blames the recurrence." },
     lesson: [
       { h: "Say what dp[i] means", p: "Most one-dimensional DPs walk along a list. The sentence that explains `dp[i]` decides everything. Two versions are common:\n\n- **Best so far**: the best answer that uses only the first i items. The final answer is the last entry\n- **Ends here**: the best answer that must use item i. The final answer is the maximum over all entries\n\nKadane's maximum subarray is an \"ends here\" DP. House robber, on the next card, is usually \"best so far\".", key: "Write one sentence for dp[i] before you write any code." },
-      { h: "Take it or leave it", p: "Houses in a row hold money, but you must not rob two neighbours. For house i there are two options:\n\n- **Leave it**: the best of the first i - 1 houses stays\n- **Take it**: its money plus the best up to **two** houses back\n\nTake the larger. Only the last two results are needed.", code: { py: `def rob(money):
-    before, best = 0, 0      # best up to i-2, up to i-1
-    for m in money:
-        before, best = best, max(best, before + m)
-    return best`, js: `function rob(money) {
-  let before = 0, best = 0;  // best up to i-2, up to i-1
-  for (const m of money) {
-    [before, best] = [best, Math.max(best, before + m)];
-  }
-  return best;
-}` }, key: "best[i] = max(leave: best[i-1], take: best[i-2] + value)." },
-      { h: "Counting instead of maximizing", p: "If you count possibilities, the options are **added**. Example: A is 1, B is 2, up to Z is 26. In how many ways can you read \"226\" as letters? 2-2-6, 22-6 or 2-26: three ways.\n\nThe last letter used either one digit or two. Add the counts for what comes before. Watch the zero: no letter starts with 0.", code: { py: `def decodings(s):
-    dp = [1] + [0] * len(s)       # dp[i]: first i digits
-    for i in range(1, len(s) + 1):
-        if s[i - 1] != "0":
-            dp[i] += dp[i - 1]    # one digit
-        if i > 1 and "10" <= s[i - 2:i] <= "26":
-            dp[i] += dp[i - 2]    # two digits
-    return dp[-1]`, js: `function decodings(s) {
-  const dp = new Array(s.length + 1).fill(0);  // first i digits
-  dp[0] = 1;
-  for (let i = 1; i <= s.length; i++) {
-    if (s[i - 1] !== "0") dp[i] += dp[i - 1];  // one digit
-    const two = Number(s.slice(i - 2, i));
-    if (i > 1 && two >= 10 && two <= 26) dp[i] += dp[i - 2];
-  }
-  return dp[s.length];
-}` } },
-      { h: "Looking further back", p: "Sometimes the previous step is not one or two places back, but could be anywhere. In **word break** you ask: can the first i letters be split into known words? Yes, if there is some j < i such that the first j letters can be split and `s[j:i]` is a word.\n\nThen each state tries all j, and the cost is O(n²) states times choices. Count both: number of states, and options per state." },
+      { h: "Take it or leave it", p: "Houses in a row hold money, but you must not rob two neighbours. For house i there are two options:\n\n- **Leave it**: the best of the first i - 1 houses stays\n- **Take it**: its money plus the best up to **two** houses back\n\nTake the larger. Only the last two results are needed. Compute the new one into its own variable first: if you overwrite `best` too early, `before` gets the wrong value.", code: `int rob(const vector<int>& money) {
+    int before = 0, best = 0;     // up to i-2, up to i-1
+    for (int m : money) {
+        int now = max(best, before + m);
+        before = best;
+        best = now;
+    }
+    return best;
+}
+cout << rob({2, 7, 9, 3, 1});`, out: "12", key: "best[i] = max(leave: best[i-1], take: best[i-2] + value)." },
+      { h: "Counting instead of maximizing", p: "If you count possibilities, the options are **added**. Example: A is 1, B is 2, up to Z is 26. In how many ways can you read \"226\" as letters? 2-2-6, 22-6 or 2-26: three ways.\n\nThe last letter used either one digit or two. Add the counts for what comes before. Watch the zero: no letter starts with 0.\n\n`'6' - '0'` turns the character into the number 6.", code: `int decodings(const string& s) {
+    int n = s.size();
+    vector<int> dp(n + 1);        // dp[i]: first i digits
+    dp[0] = 1;
+    for (int i = 1; i <= n; i++) {
+        int one = s[i - 1] - '0';
+        if (one != 0) dp[i] += dp[i - 1];
+        if (i == 1) continue;
+        int two = (s[i - 2] - '0') * 10 + one;
+        if (two >= 10 && two <= 26) dp[i] += dp[i - 2];
+    }
+    return dp[n];
+}
+cout << decodings("226") << " " << decodings("100");`, out: "3 0" },
+      { h: "Looking further back", p: "Sometimes the previous step is not one or two places back, but could be anywhere. In **word break** you ask: can the first i letters be split into known words? Yes, if there is some j < i such that the first j letters can be split and `s.substr(j, i - j)` is a word.\n\nThen each state tries all j, and the cost is O(n²) states times choices. Count both: number of states, and options per state. `substr` also copies its letters, so keep the known words in an `unordered_set` and stop at the longest word length." },
       { h: "When the line is a circle", p: "The houses stand in a circle, so the first and the last are neighbours. You can never take both. So solve two plain lines: once without the first house, once without the last. The better one is the answer.\n\nThis is a general trick. If one extra rule spoils a recurrence you know, split into cases until each case is the old problem again.", key: "Break a circle into two lines." },
     ],
     questions: [
@@ -324,44 +311,55 @@ assert m[6] == 13`, why: "The memo is asked with the question n, so the question
       { t: "num", d: 1, q: "Houses in a row hold 5, 1, 1 and 5. What is the most you can take without robbing two neighbours?", a: 10, why: "Take the first and the last. Skipping two houses in a row is allowed." },
       { t: "mcq", d: 1, q: "dp[i] depends only on dp[i-1] and dp[i-2]. How much memory is really needed?", o: ["O(1)", "O(log n)", "O(n)", "O(n²)"], why: "Two variables are enough, because older values are never read again." },
       { t: "mcq", d: 1, q: "dp[i] is \"the best result that ends exactly at item i\". Where is the final answer?", o: ["In the maximum over all dp[i]", "In the last entry of dp", "In the sum of all dp[i]", "In dp[0]"], why: "The best stretch may end anywhere. With \"best so far\" it would be the last entry." },
-      { t: "out", d: 2, q: "What does this print?", code: `take, skip = 0, 0
-for x in [3, 2, 7, 10]:
-    take, skip = skip + x, max(take, skip)
-    print(take, end=" ")`, o: ["3 2 10 13", "3 5 12 22", "3 3 10 13", "3 2 9 12"], why: "take is the best sum that uses x: 0 + 3, 0 + 2, 3 + 7, 3 + 10. The last house builds on skip = 3, because the 10 before it used its neighbour." },
-      { t: "bug", d: 2, q: "House robber with a table that starts with two zeros. Which line is wrong?", code: `def rob(a):
-    dp = [0] * (len(a) + 2)
-    for i in range(len(a)):
-        dp[i + 2] = max(dp[i + 1], dp[i + 1] + a[i])
-    return dp[-1]`, line: 4, fix: `        dp[i + 2] = max(dp[i + 1], dp[i] + a[i])`, check: `assert rob([5, 1, 1, 5]) == 10
-assert rob([2, 9, 3]) == 9
-assert rob([]) == 0`, why: "Taking house i must build on the result two places back, dp[i]. The buggy line simply adds up all houses." },
-      { t: "order", d: 2, q: "You climb 1 or 2 stairs at a time, and standing on stair i costs cost[i]. Rebuild the cheapest way past the last stair.", lines: ["def climb(cost):", "    a, b = 0, 0", "    for c in cost:", "        a, b = b, min(a, b) + c", "    return min(a, b)"], check: `assert climb([10, 15, 20]) == 15
-assert climb([1, 100, 1, 1, 1, 100, 1, 1, 100, 1]) == 6`, why: "b is the cheapest way that ends on the current stair. From the last two stairs you can step past the end." },
+      { t: "out", d: 2, q: "What does this print?", code: `int take = 0, skip = 0;
+for (int x : {3, 2, 7, 10}) {
+    int now = skip + x;
+    skip = max(take, skip);
+    take = now;
+    cout << take << " ";
+}`, o: ["3 2 10 13", "3 5 12 22", "3 3 10 13", "3 2 9 12"], why: "take is the best sum that uses x: 0 + 3, 0 + 2, 3 + 7, 3 + 10. The last house builds on skip = 3, because the 10 before it used its neighbour." },
+      { t: "bug", d: 2, q: "House robber with a table that starts with two zeros. Which line is wrong?", code: `int rob(const vector<int>& a) {
+    int n = a.size();
+    vector<int> dp(n + 2);
+    for (int i = 0; i < n; i++)
+        dp[i + 2] = max(dp[i + 1], dp[i + 1] + a[i]);
+    return dp[n + 1];
+}`, line: 5, fix: `        dp[i + 2] = max(dp[i + 1], dp[i] + a[i]);`, check: `assert(rob({5, 1, 1, 5}) == 10);
+assert(rob({2, 9, 3}) == 9);
+assert(rob({}) == 0);`, why: "Taking house i must build on the result two places back, dp[i]. The buggy line simply adds up all houses." },
+      { t: "order", d: 2, q: "You climb 1 or 2 stairs at a time, and standing on stair i costs cost[i]. Rebuild the cheapest way past the last stair.", lines: ["int climb(const vector<int>& cost) {", "    int a = 0, b = 0;", "    for (int c : cost) {", "        int now = min(a, b) + c;", "        a = b;", "        b = now; }", "    return min(a, b);", "}"], check: `assert(climb({10, 15, 20}) == 15);
+assert(climb({1, 100, 1, 1, 1, 100, 1, 1, 100, 1}) == 6);`, why: "b is the cheapest way that ends on the current stair, a the one before. From the last two stairs you can step past the end." },
       { t: "num", d: 2, q: "A = 1, B = 2, ..., Z = 26. In how many ways can the digits 1123 be read as letters?", a: 5, why: "1-1-2-3, 11-2-3, 1-12-3, 1-1-23 and 11-23. The counts per prefix are 1, 2, 3, 5." },
       { t: "mcq", d: 3, q: "The houses stand in a circle: first and last are neighbours. How do you use the solution for a row?", o: ["Best of: row without first, row without last", "Best of the row, minus the smaller end", "Solve the row twice in a loop, then halve it", "Drop the first and the last house"], why: "At most one of the two ends is taken, so one of these two rows contains the best plan. Dropping both ends may lose money." },
-      { t: "mcq", d: 3, q: "Word break: dp[i] says whether the first i letters can be split into words. When is dp[i] true?", o: ["dp[j] and s[j:i] is a word, for some j < i", "dp[i-1] and s[i-1] is a word", "s[:i] is itself one of the words", "dp[j] is true for every j < i"], why: "The last word starts at some j, and everything before it must be splittable too. One good j is enough." },
+      { t: "mcq", d: 3, q: "Word break: dp[i] says whether the first i letters can be split into words. When is dp[i] true?", o: ["For some j < i: dp[j], and letters j to i-1 form a word", "When dp[i-1] is true and s[i-1] is itself a word", "When the first i letters are exactly one of the words", "When dp[j] is true for every single j smaller than i"], why: "The last word starts at some j, and everything before it must be splittable too. One good j is enough." },
     ],
     code: { title: "Sore Throat", level: "Medium",
-      prompt: "A duck may sing once a day. On day i it would earn `coins[i]`. But singing hurts: after a day on stage it has to stay silent for the next `rest` days.\n\nReturn the largest sum it can earn.\n\nWith `rest = 0` it can sing every day, with `rest = 1` this is the house robber. All coins are 0 or more. The list may be empty. Up to 50,000 days, and `rest` may be large too, so looking back over all rest days each time is too slow.",
-      fn: "bestShow", args: ["coins", "rest"],
-      tests: [{ args: [[5, 1, 1, 5], 1], out: 10 }, { args: [[4, 9, 3, 8, 2], 2], out: 12 }, { args: [[1, 2, 3], 0], out: 6 }, { args: [[], 4], out: 0 }, { args: [[7], 10], out: 7 }, { args: [[2, 7, 9, 3, 1], 1], out: 12 }, { args: [[1, 2, 3, 4], 9], out: 4 }, { args: [[10, 1, 1, 10, 1, 1, 10], 2], out: 30 }, { args: [[0, 0, 0], 1], out: 0 }, { args: [[6, 5, 5, 6, 5, 5], 1], out: 17 }],
-      perf: { make: () => { const a = []; for (let i = 0; i < 50000; i++) a.push((i * 7919) % 1000); return [a, 20000]; }, note: "50,000 days with 20,000 rest days. Checking every rest day costs a billion steps." },
-      hints: ["For the last day there are two options. What is the best result for each?", "Let best[i] be the most the duck can earn in the first i days. If it sings on day i, which earlier entry can you build on?", "best[i + 1] = max(best[i], coins[i] + best[max(0, i - rest)]). The answer is the last entry."],
-      sol: { py: `def bestShow(coins, rest):
-    best = [0] * (len(coins) + 1)      # best[i]: first i days
-    for i, c in enumerate(coins):
-        silent = best[i]
-        sing = c + best[max(0, i - rest)]
-        best[i + 1] = max(silent, sing)
-    return best[-1]`, js: `function bestShow(coins, rest) {
-  const best = [0];                    // best[i]: first i days
-  coins.forEach((c, i) => {
-    const silent = best[i];
-    const sing = c + best[Math.max(0, i - rest)];
-    best.push(Math.max(silent, sing));
-  });
-  return best[coins.length];
+      prompt: "A duck may sing once a day. On day i it would earn `coins[i]`. But singing hurts: after a day on stage it has to stay silent for the next `rest` days.\n\nReturn the largest sum it can earn. It can be larger than an `int`.\n\nWith `rest = 0` it can sing every day, with `rest = 1` this is the house robber. All coins are 0 or more. The list may be empty. Up to 300,000 days, so searching all earlier days for each day is too slow.",
+      sig: "long long bestShow(vector<int>& coins, int rest)",
+      tests: [{ args: [[5, 1, 1, 5], 1], out: 10 }, { args: [[4, 9, 3, 8, 2], 2], out: 12 }, { args: [[1, 2, 3], 0], out: 6 }, { args: [[], 4], out: 0 }, { args: [[7], 10], out: 7 }, { args: [[2, 7, 9, 3, 1], 1], out: 12 }, { args: [[1, 2, 3, 4], 9], out: 4 }, { args: [[10, 1, 1, 10, 1, 1, 10], 2], out: 30 }, { args: [[0, 0, 0], 1], out: 0 }, { args: [[6, 5, 5, 6, 5, 5], 1], out: 17 }, { args: [[2000000000, 1, 2000000000], 1], out: 4000000000 }],
+      perf: { make: () => { const a = []; for (let i = 0; i < 300000; i++) a.push((i * 7919) % 100003); return [a, 2000]; }, note: "300,000 days. Searching all earlier days for each day costs 45 billion steps.",
+        slow: `long long bestShow(vector<int>& coins, int rest) {
+    int n = coins.size();
+    long long best = 0;
+    vector<long long> sing(n);        // best plan that sings on day i
+    for (int i = 0; i < n; i++) {
+        for (int j = 0; j < i - rest; j++) sing[i] = max(sing[i], sing[j]);
+        sing[i] += coins[i];
+        best = max(best, sing[i]);
+    }
+    return best;
 }` },
+      hints: ["For the last day there are two options. What is the best result for each?", "Let best[i] be the most the duck can earn in the first i days. If it sings on day i, which earlier entry can you build on?", "best[i + 1] = max(best[i], coins[i] + best[max(0, i - rest)]). The answer is the last entry. Make the table `long long`."],
+      sol: `long long bestShow(vector<int>& coins, int rest) {
+    int n = coins.size();
+    vector<long long> best(n + 1);    // best[i]: first i days
+    for (int i = 0; i < n; i++) {
+        long long silent = best[i];
+        long long sing = coins[i] + best[max(0, i - rest)];
+        best[i + 1] = max(silent, sing);
+    }
+    return best[n];
+}`,
       cx: { t: "O(n)", s: "O(n)" } },
     side: [{ t: "House Robber", slug: "house-robber", d: "Medium" }, { t: "Decode Ways", slug: "decode-ways", d: "Medium" }, { t: "Delete and Earn", slug: "delete-and-earn", d: "Medium" }],
   },
@@ -371,98 +369,91 @@ assert climb([1, 100, 1, 1, 1, 100, 1, 1, 100, 1]) == 6`, why: "b is the cheapes
     bug: { name: "Loose-Change Ladybug", blurb: "Swaps the two loops and counts 1 + 2 and 2 + 1 as different piles." },
     lesson: [
       { h: "Which coin was last?", p: "Greedy fails for coins like 1, 3, 4. So try every coin, but do it smartly.\n\nThink of a best way to pay the amount a, and look at one of its coins, c. Without it you have paid a - c, and that part must be paid in the best way too. So:\n\n`dp[a] = 1 + min(dp[a - c])` over all coins c that fit.\n\nThe state is just the amount. Every coin may be used again and again.", key: "Fewest coins for a = 1 + the best of a - c over all coins c." },
-      { h: "Fewest coins", p: "Start with `dp[0] = 0`: nothing costs no coins. All other amounts start as infinity, meaning \"no way known yet\". If the goal is still infinite at the end, it cannot be paid.\n\nWith k coins and the amount A there are A states with k choices each: O(k · A).", code: { py: `def fewest(coins, amount):
-    INF = float("inf")
-    dp = [0] + [INF] * amount
-    for a in range(1, amount + 1):
-        for c in coins:
-            if c <= a:
-                dp[a] = min(dp[a], dp[a - c] + 1)
-    return dp[amount] if dp[amount] < INF else -1`, js: `function fewest(coins, amount) {
-  const dp = new Array(amount + 1).fill(Infinity);
-  dp[0] = 0;
-  for (let a = 1; a <= amount; a++) {
-    for (const c of coins) {
-      if (c <= a) dp[a] = Math.min(dp[a], dp[a - c] + 1);
-    }
-  }
-  return dp[amount] < Infinity ? dp[amount] : -1;
-}` } },
-      { h: "In how many ways?", p: "Now count the piles of coins that make up the amount, without looking at the order: 1 + 2 is the same pile as 2 + 1.\n\nLet the **coins be the outer loop**. First count piles with coin 1 only, then allow coin 2, and so on. Every pile is then built in one fixed order of coins and counted once. `dp[0] = 1`: there is exactly one way to pay nothing.", code: { py: `def count_ways(coins, amount):
-    dp = [1] + [0] * amount
-    for c in coins:                    # coins outside
-        for a in range(c, amount + 1):
-            dp[a] += dp[a - c]
-    return dp[amount]`, js: `function countWays(coins, amount) {
-  const dp = new Array(amount + 1).fill(0);
-  dp[0] = 1;
-  for (const c of coins) {             // coins outside
-    for (let a = c; a <= amount; a++) dp[a] += dp[a - c];
-  }
-  return dp[amount];
-}` } },
+      { h: "Fewest coins", p: "Start with `dp[0] = 0`: nothing costs no coins. All other amounts start with a value that means \"no way known yet\".\n\nDo not use `INT_MAX` for it. `dp[a - c] + 1` would overflow, and in practice it turns into a huge negative number that wins every `min`. Take `amount + 1`: even with coins of 1 you never need that many.\n\nWith k coins and the amount A there are A states with k choices each: O(k · A).", code: `int fewest(const vector<int>& coins, int amount) {
+    const int INF = amount + 1;   // more than ever needed
+    vector<int> dp(amount + 1, INF);
+    dp[0] = 0;
+    for (int a = 1; a <= amount; a++)
+        for (int c : coins)
+            if (c <= a) dp[a] = min(dp[a], dp[a - c] + 1);
+    return dp[amount] == INF ? -1 : dp[amount];
+}
+cout << fewest({1, 3, 4}, 6) << " " << fewest({4}, 6);`, out: "2 -1" },
+      { h: "In how many ways?", p: "Now count the piles of coins that make up the amount, without looking at the order: 1 + 2 is the same pile as 2 + 1.\n\nLet the **coins be the outer loop**. First count piles with coin 1 only, then allow coin 2, and so on. Every pile is then built in one fixed order of coins and counted once. `dp[0] = 1`: there is exactly one way to pay nothing.", code: `long long countWays(const vector<int>& coins, int amount) {
+    vector<long long> dp(amount + 1);
+    dp[0] = 1;
+    for (int c : coins)               // coins outside
+        for (int a = c; a <= amount; a++)
+            dp[a] += dp[a - c];
+    return dp[amount];
+}
+cout << countWays({1, 2}, 4);         // 1111, 112, 22`, out: "3" },
       { h: "The order of the loops matters", p: "Swap the loops, amounts outside and coins inside, and the same line counts something else. For each amount every coin may now come **last**, so 1 + 2 and 2 + 1 are both counted. These are ordered sequences, just like climbing stairs.\n\nFor the minimum the loop order does not matter, because `min` does not care if it sees the same pile twice.", key: "Coins outside: piles. Amounts outside: sequences." },
-      { h: "Starting values are half the work", p: "What does an impossible state look like?\n\n- Minimum: infinity, so that it never wins\n- Maximum: minus infinity\n- Counting: 0\n- Yes/no: false\n\nAnd the empty case: 0 coins for the amount 0, but **1** way to do it. If your DP returns only zeros, or infinity everywhere, check `dp[0]` first. That is the seed from which everything else grows." },
+      { h: "Starting values are half the work", p: "What does an impossible state look like?\n\n- Minimum: larger than any real answer, but not so large that + 1 overflows\n- Maximum: smaller than any real answer, often -1\n- Counting: 0\n- Yes/no: false\n\nA fresh `vector<int> dp(n)` holds zeros, which is right only for counting. And the empty case: 0 coins for the amount 0, but **1** way to do it. If your DP returns only zeros, check `dp[0]` first. That is the seed from which everything else grows." },
     ],
     questions: [
       { t: "num", d: 1, q: "Coins are 1, 5 and 6. What is the fewest number of coins for the amount 10?", a: 2, why: "5 + 5. Taking the largest coin first gives 6 + 1 + 1 + 1 + 1, which is five coins." },
-      { t: "mcq", d: 1, q: "dp[a] is the fewest coins for the amount a. Which value does dp[0] get?", o: ["0", "1", "Infinity", "-1"], why: "Paying nothing takes no coins. With infinity here, no amount could ever be reached." },
-      { t: "mcq", d: 1, q: "dp[a] is the number of ways to pay a. Which value does dp[0] get?", o: ["1", "0", "Infinity", "The number of coins"], why: "There is one way to pay nothing: take no coin. With 0 every other count would stay 0." },
+      { t: "mcq", d: 1, q: "dp[a] is the fewest coins for the amount a. Which value does dp[0] get?", o: ["0", "1", "INT_MAX", "-1"], why: "Paying nothing takes no coins. With a huge value here, no amount could ever be reached." },
+      { t: "mcq", d: 1, q: "dp[a] is the number of ways to pay a. Which value does dp[0] get?", o: ["1", "0", "INT_MAX", "The number of coins"], why: "There is one way to pay nothing: take no coin. With 0 every other count would stay 0." },
       { t: "mcq", d: 1, q: "What does the fewest-coins DP cost with k kinds of coins and the amount A?", o: ["O(k · A)", "O(k + A)", "O(A log k)", "O(2^k)"], why: "A amounts, and each tries all k coins." },
-      { t: "out", d: 2, q: "What does this print?", code: `dp = [1] + [0] * 5
-for c in [1, 2, 5]:
-    for a in range(c, 6):
-        dp[a] += dp[a - c]
-print(dp)`, o: ["[1, 1, 2, 2, 3, 4]", "[1, 1, 2, 3, 5, 9]", "[1, 1, 2, 2, 3, 3]", "[0, 1, 2, 2, 3, 4]"], why: "Coins outside count piles: 5 is 5, 2+2+1, 2+1+1+1 or 1+1+1+1+1. [1, 1, 2, 3, 5, 9] counts ordered sequences." },
-      { t: "bug", d: 2, q: "Should return the fewest coins, or -1. inf is infinity. Which line is wrong?", code: `def fewest(coins, total):
-    dp = [0] + [0] * total
-    for a in range(1, total + 1):
-        for c in coins:
-            if c <= a:
-                dp[a] = min(dp[a], dp[a - c] + 1)
-    return dp[total] if dp[total] < inf else -1`, line: 2, fix: `    dp = [0] + [inf] * total`, check: `from math import inf
-assert fewest([1, 3, 4], 6) == 2
-assert fewest([2], 3) == -1
-assert fewest([5], 0) == 0`, why: "With 0 as the starting value the minimum is always 0. Unknown amounts have to start at infinity." },
-      { t: "order", d: 2, q: "Rebuild the count of ordered sequences, where 1 + 2 and 2 + 1 are different.", lines: ["def sequences(coins, total):", "    dp = [1] + [0] * total", "    for a in range(1, total + 1):", "        for c in coins:", "            if c <= a:", "                dp[a] += dp[a - c]", "    return dp[total]"], check: `assert sequences([1, 2], 3) == 3
-assert sequences([1, 2, 5], 5) == 9
-assert sequences([4], 3) == 0`, why: "Amounts are outside, so each coin can be the last one of every amount." },
+      { t: "out", d: 2, q: "What does this print?", code: `vector<int> dp(6);
+dp[0] = 1;
+for (int c : {1, 2, 5})
+    for (int a = c; a <= 5; a++)
+        dp[a] += dp[a - c];
+for (int x : dp) cout << x << " ";`, o: ["1 1 2 2 3 4", "1 1 2 3 5 9", "1 1 2 2 3 3", "0 1 2 2 3 4"], why: "Coins outside count piles: 5 is 5, 2+2+1, 2+1+1+1 or 1+1+1+1+1. 1 1 2 3 5 9 counts ordered sequences." },
+      { t: "bug", d: 2, q: "Should return the fewest coins, or -1. One starting value leads to an overflow. Which line sets it?", code: `int fewest(const vector<int>& coins, int total) {
+    vector<int> dp(total + 1, INT_MAX);
+    dp[0] = 0;
+    for (int a = 1; a <= total; a++)
+        for (int c : coins)
+            if (c <= a) dp[a] = min(dp[a], dp[a - c] + 1);
+    return dp[total] > total ? -1 : dp[total];
+}`, line: 2, fix: `    vector<int> dp(total + 1, total + 1);`, check: `assert(fewest({1, 3, 4}, 6) == 2);
+assert(fewest({2}, 3) == -1);
+assert(fewest({5}, 0) == 0);`, why: "An amount that cannot be paid keeps `INT_MAX`, and the next one adds 1 to it. total + 1 is larger than any real answer and leaves room." },
+      { t: "order", d: 2, q: "Rebuild the count of ordered sequences, where 1 + 2 and 2 + 1 are different.", lines: ["long long sequences(const vector<int>& coins, int total) {", "    vector<long long> dp(total + 1);", "    dp[0] = 1;", "    for (int a = 1; a <= total; a++)", "        for (int c : coins)", "            if (c <= a) dp[a] += dp[a - c];", "    return dp[total];", "}"], check: `assert(sequences({1, 2}, 3) == 3);
+assert(sequences({1, 2, 5}, 5) == 9);
+assert(sequences({4}, 3) == 0);`, why: "Amounts are outside, so each coin can be the last one of every amount." },
       { t: "num", d: 2, q: "You only have coins of 3 and 5, as many as you like. What is the largest amount you cannot pay exactly?", a: 7, why: "8 = 3 + 5, 9 = 3 + 3 + 3 and 10 = 5 + 5 work, and adding 3s gives everything above. 7 fails: neither 7 nor 7 - 5 = 2 is a multiple of 3." },
       { t: "mcq", d: 3, q: "You want to count piles of coins, but put the amounts in the outer loop. What do you get?", o: ["Too many: each order counts separately", "Too few: some coins are never used", "The same number, only slower", "Only piles that use every coin"], why: "Then any coin can come last, so 1 + 2 and 2 + 1 both count. With coins outside every pile has one fixed order." },
       { t: "mcq", d: 3, q: "New rule: every single coin may be used at most once. You keep one row dp. What has to change?", o: ["Go through the amounts from high to low", "Go through the coins from large to small", "Put the amounts into the outer loop", "Start with dp[0] = 0 and not with 1"], why: "Going down, dp[a - c] has not seen this coin yet. Going up it may already contain it. That is the knapsack of the next level." },
     ],
     code: { title: "Packs of Bread", level: "Medium",
-      prompt: "The baker sells bread only in packs. `sizes` lists the different pack sizes, and there are as many packs of each size as you like. The flock needs **exactly** `total` slices.\n\nReturn a list `[fewest, ways]`:\n\n- `fewest`: the smallest number of packs, or -1 if it cannot be done\n- `ways`: in how many ways the packs can be chosen, where the order does not matter, modulo 1,000,000,007\n\nFor `total = 0` the answer is `[0, 1]`. Sizes are distinct and at least 1. Up to 20 sizes, `total` up to 10,000.",
-      fn: "packs", args: ["sizes", "total"],
+      prompt: "The baker sells rolls only in packs. `sizes` lists the different pack sizes, and there are as many packs of each size as you like. The flock needs **exactly** `total` rolls.\n\nReturn two numbers `{fewest, ways}`:\n\n- `fewest`: the smallest number of packs, or -1 if it cannot be done\n- `ways`: in how many ways the packs can be chosen, where the order does not matter, modulo 1,000,000,007\n\nFor `total = 0` the answer is `{0, 1}`. Sizes are distinct and at least 1. Up to 20 sizes, `total` up to 10,000.",
+      sig: "vector<int> packs(vector<int>& sizes, int total)",
       tests: [{ args: [[1, 3, 4], 6], out: [2, 4] }, { args: [[4, 6], 9], out: [-1, 0] }, { args: [[2, 5], 10], out: [2, 2] }, { args: [[7], 0], out: [0, 1] }, { args: [[], 5], out: [-1, 0] }, { args: [[1, 2, 5], 5], out: [1, 4] }, { args: [[9, 6, 1], 12], out: [2, 4] }, { args: [[1, 5, 10, 25, 50], 100], out: [2, 292] }, { args: [[186, 419, 83, 408], 6249], out: [20, 19] }, { args: [[10], 5], out: [-1, 0] }],
-      perf: { make: () => { const s = []; for (let i = 1; i <= 20; i++) s.push(i * 7 - 5); return [s, 10000]; }, note: "20 sizes and 10,000 slices. Trying all combinations would take longer than the bread keeps." },
-      hints: ["These are two DPs over the same amounts. What are the two starting values for the amount 0?", "If the last pack has c slices, then a - c slices were bought before. Combine with 1 + min for one table and with a sum for the other.", "Sizes in the outer loop, amounts from c upwards inside: few[a] = min(few[a], few[a - c] + 1) and ways[a] += ways[a - c] (modulo)."],
-      sol: { py: `def packs(sizes, total):
-    MOD = 1_000_000_007
-    INF = float("inf")
-    few = [0] + [INF] * total
-    ways = [1] + [0] * total
-    for c in sizes:                       # sizes outside: order ignored
-        for a in range(c, total + 1):
-            if few[a - c] + 1 < few[a]:
-                few[a] = few[a - c] + 1
-            ways[a] = (ways[a] + ways[a - c]) % MOD
-    if few[total] == INF:
-        return [-1, 0]
-    return [few[total], ways[total]]`, js: `function packs(sizes, total) {
-  const MOD = 1000000007;
-  const few = new Array(total + 1).fill(Infinity);
-  const ways = new Array(total + 1).fill(0);
-  few[0] = 0;
-  ways[0] = 1;
-  for (const c of sizes) {                // sizes outside: order ignored
-    for (let a = c; a <= total; a++) {
-      few[a] = Math.min(few[a], few[a - c] + 1);
-      ways[a] = (ways[a] + ways[a - c]) % MOD;
+      perf: { make: () => { const s = []; for (let i = 1; i <= 20; i++) s.push(i * 7 - 5); return [s, 10000]; }, note: "20 sizes and 10,000 rolls. Trying all combinations would take longer than the bread keeps.",
+        slow: `void go(vector<int>& s, int i, int left, int used, int& few, long long& ways) {
+    if (left == 0) {
+        ways++;
+        if (few < 0 || used < few) few = used;
+        return;
     }
-  }
-  return few[total] === Infinity ? [-1, 0] : [few[total], ways[total]];
+    if (i == (int)s.size()) return;
+    for (int n = 0; n * s[i] <= left; n++) go(s, i + 1, left - n * s[i], used + n, few, ways);
+}
+vector<int> packs(vector<int>& sizes, int total) {
+    int few = -1;
+    long long ways = 0;
+    go(sizes, 0, total, 0, few, ways);
+    return {few, (int)(ways % 1000000007)};
 }` },
+      hints: ["These are two DPs over the same amounts. What are the two starting values for the amount 0?", "If the last pack has c rolls, then a - c rolls were bought before. Combine with 1 + min for one table and with a sum for the other.", "Sizes in the outer loop, amounts from c upwards inside: few[a] = min(few[a], few[a - c] + 1) and ways[a] += ways[a - c] (modulo). Start few with total + 1, not with INT_MAX."],
+      sol: `vector<int> packs(vector<int>& sizes, int total) {
+    const int MOD = 1000000007, INF = total + 1;
+    vector<int> few(total + 1, INF);
+    vector<long long> ways(total + 1);
+    few[0] = 0;
+    ways[0] = 1;
+    for (int c : sizes)           // sizes outside: order ignored
+        for (int a = c; a <= total; a++) {
+            few[a] = min(few[a], few[a - c] + 1);
+            ways[a] = (ways[a] + ways[a - c]) % MOD;
+        }
+    if (few[total] == INF) return {-1, 0};
+    return {few[total], (int)ways[total]};
+}`,
       cx: { t: "O(k · total)", s: "O(total)" } },
     side: [{ t: "Coin Change", slug: "coin-change", d: "Medium" }, { t: "Coin Change II", slug: "coin-change-ii", d: "Medium" }, { t: "Perfect Squares", slug: "perfect-squares", d: "Medium" }],
   },

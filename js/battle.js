@@ -60,8 +60,8 @@
     B.hp = Math.max(0, B.hp - o.h); return o;
   };
   F.phase = (B, R) => { B.ph++; B.bhp = B.bmax = B.phases[B.ph]; B.phT = 0; B.guard = B.gim === "guard"; B.guardT = 0; if (B.gim === "web") B.web = R.pick(["swap", "quack", "bubble", "preen"]); if (B.gim === "twin") B.shield = true; };
-  /* going through the missed questions after a lost boss earns a head start: a bubble, or feathers if the fight starts in one anyway */
-  F.prep = (B) => { if (T.prepHp) { B.maxHp += T.prepHp; B.hp += T.prepHp; } if (T.prepCharge) B.charge = B.need; if (B.shield || T.prepAll) B.fe = Math.min(T.cap, B.fe + T.prep); B.shield = true; };
+  /* going through the missed questions after a lost boss earns a head start: a perfect quack and a bubble, or feathers if the fight starts in a bubble anyway */
+  F.prep = (B) => { B.charge = B.need; if (B.shield) B.fe = Math.min(T.cap, B.fe + T.prep); B.shield = true; };
   const POW = [{ id: "swap", name: "Swap", icon: "swap", s: "Trade this question for another" }, { id: "quack", name: "Quack", icon: "quack", s: "Scare off wrong options" }, { id: "bubble", name: "Bubble", icon: "bubble", s: "The next slip costs no hearts" }, { id: "preen", name: "Preen", icon: "heart", s: "Get one heart back" }];
   const BOSS = { stack: "Misses are pushed on its stack, and the last one in pops out first. Missing a popped question costs one more heart.", twin: "Two heads, two bites: every miss costs one extra heart. You start each round in a bubble.", segments: "Every hit unlinks a segment. Two right in a row, and the third cuts for triple.", shuffle: "It turns your attacks face down and swaps them. Keep your eye on the one you want." };
 
@@ -92,7 +92,8 @@
     const older = { 1: null, 2: null, 3: null }; const olderPool = (d) => { if (!older[d]) { const l = []; for (let k = n - 1; k >= Math.max(1, n - 12); k--) if (Q.content[k]) Q.content[k].questions.forEach((q, i) => q.d === d && l.push({ q, qid: k + "." + i, n: k, from: Q.level(k).title.replace("Boss: ", "") })); const near = rng.shuffle(l); older[d] = near.sort((a, b) => (S().miss[a.qid] ? 1 : 0) - (S().miss[b.qid] ? 1 : 0)); } return older[d]; };
     let drillPool = [], last = null;
     const drillStep = () => { if (!drillPool.length) { let k = L.drill, o = L.opts; if (boss) { const l = rng.pick(R.levels.filter((x) => x.drill)); k = l.drill; o = l.opts; } const st = Q.makeDrill(k, o, rng, 4), at = rng.int(0, Math.max(0, st.length - 6)); drillPool = st.slice(at, at + 6).reverse(); } return { step: drillPool.pop(), n }; };
-    const pick = (d) => { if (rng.bool(d === 2 ? 0.25 : d === 1 ? 0.15 : 0)) return drillStep(); if (pools[d].length) return (last = pools[d].pop()); const m = B.missed.findIndex((x) => x.q && x.q.d === d && x.qid !== (last && last.qid) && !x.again); if (m >= 0) { const x = B.missed[m]; x.again = true; return (last = { ...x, from: "You missed this one" }); } const o = olderPool(d); if (o.length) return (last = o.pop()); const u = used[d].filter((x) => x.qid !== (last && last.qid)); return u.length ? (last = { ...rng.pick(u), from: "Once more" }) : drillStep(); };
+    const ready = !!(S().prep || {})[n]; /* practised for this one: ask what was practised */
+    const pick = (d) => { const top = pools[d][pools[d].length - 1]; if (!(ready && top && S().miss[top.qid]) && rng.bool(d === 2 ? 0.25 : d === 1 ? 0.15 : 0)) return drillStep(); if (pools[d].length) return (last = pools[d].pop()); const m = B.missed.findIndex((x) => x.q && x.q.d === d && x.qid !== (last && last.qid) && !x.again); if (m >= 0) { const x = B.missed[m]; x.again = true; return (last = { ...x, from: "You missed this one" }); } const o = olderPool(d); if (o.length) return (last = o.pop()); const u = used[d].filter((x) => x.qid !== (last && last.qid)); return u.length ? (last = { ...rng.pick(u), from: "Once more" }) : drillStep(); };
 
     Q.stage("battle" + (boss ? " isboss" : ""), `<div class="stagebox" id="stage" style="--w1:${R.pal.water1};--w2:${R.pal.water2}"><div class="sc">${Q.scene(R.id)}</div><button class="btn icon" type="button" id="p-exit" aria-label="Leave">${I("cross")}</button><div class="hp you" id="hp-you"></div><div class="foeside"><div class="hp foe"><div class="fname"><b>${gold ? "Golden " : ""}${esc(C.bug.name)}</b><span id="foe-n"></span></div><div class="hbar"><i id="foe-lag"></i><u id="foe-bar"></u></div><div class="phs" id="foe-ph"></div></div><div class="intent" id="intent" aria-live="polite"></div></div><div class="fighter fduck" id="f-duck"><div class="combo" id="combo"></div><div class="spr">${Q.duck()}</div><div class="bub" id="bub" hidden></div></div><div class="fighter fbug${boss ? " fboss" : ""}${gold ? " gold" : ""}" id="f-bug"><div class="spr">${boss ? Q.art.boss(R.id, { mood: "idle", phase: 1 }) : Q.art.bug(n, { mood: "idle" })}</div><div class="fxs" id="f-state" aria-hidden="true"></div></div><div class="surf"></div>${gim === "clock" && !relaxed ? `<div class="bclock" id="bclock"></div>` : ""}</div><div class="bottom"><div id="say"></div><div id="after" aria-live="polite"></div><div id="arena"></div><div class="powers" id="powers"></div></div>`);
     Q.bindExit(n, "This battle won't be saved. The bug will still be here.");
@@ -180,7 +181,9 @@
       await Q.anim(foe, o.stagger ? [{ transform: "none" }, { transform: "translateX(30px) rotate(70deg)" }, { transform: "translateX(24px) rotate(100deg) translateY(4%)" }, { transform: "translateX(6px) rotate(20deg)" }, { transform: "none" }] : [{ transform: "none" }, { transform: "translateX(26px) rotate(9deg) scale(.94,1.05)" }, { transform: "translateX(-6px)" }, { transform: "none" }], { duration: o.stagger ? 560 : 330 });
     };
     const biteFx = async (h) => { const [bx] = mid(fb), [dx, dy] = mid(fd); const reach = (dx - bx) * 0.68; await Q.anim(foe, [{ transform: "none" }, { transform: `translateX(${h > 1 ? 34 : 18}px) scale(${h > 1 ? 1.08 : 1})`, offset: 0.3 }, { transform: `translateX(${reach}px) rotate(-8deg)` }], { duration: h > 1 ? 420 : 330, easing: "ease-in" }); if (h) { Q.sfx("hurt"); mood("hurt"); Q.burst(dx, dy, "feather", 5 + h * 4); Q.floatText(fd, "-" + hearts(h), "dmg"); if (h > 1) shake(h * 0.6); Q.anim(duck, [{ transform: "none" }, { transform: `translateX(${-18 - h * 8}px) rotate(-16deg)` }, { transform: "none" }], { duration: 380 }); } else { Q.sfx("splash"); Q.burst(dx, dy, "drop", 12); Q.floatText(fd, "Bubble!", "heal"); } await Q.anim(foe, [{ transform: `translateX(${reach}px)` }, { transform: "none" }], { duration: 300 }); setTimeout(() => alive() && B.hp > 0 && mood("idle"), 700); };
-    const cont = (label = "Continue") => new Promise((res) => { const b = $("#go-on"); if (!b) return res(); b.textContent = label; b.focus({ preventScroll: true }); if (innerWidth < 760) b.scrollIntoView({ block: "nearest" }); b.onclick = () => { b.onclick = null; res(); }; });
+    /* the button is there before the bite is over: a tap in that time counts, it just waits its turn */
+    const early = () => { const b = $("#go-on"); if (b) b.onclick = () => (b.dataset.hit = 1); };
+    const cont = (label = "Continue") => new Promise((res) => { const b = $("#go-on"); if (!b || b.dataset.hit) return res(); b.textContent = label; b.focus({ preventScroll: true }); if (innerWidth < 760) b.scrollIntoView({ block: "nearest" }); b.onclick = () => { b.onclick = null; res(); }; });
 
     /* ---------- between boss phases ---------- */
     const phaseUp = async () => {
@@ -192,7 +195,7 @@
     };
 
     /* ---------- after a lost boss: the missed questions once more, with nothing at stake. Not recorded, so they still come first in the rematch. ---------- */
-    const headStart = () => (gim === "twin" || charms().on === "bubble" ? `with ${T.prep} extra feathers` : "in a bubble");
+    const inBubble = () => gim === "twin" || charms().on === "bubble", headStart = () => (inBubble() ? `with a perfect quack ready and ${T.prep} extra feathers` : "in a bubble, with a perfect quack ready");
     const practise = async (list) => {
       const pid = ++Q.runId, here = () => pid === Q.runId, todo = list.map((it) => ({ it, go: 0 })); Q.sfx("tap"); mood("idle"); fb.classList.add("st-nap"); $("#f-state").innerHTML = STATE.nap;
       while (todo.length) {
@@ -200,8 +203,8 @@
         const ok = await new Promise((res) => (t.it.q ? Q.askQuestion(wrap, t.it.q, res) : Q.askStep(wrap, t.it.step, res))); if (!here()) return; if (!ok && t.go < 3) todo.push(t); // three goes at most: nobody gets stuck here
         Q.sfx(ok ? "good" : "bad"); mood(ok ? "happy" : "idle"); $("#after").innerHTML = `<div class="why ${ok ? "ok" : "no"}">${ok ? I("check") : ""}<p>${inline(t.it.q ? t.it.q.why : t.it.step.why)}</p><button class="btn main" id="go-on" type="button"></button></div>`; await cont(todo.length ? "Continue" : "Done"); if (!here()) return; $("#after").innerHTML = "";
       }
-      S().prep = { ...S().prep, [n]: 1 }; Q.save(true); tip(""); Q.sfx("shield"); mood("happy"); $("#bub").hidden = headStart() !== "in a bubble"; const more = Q.has(n, "battle") ? 0 : Math.min(2, S().tries[n] || 0);
-      $("#arena").innerHTML = `<div class="endcard"><h2>Ready for the rematch</h2><p>The duck starts ${headStart()}${more ? `, with ${more} extra heart${more > 1 ? "s" : ""}` : ""}. Expect to see these questions again.</p><div class="row mid"><button class="btn main" id="e-go" type="button">Rematch</button><button class="btn" id="e-back" type="button">Back to camp</button></div></div>`; $("#e-go").onclick = () => Q.start("battle", n); $("#e-back").onclick = () => Q.leaveTo(n); $("#e-go").focus({ preventScroll: true }); if (innerWidth < 760) scrollTo({ top: 0 });
+      S().prep = { ...S().prep, [n]: 1 }; Q.save(true); tip(""); Q.sfx("shield"); mood("happy"); $("#bub").hidden = false; const more = Q.has(n, "battle") ? 0 : Math.min(2, S().tries[n] || 0);
+      $("#arena").innerHTML = `<div class="endcard"><h2>Ready for the rematch</h2><p>The duck starts ${headStart()}${more ? `, and has ${more} extra heart${more > 1 ? "s" : ""}` : ""}. Expect to see these questions again.</p><div class="row mid"><button class="btn main" id="e-go" type="button">Rematch</button><button class="btn" id="e-back" type="button">Back to camp</button></div></div>`; $("#e-go").onclick = () => Q.start("battle", n); $("#e-back").onclick = () => Q.leaveTo(n); $("#e-go").focus({ preventScroll: true }); if (innerWidth < 760) scrollTo({ top: 0 });
     };
 
     /* ---------- the end ---------- */
@@ -233,7 +236,7 @@
         if (o.heal) Q.floatText(fb, "+" + o.heal, "heal"); drawHp(); if (B.bhp > 0) bmood("idle"); if (o.full && B.bhp > 0) { Q.sfx("feather"); Q.anim($("#combo"), [{ transform: "translateX(-50%) scale(.6)" }, { transform: "translateX(-50%) scale(1.35)" }, { transform: "translateX(-50%) scale(1)" }], { duration: 380 }); }
       } else {
         B.missed.push(it); const o = F.wrong(B, atk, { q: it.q, qid: it.qid, step: it.step, n: it.n }); Q.sfx("bad"); const note = [o.popped ? "Your bubble took the bite." : B.intent === "nap" && !o.h ? "It was dozing, so no harm done." : "", ...o.notes].filter(Boolean).join(" ");
-        $("#after").innerHTML = `<div class="why no"><p>${inline(why)}</p><em>${esc(note)}</em><button class="btn main" id="go-on" type="button">Continue</button></div>`; if (o.h || o.popped) await biteFx(o.h); if (!alive()) return; if (o.heal) Q.floatText(fb, "+" + o.heal, "heal"); drawHp(); await cont(B.hp > 0 ? "Continue" : "Oh no"); if (!alive()) return; $("#after").innerHTML = "";
+        $("#after").innerHTML = `<div class="why no"><p>${inline(why)}</p><em>${esc(note)}</em><button class="btn main" id="go-on" type="button">Continue</button></div>`; early(); if (o.h || o.popped) await biteFx(o.h); if (!alive()) return; if (o.heal) Q.floatText(fb, "+" + o.heal, "heal"); drawHp(); await cont(B.hp > 0 ? "Continue" : "Oh no"); if (!alive()) return; $("#after").innerHTML = "";
       }
       if (B.bhp <= 0 && B.ph < B.phases.length - 1) { await phaseUp(); if (!alive()) return; }
     }

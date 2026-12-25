@@ -187,7 +187,7 @@ cout << bucket("tea", 7) << " ";
 cout << bucket("eat", 7) << " ";
 cout << bucket("tea", 7);`, out: "2 0 2" },
       { h: "What makes a good one", p: "- **Same key, same number.** Always. Otherwise you would never find anything again.\n- **Spread evenly.** Using only the first letter would crowd many words into a few pools.\n- **Quick.** It runs on every single lookup.\n\nWhat it does *not* promise is that two different keys get different numbers. Sometimes they share a pool. That is the next level's problem." },
-      { h: "The minus trap", p: "In C++ the remainder of a negative number is **negative or zero**: `-7 % 5` is -2, not 3. Use that as a bucket number and you read in front of the array: undefined behaviour.\n\nIt happens with negative keys, and also when a hash overflows an `int` and turns negative.\n\nThe cure: add `size` once and take the remainder again. That lands in 0 to `size - 1` for every number.", code: `int x = -7, size = 5;
+      { h: "The minus trap", p: "In C++ the remainder of a negative number is **negative or zero**: `-7 % 5` is -2, not 3. Use that as a bucket number and you read in front of the array: undefined behaviour.\n\nIt happens with negative keys, and also when a hash overflows an `int`, which often leaves a negative number behind.\n\nThe cure: add `size` once and take the remainder again. That lands in 0 to `size - 1` for every number.", code: `int x = -7, size = 5;
 cout << x % size << " ";
 cout << (x % size + size) % size;`, out: "-2 3", key: "A negative number has a negative remainder. Add size, then % again." },
       { h: "You already own one", p: "The library's hash map is `unordered_map<Key, Value>`. Storing, finding and deleting each take `O(1)` on average, however many keys there are.\n\n`m[key] = value` stores, `m[key]` reads, `m.count(key)` says 1 if the key is there and 0 if not, `m.erase(key)` removes it.\n\nNumbers, characters and strings work as keys at once. For a `vector` or a `pair` the library has no ready-made hash.", code: `unordered_map<string, int> crumbs;
@@ -322,10 +322,10 @@ assert(get(t, 7) == -1);`, why: "Find the bucket, compare real keys along the ch
         int home = ring % size;
         for (int t = 0; t < size; t++) {   // one lap
             int i = (home + t) % size;
-            if (pools[i] == ring) break;   // a double
+            if (pools[i] == ring) break;  // a double
             if (pools[i] == -1) {
                 pools[i] = ring;
-                break;                     // leaves the t loop
+                break;                // leaves the t loop
             }
         }
     }
@@ -355,7 +355,7 @@ cout << cnt.size();       // "swan" moved in`, out: "3 none 2", key: "[] writes.
         if (cnt[s[i]] == 1) return i;
     return -1;
 }
-cout << firstUnique("noodle");`, out: "0", key: "One pass to count, one pass to ask." },
+cout << firstUnique("llama");`, out: "3", key: "One pass to count, one pass to ask." },
       { h: "Small alphabets", p: "If the items are only the letters a to z, you do not even need a map. A `vector<int> cnt(26)` will do, with `c - 'a'` as the index.\n\nIt is quick, and it takes the same 26 places for ten letters or ten million. So the extra memory is `O(1)`.\n\nBe sure the letters really are a to z. For `'D'`, `c - 'a'` is negative, and you write in front of the array." },
       { h: "Walking over the counts", p: "A map is a row of pairs, and `for (auto& [key, n] : cnt)` hands you each key with its number. Write `const auto&` if you only read.\n\nWith an `unordered_map` the order is anybody's guess, so never print it or compare it as if it were fixed. The sorted `map` costs `O(log n)` per step, and it walks from the smallest key to the largest.", code: `map<char, int> cnt;                // sorted by key
 for (char c : string("goose")) cnt[c]++;
@@ -520,132 +520,408 @@ assert(firstNew({}, {4, 5}) == 4);`, why: "Build the set once, before the loop. 
     bug: { name: "Quadratic Gnat", blurb: "Harmless in tens, unbearable in thousands. Introduces every stone to every other stone." },
     lesson: [
       { h: "Every pair is too many", p: "You want two stones that together weigh exactly `target`. The honest plan tries each stone with each later one: about n² / 2 pairs.\n\nFor 100 stones that is 5,000 checks. For 100,000 stones it is five billion, and most of them were hopeless from the start. If you hold a 3 and need 20, there is no point in weighing it against a 5." },
-      { h: "Exactly one partner fits", p: "Hold a stone of weight `x`. The only partner that works weighs `target - x`. This number is called the **complement**.\n\nSo you do not have to search for a pair. You ask one question per stone: \"have I already passed a `target - x`?\" That is a lookup, and a hash map answers it in `O(1)` on average.", key: "Fix one half, and the other half is known. Look it up." },
-      { h: "One pass, one map", p: "Walk along once. For each stone, first look for its complement among the stones you have passed. If it is not there, note the stone down, with its index, and move on.\n\nThe pair is found when you reach its **second** stone, because by then the first is in the map.", code: { py: `def two_sum(nums, target):\n    seen = {}                  # value -> index\n    for i, x in enumerate(nums):\n        need = target - x\n        if need in seen:\n            return [seen[need], i]\n        seen[x] = i\n    return []`, js: `function twoSum(nums, target) {\n  const seen = new Map();      // value -> index\n  for (let i = 0; i < nums.length; i++) {\n    const need = target - nums[i];\n    if (seen.has(need)) return [seen.get(need), i];\n    seen.set(nums[i], i);\n  }\n  return [];\n}` } },
-      { h: "Look, then store", p: "Take a single stone of 6 and target 12. If you store it first and look afterwards, it finds itself and you announce a pair with only one stone in your hands.\n\nLook first, and the map holds only **earlier** stones. Two real sixes still work: the second one finds the first.\n\nTime is `O(n)`, and so is the memory, since the map may end up holding everything.", key: "Look first, store second. Nobody is their own partner." },
-      { h: "Counting pairs", p: "To count all pairs, store how **often** each value has passed. If you need a 4 and three of them have gone by, the stone in your hand makes three new pairs at once.\n\nEach pair is counted exactly once, when its second stone arrives.", code: { py: `count, pairs = {}, 0\nfor x in nums:\n    pairs += count.get(target - x, 0)\n    count[x] = count.get(x, 0) + 1`, js: `const count = new Map();\nlet pairs = 0;\nfor (const x of nums) {\n  pairs += count.get(target - x) || 0;\n  count.set(x, (count.get(x) || 0) + 1);\n}` } },
+      { h: "Exactly one partner fits", p: "Hold a stone of weight `x`. The only partner that works weighs `target - x`. This number is called the **complement**.\n\nSo you do not have to search for a pair. You ask one question per stone: \"have I already passed a `target - x`?\" That is a lookup, and an `unordered_map` answers it in `O(1)` on average.", key: "Fix one half, and the other half is known. Look it up." },
+      { h: "One pass, one map", p: "Walk along once. For each stone, first look for its complement among the stones you have passed. If it is not there, note the stone down, with its index, and move on.\n\nThe pair is found when you reach its **second** stone, because by then the first is in the map.", code: `vector<int> findPair(const vector<int>& a, int target) {
+    unordered_map<int, int> seen;   // value -> index
+    int n = a.size();
+    for (int i = 0; i < n; i++) {
+        auto it = seen.find(target - a[i]);
+        if (it != seen.end()) return {it->second, i};
+        seen[a[i]] = i;
+    }
+    return {};
+}
+vector<int> r = findPair({8, 3, 12, 17}, 20);
+cout << r[0] << " " << r[1];`, out: "0 2" },
+      { h: "Look, then store", p: "Take a single stone of 6 and target 12. If you store it first and look afterwards, it finds itself and you announce a pair with only one stone in your hands. Look first, and the map holds only **earlier** stones. Two real sixes still work: the second one finds the first.\n\nAnd look with `find`, not with `seen[need]`. A missing key would give 0, which looks just like \"found at index 0\".\n\nTime is `O(n)`, and so is the memory.", key: "Look first, store second. Nobody is their own partner." },
+      { h: "Counting pairs", p: "To count all pairs, store how **often** each value has passed. If you need a 4 and three of them have gone by, the stone in your hand makes three new pairs at once. Each pair is counted exactly once, when its second stone arrives.\n\nPairs grow fast. 100,000 equal stones make almost five billion of them, so count in a `long long`.", code: `vector<int> a = {4, 2, 4, 4, 0};
+unordered_map<int, int> cnt;
+long long pairs = 0;
+for (int x : a) {
+    auto it = cnt.find(4 - x);     // target is 4
+    if (it != cnt.end()) pairs += it->second;
+    cnt[x]++;
+}
+cout << pairs;`, out: "3" },
     ],
     questions: [
       { t: "mcq", d: 1, q: "The target is 50 and you are holding 18. Which value do you look up?", o: ["32", "18", "68", "50"], why: "The complement is target - x: 50 - 18 = 32." },
       { t: "mcq", d: 1, q: "You want the indexes of the pair. What does the one-pass map store?", o: ["Each value, with its index", "Each index, with its value", "Each pair, with its sum", "Each value, with its complement"], why: "You look up by value, so the value is the key. The index is what you want to get back." },
       { t: "num", d: 1, q: "The one-pass solution has just finished the 6th item, all different, no pair yet. How many keys are in the map?", a: 6, why: "Every item is stored once it has been checked, so the map grows by one per step. That is the O(n) memory." },
-      { t: "mcq", d: 1, q: "Why keep the passed values in a hash map and not in a list?", o: ["Finding a value takes O(1) on average", "A list cannot hold the same value twice", "A map keeps its values in sorted order", "A list needs far more memory"], why: "The whole gain is the quick lookup. Searching a list for the complement would bring back O(n²)." },
-      { t: "out", d: 2, q: "What does this print?", code: `count, pairs = {}, 0\nfor x in [3, 3, 3, 5]:\n    pairs += count.get(6 - x, 0)\n    count[x] = count.get(x, 0) + 1\nprint(pairs)`, o: ["3", "1", "2", "6"], why: "The second 3 finds one partner, the third finds two. 5 needs a 1. In total 0 + 1 + 2 + 0 = 3." },
-      { t: "bug", d: 2, q: "Should return the indexes of two values that add up to t. Which line is wrong?", code: `def pair(a, t):\n    seen = {}\n    for i, x in enumerate(a):\n        if x - t in seen:\n            return [seen[t - x], i]\n        seen[x] = i\n    return []`, line: 4, fix: `        if t - x in seen:`, check: `assert pair([4, 9, 2], 11) == [1, 2]\nassert pair([4, 4], 8) == [0, 1]\nassert pair([5], 10) == []`, why: "x plus its partner must be t, so the partner is t - x. Turned around, it looks for the negative of that." },
-      { t: "order", d: 2, q: "Rebuild: are there two values that differ by exactly k (k > 0)?", lines: ["def has_gap(a, k):", "    seen = set()", "    for x in a:", "        if x - k in seen or x + k in seen:", "            return True", "        seen.add(x)", "    return False"], check: `assert has_gap([1, 5, 3], 2) is True\nassert has_gap([9, 4], 5) is True\nassert has_gap([1, 2, 4], 5) is False\nassert has_gap([], 1) is False`, why: "With a difference there are two possible partners, one below and one above. Otherwise it is the same dance." },
-      { t: "multi", d: 2, q: "Which lists contain two items, at different places, that add up to 10? Pick all.", o: ["[5, 1, 5]", "[14, 3, -4]", "[10, 1, 2]", "[5, 4, 7]"], n: 2, why: "5 + 5 uses two places, and 14 + (-4) = 10. A single 5 cannot be used twice, and 10 would need a 0." },
+      { t: "mcq", d: 1, q: "Why keep the passed values in an unordered_map and not in a vector?", o: ["Finding a value takes O(1) on average", "A vector cannot hold the same value twice", "The map keeps its values in sorted order", "A vector needs far more memory"], why: "The whole gain is the quick lookup. Searching a vector for the complement would bring back O(n²)." },
+      { t: "out", d: 2, q: "What does this print?", code: `unordered_map<int, int> cnt;
+int pairs = 0;
+for (int x : {3, 3, 3, 5}) {
+    if (cnt.count(6 - x)) pairs += cnt[6 - x];
+    cnt[x]++;
+}
+cout << pairs;`, o: ["3", "1", "2", "6"], why: "The second 3 finds one partner, the third finds two. 5 needs a 1. In total 0 + 1 + 2 + 0 = 3." },
+      { t: "bug", d: 2, q: "Should return the indexes of two values that add up to t. Which line is wrong?", code: `vector<int> pairOf(const vector<int>& a, int t) {
+    unordered_map<int, int> seen;
+    int n = a.size();
+    for (int i = 0; i < n; i++) {
+        auto it = seen.find(a[i] - t);
+        if (it != seen.end()) return {it->second, i};
+        seen[a[i]] = i;
+    }
+    return {};
+}`, line: 5, fix: `        auto it = seen.find(t - a[i]);`, check: `assert((pairOf({4, 9, 2}, 11) == vector<int>{1, 2}));
+assert((pairOf({4, 4}, 8) == vector<int>{0, 1}));
+assert(pairOf({5}, 10).empty());`, why: "The value plus its partner must be t, so the partner is `t - a[i]`. Turned around, it looks for the negative of that." },
+      { t: "order", d: 2, q: "Rebuild: do two items at different places differ by exactly k? (k is 0 or more.)", lines: ["bool hasGap(const vector<int>& a, int k) {", "    unordered_set<int> s;", "    for (int x : a) {", "        if (s.count(x - k) || s.count(x + k)) return true;", "        s.insert(x);", "    }", "    return false;", "}"], check: `assert(hasGap({1, 5, 3}, 2));
+assert(hasGap({9, 4}, 5));
+assert(!hasGap({1, 2, 4}, 5));
+assert(!hasGap({1, 2}, 0));
+assert(!hasGap({}, 1));`, why: "With a difference there are two possible partners, one below and one above. And look before you store: with k = 0 an item would find itself." },
+      { t: "multi", d: 2, q: "Which arrays contain two items, at different places, that add up to 10? Pick all.", o: ["{5, 1, 5}", "{14, 3, -4}", "{10, 1, 2}", "{5, 4, 7}"], n: 2, why: "5 + 5 uses two places, and 14 + (-4) = 10. A single 5 cannot be used twice, and 10 would need a 0." },
       { t: "mcq", d: 3, q: "You fill the map with all values first, and only then look for t - x for each x. What must you check in addition?", o: ["The partner sits at a different index", "The partner is larger than x", "The target is not negative", "The map has an even number of keys"], why: "With everything stored up front, x = t / 2 finds itself. The one-pass version avoids that by looking before storing." },
-      { t: "mcq", d: 3, q: "Four lists of n numbers. Count the ways to pick one from each so that a + b + c + d = 0. What is fastest?", o: ["Count all a + b, then look up -(c + d)", "Count all a, then try every b, c and d", "Sort the lists, then try every a, b, c", "Try every a, b, c and d in turn"], why: "Two halves of n² sums each: O(n²). The trick works on any split where one half fixes what the other must be." },
+      { t: "mcq", d: 3, q: "Four arrays of n numbers. Count the ways to pick one from each so that a + b + c + d = 0. What is fastest?", o: ["Count all a + b, then look up -(c + d)", "Count all a, then try every b, c and d", "Sort them, then try every a, b and c", "Try every a, b, c and d in turn"], why: "Two halves of n² sums each: O(n²). The trick works on any split where one half fixes what the other must be." },
     ],
     code: { title: "Raft Pairs", level: "Easy",
-      prompt: "A raft carries exactly two ducks, and it floats best when their weights add up to exactly `limit`.\n\nGiven the list `weights`, return **how many different pairs** of ducks would be perfect. A pair is two different places i < j in the list, so ducks of the same weight are still different ducks.\n\nExample: `[2, 2, 2]` with limit 4 has 3 pairs.\n\nWeights can be zero or negative (balloon ducks). There may be 100,000 ducks.",
-      fn: "raftPairs", args: ["weights", "limit"],
+      prompt: "A raft carries exactly two ducks, and it floats best when their weights add up to exactly `limit`.\n\nGiven the vector `weights`, return **how many different pairs** of ducks would be perfect. A pair is two different places i < j in the row, so ducks of the same weight are still different ducks.\n\nExample: `{2, 2, 2}` with limit 4 has 3 pairs.\n\nWeights and `limit` lie between -1,000,000 and 1,000,000 (some ducks are balloons). There may be 200,000 ducks, and then the number of pairs may not fit in an `int`.",
+      sig: "long long raftPairs(const vector<int>& weights, int limit)",
       tests: [{ args: [[1, 5, 3, 3], 6], out: 2 }, { args: [[2, 2, 2], 4], out: 3 }, { args: [[1, 2, 3], 10], out: 0 }, { args: [[], 0], out: 0 }, { args: [[5], 10], out: 0 }, { args: [[-4, 4, 0, 0], 0], out: 2 }, { args: [[1, 9, 1, 9], 10], out: 4 }, { args: [[7, 7, 7, 7, 7], 14], out: 10 }, { args: [[3, -1, 4, 2], 2], out: 1 }, { args: [[3, -1, 4, 2], 8], out: 0 }],
-      perf: { make: () => { const a = []; for (let i = 0; i < 60000; i++) a.push((i * 31) % 5000); return [a, 4999]; }, note: "60,000 ducks. Weighing every pair would take almost two billion checks." },
-      hints: ["For the duck in front of you, only one partner weight is right.", "Several ducks of that weight may have passed already. Each of them makes a new pair.", "Keep a map from weight to how many have passed. For each w: add map[limit - w] (or 0) to the answer, then add one to map[w]."],
-      sol: { py: `def raftPairs(weights, limit):\n    passed = {}                 # weight -> how many so far\n    pairs = 0\n    for w in weights:\n        pairs += passed.get(limit - w, 0)\n        passed[w] = passed.get(w, 0) + 1\n    return pairs`, js: `function raftPairs(weights, limit) {\n  const passed = new Map();   // weight -> how many so far\n  let pairs = 0;\n  for (const w of weights) {\n    pairs += passed.get(limit - w) || 0;\n    passed.set(w, (passed.get(w) || 0) + 1);\n  }\n  return pairs;\n}` },
+      perf: { make: () => { const a = []; for (let i = 0; i < 200000; i++) a.push((i * 31) % 4); return [a, 3]; }, out: 5000000000, note: "200,000 ducks. Weighing every pair would take twenty billion checks, and five billion pairs fit.",
+        slow: `long long raftPairs(const vector<int>& weights, int limit) {
+    int n = weights.size();
+    long long pairs = 0;
+    for (int i = 0; i < n; i++)
+        for (int j = i + 1; j < n; j++)
+            if (weights[i] + weights[j] == limit) pairs++;
+    return pairs;
+}` },
+      hints: ["For the duck in front of you, only one partner weight is right.", "Several ducks of that weight may have passed already. Each of them makes a new pair.", "Keep a map from weight to how many have passed. For each w: find limit - w and add its number to the answer, then add one to the entry of w."],
+      sol: `long long raftPairs(const vector<int>& weights, int limit) {
+    unordered_map<int, int> passed;   // weight -> how many
+    long long pairs = 0;
+    for (int w : weights) {
+        auto it = passed.find(limit - w);
+        if (it != passed.end()) pairs += it->second;
+        passed[w]++;                  // store after looking
+    }
+    return pairs;
+}`,
       cx: { t: "O(n)", s: "O(n)" } },
     side: [{ t: "Two Sum", slug: "two-sum", d: "Easy" }, { t: "Count Number of Pairs With Absolute Difference K", slug: "count-number-of-pairs-with-absolute-difference-k", d: "Easy" }, { t: "4Sum II", slug: "4sum-ii", d: "Medium" }],
   },
-
   { n: 18,
     goal: "Give every item a signature, so that equals land in the same group.",
     bug: { name: "Scramble Ant", blurb: "Shuffles the letters of \"listen\" and is sure you will never recognise \"silent\"." },
     lesson: [
-      { h: "Same letters, new order", p: "Two words are **anagrams** if one is a reshuffle of the other: *listen* and *silent*. The order does not matter, only which letters there are and how many of each.\n\nThat is a frequency map question. Count up with one word, count down with the other. If every count ends at zero, they match.", code: { py: `def is_anagram(s, t):\n    if len(s) != len(t):\n        return False\n    count = {}\n    for c in s:\n        count[c] = count.get(c, 0) + 1\n    for c in t:\n        if count.get(c, 0) == 0:\n            return False\n        count[c] -= 1\n    return True`, js: `function isAnagram(s, t) {\n  if (s.length !== t.length) return false;\n  const count = new Map();\n  for (const c of s) count.set(c, (count.get(c) || 0) + 1);\n  for (const c of t) {\n    if (!count.get(c)) return false;\n    count.set(c, count.get(c) - 1);\n  }\n  return true;\n}` } },
-      { h: "Pick a signature", p: "Now sort a thousand words into anagram groups. Comparing every word with every other is slow.\n\nInstead, compute one **signature** for each word: something that is the same for all anagrams and different for everybody else. Sorted letters do the job. *tea*, *eat* and *ate* all become `aet`.\n\nThe signature is the key, and a hash map does the rest.", key: "Same group, same key. Different group, different key." },
-      { h: "Group with a map of lists", p: "The map goes from signature to a list of words. `setdefault(key, [])` returns the list for that key and creates an empty one if there is none yet.\n\nFor n words of up to k letters, sorting the letters costs `O(k log k)` per word: `O(n · k log k)` in all.", code: { py: `def group(words):\n    groups = {}\n    for w in words:\n        key = "".join(sorted(w))\n        groups.setdefault(key, []).append(w)\n    return list(groups.values())`, js: `function group(words) {\n  const groups = new Map();\n  for (const w of words) {\n    const key = [...w].sort().join("");\n    if (!groups.has(key)) groups.set(key, []);\n    groups.get(key).push(w);\n  }\n  return [...groups.values()];\n}` } },
-      { h: "Good keys and bad keys", p: "A key can fail in two ways. It can **mix strangers**: the sum of the letter codes is the same for *ad* and *bc*. Or it can **split a family**: the word itself puts *tea* and *eat* apart.\n\nWatch out when you glue numbers together. The counts 1, 11 and 11, 1 both give `\"111\"`. Put a comma between them.\n\nIn JavaScript, do not use an array as a Map key: two equal arrays are two different keys. Join it into a string.", key: "Test a key both ways: does it mix strangers, does it split families?" },
+      { h: "Same letters, new order", p: "Two words are **anagrams** if one is a reshuffle of the other: *listen* and *silent*. The order does not matter, only which letters there are and how many of each.\n\nThat is a counting question. Count up with one word, count down with the other. If every count ends at zero, they match.", code: `bool isAnagram(const string& s, const string& t) {
+    vector<int> cnt(26);
+    for (char c : s) cnt[c - 'a']++;
+    for (char c : t) cnt[c - 'a']--;
+    for (int n : cnt)
+        if (n != 0) return false;
+    return true;
+}
+if (isAnagram("listen", "silent")) cout << "yes ";
+if (!isAnagram("duck", "duke")) cout << "no";`, out: "yes no" },
+      { h: "Pick a signature", p: "Now sort a thousand words into anagram groups. Comparing every word with every other is slow.\n\nInstead, compute one **signature** for each word: something that is the same for all anagrams and different for everybody else. Sorted letters do the job. *tea*, *eat* and *ate* all become `aet`.\n\n`sort(from, to)` puts a range in order, smallest first, and a string is a range of letters. It sorts **in place**, so sort a copy if you still need the word.", code: `string word = "tea";
+string key = word;               // a copy to sort
+sort(key.begin(), key.end());
+cout << word << " " << key;`, out: "tea aet", key: "Same group, same key. Different group, different key." },
+      { h: "Group with a map of vectors", p: "The map goes from signature to a vector of words. Here `[]` shines: for a new key, `groups[key]` creates an empty vector, and `push_back` drops the first word into it.\n\nTo sort letters by comparing costs `O(k log k)` for a word of k letters. For n words that is `O(n · k log k)` in all.", code: `vector<string> words = {"tea", "tan", "eat", "nat"};
+unordered_map<string, vector<string>> groups;
+for (const string& w : words) {
+    string key = w;
+    sort(key.begin(), key.end());
+    groups[key].push_back(w);
+}
+for (const string& w : groups["ant"]) cout << w << " ";
+cout << groups.size();`, out: "tan nat 2" },
+      { h: "Good keys and bad keys", p: "A key can fail in two ways. It can **mix strangers**: the sum of the letter codes is the same for *ad* and *bc*. Or it can **split a family**: the word itself puts *tea* and *eat* apart.\n\nWatch out when you glue numbers together. The counts 1, 11 and 11, 1 both give `\"111\"`. Put a comma between them.", key: "Test a key both ways: does it mix strangers, does it split families?" },
+      { h: "A vector as the key", p: "The 26 letter counts make a fine signature too, and counting is quicker than sorting for long words. But `unordered_map` cannot hash a `vector`.\n\nThe sorted `map` can take it. It needs no hash, only a way to say which key is smaller, and vectors compare item by item, like words. So `map` wants `<`, and `unordered_map` wants a hash and `==`. The price is `O(log n)` comparisons per step.", code: `map<vector<int>, int> groups;
+for (string w : {"tea", "eat", "tee"}) {
+    vector<int> key(26);
+    for (char c : w) key[c - 'a']++;
+    groups[key]++;
+}
+cout << groups.size();`, out: "2" },
     ],
     questions: [
       { t: "mcq", d: 1, q: "Which word is an anagram of \"below\"?", o: ["elbow", "bellow", "bowels", "blown"], why: "elbow uses b, e, l, o, w once each. The others have an extra or a different letter." },
       { t: "num", d: 1, q: "Into how many anagram groups do these fall: tea, tan, eat, nat, ate?", a: 2, why: "tea, eat, ate share the letters a, e, t. tan and nat share a, n, t." },
-      { t: "out", d: 1, q: "What does this print?", code: `print("".join(sorted("duck")))`, o: ["cdku", "kcud", "cduk", "duck"], why: "Alphabetical order: c, d, k, u. Every anagram of duck gets this same signature." },
-      { t: "mcq", d: 1, q: "What is the quickest proof that two words are not anagrams?", o: ["Their lengths differ", "Their first letters differ", "Their last letters differ", "One of them has a double letter"], why: "Anagrams use exactly the same letters, so the lengths must be equal. The order of letters proves nothing." },
-      { t: "out", d: 2, q: "What does this print?", code: `groups = {}\nfor w in ["no", "on", "in", "ni", "on"]:\n    key = "".join(sorted(w))\n    groups.setdefault(key, []).append(w)\nprint(len(groups["no"]))`, o: ["3", "2", "1", "5"], why: "no, on and the second on all have the signature \"no\". A list keeps both copies of \"on\"." },
-      { t: "bug", d: 2, q: "Should be True only if s and t have the same letters. Which line is wrong?", code: `def same_letters(s, t):\n    count = {}\n    for c in s:\n        count[c] = count.get(c, 0) + 1\n    for c in t:\n        count[c] = count.get(c, 0) - 1\n    return sum(count.values()) == 0`, line: 7, fix: `    return all(v == 0 for v in count.values())`, check: `assert same_letters("ab", "cd") is False\nassert same_letters("tea", "eat") is True\nassert same_letters("aab", "abb") is False`, why: "+1 for one letter and -1 for another cancel out in the sum. Every single count has to be zero." },
-      { t: "order", d: 2, q: "Rebuild the function that groups anagrams.", lines: ["def group(words):", "    groups = {}", "    for w in words:", "        key = \"\".join(sorted(w))", "        groups.setdefault(key, []).append(w)", "    return list(groups.values())"], check: `assert group(["ab", "c", "ba"]) == [["ab", "ba"], ["c"]]\nassert group([]) == []`, why: "One map outside the loop, one key per word, and the lists come out at the end." },
-      { t: "mcq", d: 2, q: "Somebody uses the sum of the letter codes as the signature. What goes wrong?", o: ["\"ad\" and \"bc\" land in one group", "\"ab\" and \"ba\" land in two groups", "Words of one letter get no group", "Capital letters raise an error"], why: "97 + 100 = 98 + 99. The key is the same for true anagrams, but also for some strangers." },
-      { t: "mcq", d: 3, q: "You group n words of k letters each, with sorted letters as the key. What does it cost?", o: ["O(n · k log k)", "O(n log n · k)", "O(n² · k)", "O(n + k)"], why: "Each word is sorted on its own, k log k, and there are n words. The words are never compared with each other." },
-      { t: "mcq", d: 3, q: "You group words that match after shifting all letters equally, such as abc, bcd and xyz. Which key works?", o: ["The gaps between neighbouring letters", "The letters in alphabetical order", "The first letter and the length", "The number of different letters"], why: "A shift moves all letters by the same amount, so the gaps (taken mod 26) stay as they are." },
+      { t: "out", d: 1, q: "What does this print?", code: `string s = "duck";
+sort(s.begin(), s.end());
+cout << s;`, o: ["cdku", "kcud", "cduk", "duck"], why: "Alphabetical order: c, d, k, u. Every anagram of duck gets this same signature. And s itself has changed, `sort` works in place." },
+      { t: "mcq", d: 1, q: "What is the quickest proof that two words are not anagrams?", o: ["Their sizes differ", "Their first letters differ", "Their last letters differ", "One of them has a double letter"], why: "Anagrams use exactly the same letters, so the sizes must be equal. The order of letters proves nothing." },
+      { t: "out", d: 2, q: "What does this print?", code: `unordered_map<string, vector<string>> groups;
+for (string w : {"no", "on", "in", "ni", "on"}) {
+    string key = w;
+    sort(key.begin(), key.end());
+    groups[key].push_back(w);
+}
+cout << groups["no"].size();`, o: ["3", "2", "1", "5"], why: "no, on and the second on all have the signature \"no\". A vector keeps both copies of \"on\"." },
+      { t: "bug", d: 2, q: "Should be true only if s and t have the same letters. Which line is wrong?", code: `bool sameLetters(const string& s, const string& t) {
+    vector<int> cnt(26);
+    for (char c : s) cnt[c - 'a']++;
+    for (char c : t) cnt[c - 'a']--;
+    int off = 0;
+    for (int n : cnt) off += n;
+    return off == 0;
+}`, line: 6, fix: `    for (int n : cnt) off += abs(n);`, check: `assert(!sameLetters("ab", "cd"));
+assert(sameLetters("tea", "eat"));
+assert(!sameLetters("aab", "abb"));`, why: "+1 for one letter and -1 for another cancel out in the sum. `abs` drops the minus sign, so nothing can hide: every single count has to be zero." },
+      { t: "order", d: 2, q: "Rebuild the function that counts the anagram groups.", lines: ["int groupsOf(const vector<string>& words) {", "    unordered_set<string> keys;", "    for (string w : words) {", "        sort(w.begin(), w.end());", "        keys.insert(w);", "    }", "    return keys.size();", "}"], check: `assert(groupsOf({"ab", "c", "ba"}) == 2);
+assert(groupsOf({"on", "no"}) == 1);
+assert(groupsOf({}) == 0);`, why: "Make the signature, then store it. `string w` without an `&` is a copy, so sorting it leaves the caller's words alone." },
+      { t: "mcq", d: 2, q: "Somebody uses the sum of the letter codes as the signature. What goes wrong?", o: ["\"ad\" and \"bc\" land in one group", "\"ab\" and \"ba\" land in two groups", "Words of one letter get no group", "Capital letters stop the program"], why: "97 + 100 = 98 + 99. The key is the same for true anagrams, but also for some strangers." },
+      { t: "mcq", d: 3, q: "You group n words of k letters each, with sorted letters as the key. What does it cost?", o: ["O(n · k log k)", "O(n log n · k)", "O(n² · k)", "O(n + k)"], why: "Each word is sorted on its own, k log k, and there are n words. The words are never compared with all the others." },
+      { t: "mcq", d: 3, q: "You group words that match after shifting all letters equally, such as abc, bcd and xyz. Which key works?", o: ["The gaps between neighbouring letters", "The letters in alphabetical order", "The first letter and the size", "The number of different letters"], why: "A shift moves all letters by the same amount, so the gaps (taken around the alphabet, mod 26) stay as they are." },
     ],
     code: { title: "Same Tune", level: "Medium",
-      prompt: "Ducks sing in lowercase letters. Two songs have the **same tune** if you can turn one into the other by moving every letter the same number of steps along the alphabet, with `z` followed by `a`.\n\nSo `\"abc\"`, `\"bcd\"` and `\"yza\"` are the same tune, but `\"abd\"` is not.\n\nGroup the list `songs` by tune and return the groups. The order of the groups does not matter, nor does the order within a group. If a song appears twice, it is in its group twice. Every song has at least one letter.",
-      fn: "groupTunes", args: ["songs"], cmp: "sets",
+      prompt: "Ducks sing in lowercase letters. Two songs have the **same tune** if you can turn one into the other by moving every letter the same number of steps along the alphabet, with `z` followed by `a`.\n\nSo `\"abc\"`, `\"bcd\"` and `\"yza\"` are the same tune, but `\"abd\"` is not.\n\nGroup the vector `songs` by tune and return the groups. The order of the groups does not matter, nor does the order within a group. If a song appears twice, it is in its group twice. Every song has at least one letter. There may be 100,000 songs.",
+      sig: "vector<vector<string>> groupTunes(const vector<string>& songs)", cmp: "sets",
       tests: [{ args: [["abc", "bcd", "abd", "yza"]], out: [["abc", "bcd", "yza"], ["abd"]] }, { args: [["a", "z", "m"]], out: [["a", "z", "m"]] }, { args: [["az", "ba", "ab"]], out: [["az", "ba"], ["ab"]] }, { args: [[]], out: [] }, { args: [["duck"]], out: [["duck"]] }, { args: [["aa", "bb", "aa"]], out: [["aa", "bb", "aa"]] }, { args: [["a", "aa", "aaa"]], out: [["a"], ["aa"], ["aaa"]] }, { args: [["abab", "cdcd", "aabb", "zaza"]], out: [["abab", "cdcd", "zaza"], ["aabb"]] }, { args: [["acf", "bdg", "xzc", "fca"]], out: [["acf", "bdg", "xzc"], ["fca"]] }],
-      perf: { make: () => { const a = []; for (let i = 0; i < 12000; i++) { let x = (i * 7919) % 456976, s = "a"; for (let j = 0; j < 4; j++) { s += String.fromCharCode(97 + (x % 26)); x = Math.floor(x / 26); } a.push(s); } return [a]; }, note: "12,000 songs, nearly all with a tune of their own. Comparing each song with every group is too slow." },
-      hints: ["You need a key that stays the same when all letters shift together.", "Move every song so that it starts with \"a\". Or write down the steps from one letter to the next.", "Key: for each letter, (code of the letter - code of the first letter) mod 26, joined with commas. Use it in a map from key to list. In JavaScript add 26 before the % so it is never negative."],
-      sol: { py: `def groupTunes(songs):\n    groups = {}\n    for song in songs:\n        first = ord(song[0])\n        # distance of every letter from the first one\n        key = tuple((ord(c) - first) % 26 for c in song)\n        groups.setdefault(key, []).append(song)\n    return list(groups.values())`, js: `function groupTunes(songs) {\n  const groups = new Map();\n  for (const song of songs) {\n    const first = song.charCodeAt(0);\n    // distance of every letter from the first one, never negative\n    const key = [...song].map((c) => (c.charCodeAt(0) - first + 26) % 26).join(",");\n    if (!groups.has(key)) groups.set(key, []);\n    groups.get(key).push(song);\n  }\n  return [...groups.values()];\n}` },
+      perf: { make: () => { const a = []; for (let i = 0; i < 100000; i++) { let x = (i * 7919) % 456976, s = "a"; for (let j = 0; j < 4; j++) { s += String.fromCharCode(97 + (x % 26)); x = Math.floor(x / 26); } a.push(s); } return [a]; }, hash: "1p6pasniegv", note: "100,000 songs, all with a tune of their own. Comparing each song with every group is too slow.",
+        slow: `bool same(const string& s, const string& t) {
+    if (s.size() != t.size()) return false;
+    int n = s.size(), step = (t[0] - s[0] + 26) % 26;
+    for (int i = 0; i < n; i++)
+        if ((t[i] - s[i] + 26) % 26 != step) return false;
+    return true;
+}
+
+vector<vector<string>> groupTunes(const vector<string>& songs) {
+    vector<vector<string>> groups;
+    for (const string& s : songs) {
+        bool found = false;
+        for (auto& g : groups)
+            if (same(g[0], s)) {
+                g.push_back(s);
+                found = true;
+                break;
+            }
+        if (!found) groups.push_back({s});
+    }
+    return groups;
+}` },
+      hints: ["You need a key that stays the same when all letters shift together.", "Move every song so that it starts with 'a'. All songs with the same tune become the same word.", "In a copy of the song, replace each letter c by 'a' + (c - first + 26) % 26, where first is the song's first letter. The + 26 keeps the remainder from going negative. Use the copy as the key of a map to vectors."],
+      sol: `vector<vector<string>> groupTunes(
+    const vector<string>& songs) {
+    unordered_map<string, vector<string>> groups;
+    for (const string& song : songs) {
+        string key = song;          // shifted to start at a
+        for (char& c : key)
+            c = 'a' + (c - song[0] + 26) % 26;
+        groups[key].push_back(song);
+    }
+    vector<vector<string>> out;
+    for (const auto& [key, group] : groups)
+        out.push_back(group);
+    return out;
+}`,
       cx: { t: "O(total letters)", s: "O(total letters)" } },
     side: [{ t: "Valid Anagram", slug: "valid-anagram", d: "Easy" }, { t: "Group Anagrams", slug: "group-anagrams", d: "Medium" }, { t: "Isomorphic Strings", slug: "isomorphic-strings", d: "Easy" }],
   },
-
   { n: 19,
     goal: "Find a word in a text without re-reading what has already matched.",
     bug: { name: "Amnesia Aphid", blurb: "Matches nine letters, fails on the tenth, and starts over as if it had learned nothing." },
     lesson: [
-      { h: "The sliding stamp", p: "Find the pattern `p` (length m) in the text (length n). The simple way: put `p` at each start and compare letter by letter. The last start that fits is `n - m`, so there are `n - m + 1` starts.\n\nMostly this is quick, because the first letter already differs. But search for `aaaab` in `aaaaaaaa...` and every start compares almost the whole pattern: `O(n · m)`.", code: { py: `def find(text, p):\n    n, m = len(text), len(p)\n    for i in range(n - m + 1):\n        if text[i:i + m] == p:\n            return i\n    return -1`, js: `function find(text, p) {\n  const n = text.length, m = p.length;\n  for (let i = 0; i <= n - m; i++) {\n    if (text.slice(i, i + m) === p) return i;\n  }\n  return -1;\n}` } },
+      { h: "The sliding stamp", p: "Find the pattern `p` (m letters) in the text (n letters). The simple way: put `p` at each start and compare. The last start that fits is `n - m`, so there are `n - m + 1` starts. Mostly this is quick, but search for `aaaab` in `aaaaaaaa...` and every start compares almost the whole pattern: `O(n · m)`.\n\nKeep both sizes in an `int`. With `text.size() - p.size()`, a pattern longer than the text wraps around to a huge number.", code: `int firstAt(const string& text, const string& p) {
+    int n = text.size(), m = p.size();
+    for (int i = 0; i + m <= n; i++)
+        if (text.substr(i, m) == p) return i;
+    return -1;
+}
+cout << firstAt("pondweed", "weed") << " ";
+cout << firstAt("pond", "pondweed");`, out: "4 -1" },
+      { h: "The library's way", p: "`text.find(p)` does the same job and returns the index of the first match. `text.find(p, from)` starts looking at `from`.\n\nIf there is no match you get `string::npos`, an enormous unsigned number, **not** -1. Never test `find(p) >= 0`: that is always true. Compare with `string::npos`.\n\nFor everyday text this is the right tool. But on nasty input it can still take `O(n · m)`.", code: `string text = "banana";
+cout << text.find("an") << " " << text.find("an", 2);
+if (text.find("x") == string::npos) cout << " none";`, out: "1 3 none", key: "find says \"nowhere\" with string::npos, not with -1." },
       { h: "What a mismatch tells you", p: "You search for `ababc`. Four letters matched, then the fifth did not. So you **know** the last four letters of the text: `abab`.\n\nIt ends in `ab`, and the pattern starts with `ab`. So slide the pattern until those two line up and carry on from its third letter. You need not read those letters again.\n\nThis idea is the **KMP** algorithm, named after Knuth, Morris and Pratt.", key: "What has matched is known text. Reuse it." },
-      { h: "The fallback table", p: "For each prefix of the pattern, store the length of its longest **proper prefix that is also a suffix**. Proper means: not the whole thing.\n\nFor `ababc` the table is `[0, 0, 1, 2, 0]`. The 2 stands for `abab`, which starts and ends with `ab`. The table depends only on the pattern and takes `O(m)` to build.", code: { py: `def table(p):\n    t, k = [0] * len(p), 0\n    for i in range(1, len(p)):\n        while k and p[i] != p[k]:\n            k = t[k - 1]        # fall back\n        if p[i] == p[k]:\n            k += 1\n        t[i] = k\n    return t`, js: `function table(p) {\n  const t = new Array(p.length).fill(0);\n  let k = 0;\n  for (let i = 1; i < p.length; i++) {\n    while (k && p[i] !== p[k]) k = t[k - 1];  // fall back\n    if (p[i] === p[k]) k += 1;\n    t[i] = k;\n  }\n  return t;\n}` } },
-      { h: "Searching with the table", p: "Read the text once, left to right. `k` says how many letters of the pattern match right now. On a mismatch, `k` falls back through the table; the place in the text **never moves back**.\n\nTogether: `O(n + m)`.", code: { py: `def find(text, p):\n    t, k = table(p), 0\n    for i, c in enumerate(text):\n        while k and c != p[k]:\n            k = t[k - 1]\n        if c == p[k]:\n            k += 1\n        if k == len(p):\n            return i - k + 1\n    return -1`, js: `function find(text, p) {\n  const t = table(p);\n  let k = 0;\n  for (let i = 0; i < text.length; i++) {\n    while (k && text[i] !== p[k]) k = t[k - 1];\n    if (text[i] === p[k]) k += 1;\n    if (k === p.length) return i - k + 1;\n  }\n  return -1;\n}` }, key: "The text pointer only ever moves forward." },
-      { h: "Another way: rolling hash", p: "Hash the pattern to a number. Then hash each window of m letters in the text. The trick is that the next window's hash follows from the last in `O(1)`: take out the letter that leaves, put in the one that enters.\n\nIf the numbers differ, the words differ. If they are **equal**, compare the letters to be sure, because two different words can share a hash. This is the Rabin-Karp algorithm." },
+      { h: "The fallback table", p: "For each prefix of the pattern, store the length of its longest **proper prefix that is also a suffix**. Proper means: not the whole thing.\n\nFor `ababc` the table is `{0, 0, 1, 2, 0}`. The 2 stands for `abab`, which starts and ends with `ab`. In the code, `k` is the length of the match we are trying to extend. If the next letter does not fit, fall back to the next shorter candidate. Building it takes `O(m)`.", code: `vector<int> table(const string& p) {
+    int m = p.size(), k = 0;
+    vector<int> t(m);
+    for (int i = 1; i < m; i++) {
+        while (k > 0 && p[i] != p[k]) k = t[k - 1];
+        if (p[i] == p[k]) k++;
+        t[i] = k;
+    }
+    return t;
+}
+for (int x : table("ababc")) cout << x << " ";`, out: "0 0 1 2 0" },
+      { h: "Searching with the table", p: "Read the text once, left to right. `k` says how many letters of the pattern match right now. On a mismatch, `k` falls back through the table; the place in the text **never moves back**. Here `t` is the table from the last card.\n\nEach step adds at most 1 to `k`, and every fallback takes at least 1 away. So all the fallbacks together are at most n: `O(n + m)`.", code: `string text = "abababc", p = "ababc";
+vector<int> t = {0, 0, 1, 2, 0};   // the table of p
+int n = text.size(), m = p.size(), k = 0;
+for (int i = 0; i < n; i++) {
+    while (k > 0 && text[i] != p[k]) k = t[k - 1];
+    if (text[i] == p[k]) k++;
+    if (k == m) {
+        cout << i - m + 1;         // where it starts
+        break;
+    }
+}`, out: "2", key: "The text pointer only ever moves forward." },
+      { h: "Another way: rolling hash", p: "Hash the pattern to a number. Then hash each window of m letters in the text. The next window's hash follows from the last in `O(1)`: take out the letter that leaves, put in the one that enters.\n\nIf the numbers differ, the words differ. If they are **equal**, compare the letters to be sure, because two different words can share a hash. This is the Rabin-Karp algorithm.\n\nTaking a letter out is a subtraction, so mind the minus trap from level 13." },
     ],
     questions: [
       { t: "num", d: 1, q: "The text has 10 letters and the pattern has 4. At how many places could the pattern start?", a: 7, why: "Starts 0 to 6, so n - m + 1 = 7. Any later and the pattern sticks out over the end." },
-      { t: "mcq", d: 1, q: "What is the worst case of the simple search, with a text of length n and a pattern of length m?", o: ["O(n · m)", "O(n + m)", "O(n)", "O(m²)"], why: "About n starts, and each may compare up to m letters before it fails." },
+      { t: "mcq", d: 1, q: "What is the worst case of the simple search, with a text of n letters and a pattern of m letters?", o: ["O(n · m)", "O(n + m)", "O(n)", "O(m²)"], why: "About n starts, and each may compare up to m letters before it fails." },
       { t: "mcq", d: 1, q: "Which is both a proper prefix and a suffix of \"quackqua\"?", o: ["qua", "quack", "kqua", "ack"], why: "The word starts with qua and ends with qua. quack is only at the start, kqua only at the end." },
-      { t: "mcq", d: 1, q: "What does KMP never do?", o: ["Move back in the text", "Move back in the pattern", "Compare a letter twice", "Look at the pattern first"], why: "It falls back within the pattern and may compare a text letter again there, but its place in the text only goes forward." },
-      { t: "out", d: 2, q: "What does this print?", code: `text, p = "bananas", "ana"\nhits = []\nfor i in range(len(text) - len(p) + 1):\n    if text[i:i + len(p)] == p:\n        hits.append(i)\nprint(hits)`, o: ["[1, 3]", "[1]", "[2, 4]", "[1, 3, 5]"], why: "ana starts at 1 and again at 3. The two matches share a letter, and that is allowed." },
-      { t: "mcq", d: 2, q: "What is the fallback table of \"abab\"?", o: ["[0, 0, 1, 2]", "[0, 1, 2, 3]", "[0, 0, 0, 2]", "[1, 1, 2, 2]"], why: "a: 0. ab: 0. aba starts and ends with a: 1. abab starts and ends with ab: 2." },
-      { t: "bug", d: 2, q: "Should return the first place where p occurs in text. It misses \"nd\" in \"pond\". Which line is wrong?", code: `def find(text, p):\n    n, m = len(text), len(p)\n    for i in range(n - m):\n        if text[i:i + m] == p:\n            return i\n    return -1`, line: 3, fix: `    for i in range(n - m + 1):`, check: `assert find("pond", "nd") == 2\nassert find("pond", "pond") == 0\nassert find("pond", "x") == -1`, why: "The last start that fits is n - m itself, and range leaves out its end. Off-By-One sends its regards." },
-      { t: "order", d: 2, q: "Rebuild: does p occur in text exactly at index i?", lines: ["def matches_at(text, p, i):", "    if i + len(p) > len(text):", "        return False", "    for j in range(len(p)):", "        if text[i + j] != p[j]:", "            return False", "    return True"], check: `assert matches_at("duck", "uck", 1) is True\nassert matches_at("duck", "ks", 3) is False\nassert matches_at("duck", "dub", 0) is False`, why: "First make sure the pattern fits, or text[i + j] runs off the end. Only a complete match may return True." },
+      { t: "mcq", d: 1, q: "`text.find(p)` finds no match. What does it return?", o: ["string::npos, a huge number", "A negative number", "0, the start of the text", "The size of the text"], why: "`npos` is the largest value of an unsigned type. That is why a test such as `find(p) >= 0` is always true." },
+      { t: "out", d: 2, q: "What does this print?", code: `string text = "bananas", p = "ana";
+int n = text.size(), m = p.size();
+for (int i = 0; i + m <= n; i++)
+    if (text.substr(i, m) == p) cout << i << " ";`, o: ["1 3", "1", "2 4", "1 3 5"], why: "ana starts at 1 and again at 3. The two matches share a letter, and that is allowed." },
+      { t: "mcq", d: 2, q: "What is the fallback table of \"abab\"?", o: ["{0, 0, 1, 2}", "{0, 1, 2, 3}", "{0, 0, 0, 2}", "{1, 1, 2, 2}"], why: "a: 0. ab: 0. aba starts and ends with a: 1. abab starts and ends with ab: 2." },
+      { t: "bug", d: 2, q: "Should return the first place where p occurs in text. It misses \"nd\" in \"pond\". Which line is wrong?", code: `int firstAt(const string& text, const string& p) {
+    int n = text.size(), m = p.size();
+    for (int i = 0; i < n - m; i++)
+        if (text.substr(i, m) == p) return i;
+    return -1;
+}`, line: 3, fix: `    for (int i = 0; i <= n - m; i++)`, check: `assert(firstAt("pond", "nd") == 2);
+assert(firstAt("pond", "pond") == 0);
+assert(firstAt("pond", "x") == -1);`, why: "The last start that fits is n - m itself, so it must be included. Off-By-One sends its regards." },
+      { t: "order", d: 2, q: "Rebuild: does p occur in t exactly at index i?", lines: ["bool matchesAt(const string& t, const string& p, int i) {", "    int n = t.size(), m = p.size();", "    if (i + m > n) return false;", "    for (int j = 0; j < m; j++)", "        if (t[i + j] != p[j]) return false;", "    return true;", "}"], check: `assert(matchesAt("duck", "uck", 1));
+assert(!matchesAt("duck", "ks", 3));
+assert(!matchesAt("duck", "dub", 0));`, why: "First make sure the pattern fits, or `t[i + j]` runs off the end. Only a complete match may return true." },
       { t: "num", d: 3, q: "What is the last number in the fallback table of \"aabaaa\"?", a: 2, why: "The word starts with aa and ends with aa. Three letters do not work: aab against aaa." },
-      { t: "mcq", d: 3, q: "With a rolling hash, a window has the same hash as the pattern. What do you do next?", o: ["Compare the letters to be sure", "Report a match straight away", "Hash the whole text once more", "Skip ahead by the pattern's length"], why: "Equal words always have equal hashes, but equal hashes can be a collision. Only the letters prove it." },
+      { t: "mcq", d: 3, q: "With a rolling hash, a window has the same hash as the pattern. What do you do next?", o: ["Compare the letters to be sure", "Report a match straight away", "Hash the whole text once more", "Skip ahead by the pattern's size"], why: "Equal words always have equal hashes, but equal hashes can be a collision. Only the letters prove it." },
     ],
     code: { title: "Find the Duck Call", level: "Medium",
-      prompt: "You have a long recording of the river, the string `river`, and a duck call, the string `call`.\n\nReturn a list of **all** indexes where `call` starts in `river`, smallest first. Matches may overlap: `\"ana\"` is in `\"banana\"` at 1 and at 3. If there is none, return an empty list.\n\n`call` has at least one letter. `river` may be empty, and it can have 200,000 letters while `call` has 100,000. So do not start from scratch after every mismatch.",
-      fn: "findCalls", args: ["river", "call"],
+      prompt: "You have a long recording of the river, the string `river`, and a duck call, the string `call`.\n\nReturn a vector of **all** indexes where `call` starts in `river`, smallest first. Matches may overlap: `\"ana\"` is in `\"banana\"` at 1 and at 3. If there is none, return `{}`.\n\n`call` has at least one letter. `river` may be empty, and it can have 1,000,000 letters while `call` has 500,000. So do not start from scratch after every mismatch.",
+      sig: "vector<int> findCalls(const string& river, const string& call)",
       tests: [{ args: ["banana", "ana"], out: [1, 3] }, { args: ["quackquack", "quack"], out: [0, 5] }, { args: ["duck", "goose"], out: [] }, { args: ["", "a"], out: [] }, { args: ["aaaa", "aa"], out: [0, 1, 2] }, { args: ["pond", "pond"], out: [0] }, { args: ["abababcabab", "abab"], out: [0, 2, 7] }, { args: ["aabaabaaab", "aabaaa"], out: [3] }, { args: ["xyz", "z"], out: [2] }],
-      perf: { make: () => ["a".repeat(200000), "a".repeat(99999) + "b"], note: "200,000 letters that nearly match, everywhere. Starting over at every index means ten billion comparisons." },
-      hints: ["Build the fallback table for `call` first. It tells you how much of a match survives a mismatch.", "Read the river once and keep k, the number of letters of the call that match right now.", "When k reaches the length of the call, note i - k + 1. Then set k = table[k - 1] and go on, so that overlapping calls are found too."],
-      sol: { py: `def findCalls(river, call):\n    m = len(call)\n    t, k = [0] * m, 0            # fallback table\n    for i in range(1, m):\n        while k and call[i] != call[k]:\n            k = t[k - 1]\n        if call[i] == call[k]:\n            k += 1\n        t[i] = k\n\n    hits, k = [], 0\n    for i, c in enumerate(river):\n        while k and c != call[k]:\n            k = t[k - 1]\n        if c == call[k]:\n            k += 1\n        if k == m:\n            hits.append(i - m + 1)\n            k = t[k - 1]         # keep what overlaps\n    return hits`, js: `function findCalls(river, call) {\n  const m = call.length;\n  const t = new Array(m).fill(0);   // fallback table\n  let k = 0;\n  for (let i = 1; i < m; i++) {\n    while (k && call[i] !== call[k]) k = t[k - 1];\n    if (call[i] === call[k]) k += 1;\n    t[i] = k;\n  }\n\n  const hits = [];\n  k = 0;\n  for (let i = 0; i < river.length; i++) {\n    while (k && river[i] !== call[k]) k = t[k - 1];\n    if (river[i] === call[k]) k += 1;\n    if (k === m) {\n      hits.push(i - m + 1);\n      k = t[k - 1];                 // keep what overlaps\n    }\n  }\n  return hits;\n}` },
+      perf: { make: () => ["a".repeat(1000000), "a".repeat(499999) + "b"], out: [], note: "1,000,000 letters that nearly match, everywhere. Starting over at every index means 250 billion comparisons.",
+        slow: `vector<int> findCalls(const string& river, const string& call) {
+    int n = river.size(), m = call.size();
+    vector<int> hits;
+    for (int i = 0; i + m <= n; i++) {
+        int j = 0;
+        while (j < m && river[i + j] == call[j]) j++;
+        if (j == m) hits.push_back(i);
+    }
+    return hits;
+}` },
+      hints: ["Build the fallback table for `call` first. It tells you how much of a match survives a mismatch.", "Read the river once and keep k, the number of letters of the call that match right now.", "When k reaches the size of the call, note i - k + 1. Then set k = table[k - 1] and go on, so that overlapping calls are found too."],
+      sol: `vector<int> findCalls(const string& river,
+                      const string& call) {
+    int n = river.size(), m = call.size();
+    vector<int> t(m), hits;          // t: fallback table
+    for (int i = 1, k = 0; i < m; i++) {
+        while (k > 0 && call[i] != call[k]) k = t[k - 1];
+        if (call[i] == call[k]) k++;
+        t[i] = k;
+    }
+    for (int i = 0, k = 0; i < n; i++) {
+        while (k > 0 && river[i] != call[k]) k = t[k - 1];
+        if (river[i] == call[k]) k++;
+        if (k == m) {
+            hits.push_back(i - m + 1);
+            k = t[k - 1];            // keep what overlaps
+        }
+    }
+    return hits;
+}`,
       cx: { t: "O(n + m)", s: "O(m)" } },
     side: [{ t: "Find the Index of the First Occurrence in a String", slug: "find-the-index-of-the-first-occurrence-in-a-string", d: "Easy" }, { t: "Repeated Substring Pattern", slug: "repeated-substring-pattern", d: "Easy" }, { t: "Rotate String", slug: "rotate-string", d: "Easy" }],
   },
-
   { n: 20,
     goal: "Two heads, one bucket: mix strings, sets, counts and signatures.",
     bug: { name: "The Collider", blurb: "Two heads that insist they are the same key. Compare them properly before you believe it." },
     lesson: [
-      { h: "Which map for which question?", p: "- \"Have I seen it?\": a **set**.\n- \"How many of each?\": a **map to counts**.\n- \"Where was it?\": a **map to indexes**.\n- \"Is there a partner that fits?\": look up the **complement**.\n- \"Which ones belong together?\": a **map from signature to list**.\n- \"Where does this word occur?\": slide, or **KMP** if the text is nasty.\n\nAll of them are one pass and `O(n)`, as long as the key is small.", key: "First decide what the key is. Then decide what it points to." },
-      { h: "Choosing the key", p: "The key is the whole design. Ask: *when should two things count as the same?* Then build a key that is equal in exactly those cases.\n\nAnagrams: sorted letters. Shifted songs: the gaps. Rearrangeable into a palindrome: only **which letters appear an odd number of times** matters, since pairs cancel out.", code: { py: `def odd_letters(word):\n    odd = set()\n    for c in word:\n        if c in odd:\n            odd.remove(c)   # a pair, cancels out\n        else:\n            odd.add(c)\n    return "".join(sorted(odd))`, js: `function oddLetters(word) {\n  const odd = new Set();\n  for (const c of word) {\n    if (odd.has(c)) odd.delete(c);  // a pair, cancels out\n    else odd.add(c);\n  }\n  return [...odd].sort().join("");\n}` } },
-      { h: "Hidden costs", p: "- `s += c` and `s[1:]` copy the string. In a loop that is `O(n²)`.\n- `x in some_list` is a loop. `x in some_set` is not.\n- `s.count(c)` inside a loop over `s` is a loop in a loop.\n- Hashing a key of length k costs `O(k)`, so long keys are not free.\n- Hash maps are `O(1)` **on average**. In the worst case everything collides and it is `O(n)`.", key: "Every one-word operation has a price. Know it before you loop it." },
+      { h: "Which map for which question?", p: "- \"Have I seen it?\": an **`unordered_set`**.\n- \"How many of each?\": a **map to counts**, or 26 counters for letters.\n- \"Where was it?\": a **map to indexes**.\n- \"Is there a partner that fits?\": look up the **complement**.\n- \"Which ones belong together?\": a **map from signature to vector**.\n- \"Where does this word occur?\": `find`, or **KMP** if the text is nasty.\n- \"In sorted order, please\": `map` or `set`, at `O(log n)` a step.", key: "First decide what the key is. Then decide what it points to." },
+      { h: "Choosing the key", p: "The key is the whole design. Ask: *when should two things count as the same?* Then build a key that is equal in exactly those cases.\n\nAnagrams: sorted letters. Shifted songs: every song moved to start at a. Rearrangeable into a palindrome: only **which letters appear an odd number of times** matters, since pairs cancel out. `string flags(26, '0')` makes 26 zeros, one flag per letter.", code: `string oddFlags(const string& word) {
+    string flags(26, '0');
+    for (char c : word) {
+        char& f = flags[c - 'a'];
+        if (f == '0') f = '1';   // odd so far
+        else f = '0';            // a pair, cancels out
+    }
+    return flags;
+}
+if (oddFlags("abcab") == oddFlags("cdd"))
+    cout << "same key";`, out: "same key" },
+      { h: "Hidden costs", p: "- `s = s + c` and `s.substr(1)` copy the string. In a loop that is `O(n²)`. `s += c` is cheap.\n- Searching a vector is a loop. `count` on an `unordered_set` is not.\n- A missing `&` on a string or a map copies all of it.\n- Hashing a key of k letters costs `O(k)`, so long keys are not free.\n- Hash maps are `O(1)` **on average**. In the worst case everything collides and it is `O(n)`.", key: "Every short line has a price. Know it before you loop it." },
+      { h: "Four stings from this region", p: "- `m[key]` adds a missing key. To ask, use `find` or `count`.\n- `s.substr(a, b)`: b is a length, not an end.\n- `x % size` is negative for a negative x.\n- `text.find(p)` says `string::npos` for \"nowhere\". It is never below 0.\n\nAnd the order of an `unordered_map` is nobody's promise. If the result must be sorted, sort it or use `map`." },
     ],
     questions: [
-      { t: "mcq", d: 1, q: "For which job is a set not enough, so that you need a map?", o: ["Counting how often each word appears", "Checking if a name was seen before", "Removing doubles from a list", "Checking if two lists share an item"], why: "A set only knows whether something is there. A count has to be stored next to each key." },
-      { t: "out", d: 1, q: "What does this print?", code: `s = "collider"\nprint(s[2:5])`, o: ["lli", "olli", "llid", "oll"], why: "Indexes 2, 3 and 4: l, l, i. Three letters, because 5 - 2 = 3." },
+      { t: "mcq", d: 1, q: "For which job is a set not enough, so that you need a map?", o: ["Counting how often each word appears", "Checking if a name was seen before", "Removing doubles from an array", "Checking if two arrays share an item"], why: "A set only knows whether something is there. A count has to be stored next to each key." },
+      { t: "out", d: 1, q: "What does this print?", code: `string s = "collider";
+cout << s.substr(2, 4);`, o: ["llid", "ll", "lli", "olli"], why: "Four letters starting at index 2: l, l, i, d. The second number is a length. As an end index it would have given \"ll\"." },
       { t: "num", d: 1, q: "A key hashes to 100 and there are 9 buckets. Which bucket is it?", a: 1, why: "9 × 11 = 99, so the remainder is 1." },
-      { t: "mcq", d: 1, q: "In a chained hash map all n keys collide. How long does one lookup take in the worst case?", o: ["O(n)", "O(1)", "O(log n)", "O(n²)"], why: "Everything sits in one chain, so finding a key is a plain list search." },
-      { t: "mcq", d: 1, q: "You sort words into anagram groups. What do you use as the key?", o: ["The word's letters, sorted", "The word itself", "The word's length", "The word's first letter"], why: "Anagrams have equal sorted letters and nothing else does. Length and first letter would mix strangers." },
-      { t: "bug", d: 2, q: "Should return the items a and b share, each as often as both have it. Which line is wrong?", code: `def common(a, b):\n    count, out = {}, []\n    for x in a:\n        count[x] = count.get(x, 0) + 1\n    for x in b:\n        if x in count:\n            out.append(x)\n            count[x] -= 1\n    return out`, line: 6, fix: `        if count.get(x, 0) > 0:`, check: `assert common([1, 2], [1, 1]) == [1]\nassert common([1, 1], [1, 1, 1]) == [1, 1]\nassert common([1], [2]) == []`, why: "A key stays in the dict when its count drops to 0. Ask whether there is any left, not whether the key exists." },
-      { t: "out", d: 2, q: "What does this print?", code: `buckets = [[] for _ in range(3)]\nfor x in [4, 9, 7, 3]:\n    buckets[x % 3].append(x)\nprint(buckets)`, o: ["[[9, 3], [4, 7], []]", "[[3, 9], [4, 7], []]", "[[], [4, 7], [9, 3]]", "[[9], [4], []]"], why: "9 and 3 leave 0, 4 and 7 leave 1. Each chain keeps the order of arrival." },
-      { t: "order", d: 2, q: "Rebuild the function that counts pairs of equal items.", lines: ["def equal_pairs(a):", "    count, pairs = {}, 0", "    for x in a:", "        pairs += count.get(x, 0)", "        count[x] = count.get(x, 0) + 1", "    return pairs"], check: `assert equal_pairs([1, 1, 1]) == 3\nassert equal_pairs([1, 2]) == 0\nassert equal_pairs([4, 5, 4, 5]) == 2`, why: "Each item pairs up with all equal items before it. Add itself first and it would pair with itself." },
+      { t: "mcq", d: 1, q: "In a chained hash map all n keys collide. How long does one lookup take in the worst case?", o: ["O(n)", "O(1)", "O(log n)", "O(n²)"], why: "Everything sits in one chain, so finding a key is a plain search from front to back." },
+      { t: "mcq", d: 1, q: "You sort words into anagram groups. What do you use as the key?", o: ["The word's letters, sorted", "The word itself", "The word's size", "The word's first letter"], why: "Anagrams have equal sorted letters and nothing else does. Size and first letter would mix strangers." },
+      { t: "bug", d: 2, q: "Should count the letters a and b share, each as often as both have it. Which line is wrong?", code: `int shared(const string& a, const string& b) {
+    unordered_map<char, int> cnt;
+    for (char c : a) cnt[c]++;
+    int hits = 0;
+    for (char c : b)
+        if (cnt.count(c)) { hits++; cnt[c]--; }
+    return hits;
+}`, line: 6, fix: `        if (cnt[c] > 0) { hits++; cnt[c]--; }`, check: `assert(shared("ab", "aa") == 1);
+assert(shared("aa", "aaa") == 2);
+assert(shared("a", "b") == 0);`, why: "A key stays in the map when its number drops to 0. Ask whether there is any left, not whether the key exists." },
+      { t: "out", d: 2, q: "What does this print?", code: `vector<vector<int>> buckets(3);
+for (int x : {4, 9, 7, 3}) buckets[x % 3].push_back(x);
+for (const auto& b : buckets) {
+    for (int x : b) cout << x << " ";
+    cout << "/ ";
+}`, o: ["9 3 / 4 7 / /", "3 9 / 4 7 / /", "/ 4 7 / 9 3 /", "9 / 4 / /"], why: "9 and 3 leave 0, 4 and 7 leave 1. Each chain keeps the order of arrival, and bucket 2 stays empty." },
+      { t: "order", d: 2, q: "Rebuild the function that counts pairs of equal items.", lines: ["int equalPairs(const vector<int>& a) {", "    unordered_map<int, int> cnt; int pairs = 0;", "    for (int x : a) {", "        pairs += cnt[x];", "        cnt[x]++;", "    }", "    return pairs;", "}"], check: `assert(equalPairs({1, 1, 1}) == 3);
+assert(equalPairs({1, 2}) == 0);
+assert(equalPairs({4, 5, 4, 5}) == 2);`, why: "Each item pairs up with all equal items before it. Count itself first and it would pair with itself." },
       { t: "mcq", d: 2, q: "You use the 26 letter counts of a word as its signature. Which string is a safe key?", o: ["The counts joined with commas", "The counts joined with nothing between", "The counts added together", "The largest count and its letter"], why: "Without a separator, 1 then 11 looks the same as 11 then 1. A sum or a maximum throws most of it away." },
       { t: "num", d: 2, q: "Slots 0 to 7, a key goes to key % 8, linear probing. You insert 15, 7 and 23 into an empty table. In which slot is 23?", a: 1, why: "All three want slot 7. 15 takes it, 7 wraps around to slot 0, and 23 tries 7 and 0 before it finds slot 1." },
-      { t: "multi", d: 2, q: "Which of these take O(n) time on average for n numbers? Pick all.", o: ["Building a set of them", "Counting them with a map", "The one-pass pair search", "Comparing every pair", "Sorting them by comparing"], n: 3, why: "One O(1) step per number for the first three. All pairs is O(n²), and sorting by comparisons needs about n log n." },
-      { t: "bug", d: 3, q: "Is t a rotation of s, as \"ckdu\" is of \"duck\"? This says yes far too often. Which line is wrong?", code: `def is_rotation(s, t):\n    if len(s) != len(t):\n        return False\n    return t in s + t`, line: 4, fix: `    return t in s + s`, check: `assert is_rotation("duck", "ckdu") is True\nassert is_rotation("duck", "dcuk") is False\nassert is_rotation("ab", "abc") is False`, why: "s written twice contains every rotation of s. s + t always contains t, whatever it is." },
-      { t: "mcq", d: 3, q: "What is the KMP fallback table of \"aaab\"?", o: ["[0, 1, 2, 0]", "[0, 1, 2, 3]", "[0, 0, 0, 0]", "[1, 2, 3, 0]"], why: "aa starts and ends with a: 1. aaa with aa: 2. aaab ends in b, and no prefix does: 0." },
-      { t: "out", d: 3, q: "What does this print?", code: `d = {}\nfor w in ["ab", "ba", "abc", "b"]:\n    d[len(w)] = w\nprint(len(d), d[2])`, o: ["3 ba", "4 ab", "3 ab", "2 ba"], why: "The keys are the lengths 2, 3 and 1. The second word of length 2 replaces the first: this key mixes strangers." },
+      { t: "multi", d: 2, q: "Which of these take O(n) time on average for n numbers? Pick all.", o: ["Building an unordered_set of them", "Counting them with an unordered_map", "The one-pass pair search", "Comparing every pair", "Sorting them by comparing"], n: 3, why: "One O(1) step per number for the first three. All pairs is O(n²), and sorting by comparisons needs about n log n." },
+      { t: "bug", d: 3, q: "Is t a rotation of s, as \"ckdu\" is of \"duck\"? This says yes far too often. Which line is wrong?", code: `bool isRotation(const string& s, const string& t) {
+    if (s.size() != t.size()) return false;
+    string twice = s + t;
+    return twice.find(t) != string::npos;
+}`, line: 3, fix: `    string twice = s + s;`, check: `assert(isRotation("duck", "ckdu"));
+assert(!isRotation("duck", "dcuk"));
+assert(!isRotation("ab", "abc"));`, why: "s written twice contains every rotation of s. s + t always contains t, whatever it is." },
+      { t: "mcq", d: 3, q: "What is the KMP fallback table of \"aaab\"?", o: ["{0, 1, 2, 0}", "{0, 1, 2, 3}", "{0, 0, 0, 0}", "{1, 2, 3, 0}"], why: "aa starts and ends with a: 1. aaa with aa: 2. aaab ends in b, and no proper prefix does: 0." },
+      { t: "out", d: 3, q: "What does this print?", code: `unordered_map<int, string> m;
+for (string w : {"ab", "ba", "abc", "b"})
+    m[w.size()] = w;
+if (m[4].empty()) cout << m.size() << " " << m[2];`, o: ["4 ba", "3 ba", "4 ab", "3 ab"], why: "The keys are the sizes 2, 3 and 1, and the second word of size 2 replaces the first. Then `m[4]` adds a fourth key, just by asking." },
       { t: "mcq", d: 3, q: "You count pairs i < j with a[i] - a[j] = k. You stand at a[j] = x, with a map of earlier values. What do you look up?", o: ["x + k", "x - k", "k - x", "k"], why: "a[i] = k + a[j] = x + k. Because i must come first, only one of the two directions counts." },
-      { t: "mcq", d: 3, q: "Why does a hash map grow before it is completely full?", o: ["Short chains keep lookups near O(1)", "A full table would start losing keys", "The hash function slows down when full", "Growing puts the keys in sorted order"], why: "Chains and probe walks get longer as the table fills. Making room in time keeps the average constant." },
+      { t: "mcq", d: 3, q: "`unordered_map<pair<int, int>, int> cells;` does not compile. What is missing?", o: ["A hash function for the pair", "A way to compare two pairs with ==", "A start value for the counts", "A fixed number of buckets"], why: "Pairs can be compared, but the library has no ready-made hash for them. Write one, use a single number such as r * cols + c, or take a `map`." },
     ],
     code: { title: "Two-Headed Words", level: "Medium",
-      prompt: "The Collider likes to glue words together. A pair of words **fits** if you can rearrange all the letters of both words together into a palindrome.\n\nExample: `\"abc\"` and `\"cab\"` fit (`abccba`). So do `\"ab\"` and `\"abb\"` (`abbba`). `\"ab\"` and `\"cd\"` do not.\n\nGiven the list `words` (lowercase letters, up to 20,000 words), return how many pairs i < j fit.\n\nLetters can be rearranged into a palindrome exactly when **at most one** of them appears an odd number of times.",
-      fn: "fittingPairs", args: ["words"],
+      prompt: "The Collider likes to glue words together. A pair of words **fits** if you can rearrange all the letters of both words together into a palindrome.\n\nExample: `\"abc\"` and `\"cab\"` fit (`abccba`). So do `\"ab\"` and `\"abb\"` (`abbba`). `\"ab\"` and `\"cd\"` do not.\n\nGiven the vector `words` (lowercase letters, up to 50,000 words), return how many pairs i < j fit.\n\nLetters can be rearranged into a palindrome exactly when **at most one** of them appears an odd number of times.",
+      sig: "int fittingPairs(const vector<string>& words)",
       tests: [{ args: [["abc", "cab", "ab", "abb"]], out: 4 }, { args: [["ab", "cd"]], out: 0 }, { args: [["a", "a", "a"]], out: 3 }, { args: [[]], out: 0 }, { args: [["duck"]], out: 0 }, { args: [["a", "b", "ab"]], out: 2 }, { args: [["aa", "bb", "ccc"]], out: 3 }, { args: [["noon", "level", "x"]], out: 2 }, { args: [["abcd", "abce", "dcba", "ab"]], out: 1 }, { args: [["zz", "z", "zzz", "y"]], out: 4 }],
-      perf: { make: () => { const a = []; for (let i = 0; i < 12000; i++) { let x = (i * 7919) % 1000003, s = ""; for (let j = 0; j < 5; j++) { s += String.fromCharCode(97 + (x % 12)); x = Math.floor(x / 12); } a.push(s); } return [a]; }, note: "12,000 words. That is 72 million pairs, so give every word a signature and count." },
-      hints: ["Letters that come in pairs cancel out. All that matters about a word is the set of letters it has an odd number of times.", "Two words fit if their odd sets are equal, or if they differ in exactly one letter. So each word has 1 + 26 possible partner signatures.", "Keep a map from odd set to how many words had it. For each word: add count[odd], then for each of the 26 letters add count[odd with that letter flipped]. Then store the word's own set."],
-      sol: { py: `def fittingPairs(words):\n    count = {}                       # odd letters -> how many words\n    pairs = 0\n    singles = [frozenset(c) for c in "abcdefghijklmnopqrstuvwxyz"]\n    for w in words:\n        odd = frozenset(c for c in set(w) if w.count(c) % 2)\n        pairs += count.get(odd, 0)             # everything cancels\n        for one in singles:\n            pairs += count.get(odd ^ one, 0)   # one odd letter is left\n        count[odd] = count.get(odd, 0) + 1\n    return pairs`, js: `function fittingPairs(words) {\n  // One on/off switch per letter, packed into a single number:\n  // a is worth 1, b is 2, c is 4, ... and ^ flips a switch.\n  const count = new Map();             // switches -> how many words\n  let pairs = 0;\n  for (const w of words) {\n    let odd = 0;\n    for (const c of w) odd ^= 1 << (c.charCodeAt(0) - 97);\n    pairs += count.get(odd) || 0;                   // everything cancels\n    for (let i = 0; i < 26; i++) {\n      pairs += count.get(odd ^ (1 << i)) || 0;      // one odd letter is left\n    }\n    count.set(odd, (count.get(odd) || 0) + 1);\n  }\n  return pairs;\n}` },
+      perf: { make: () => { const a = []; for (let i = 0; i < 50000; i++) { let x = (i * 7919) % 1000003, s = ""; for (let j = 0; j < 5; j++) { s += String.fromCharCode(97 + (x % 12)); x = Math.floor(x / 12); } a.push(s); } return [a]; }, out: 2622939, note: "50,000 words. That is more than a billion pairs, so give every word a signature and count.",
+        slow: `int fittingPairs(const vector<string>& words) {
+    int n = words.size(), pairs = 0;
+    for (int i = 0; i < n; i++)
+        for (int j = i + 1; j < n; j++) {
+            int cnt[26] = {}, odd = 0;
+            for (char c : words[i]) cnt[c - 'a']++;
+            for (char c : words[j]) cnt[c - 'a']++;
+            for (int k : cnt) odd += k % 2;
+            if (odd <= 1) pairs++;
+        }
+    return pairs;
+}` },
+      hints: ["Letters that come in pairs cancel out. All that matters about a word is which letters it has an odd number of times. That is its signature.", "Two words fit if their signatures are equal, or if they differ in exactly one letter. So each word has 1 + 26 possible partner signatures.", "Keep a map from signature (26 flags, '0' or '1') to how many words had it. For each word: add the number for its own signature, then flip each of the 26 flags in turn, add the number for that, and flip it back. Then count the word itself."],
+      sol: `void flip(char& flag) {
+    if (flag == '0') flag = '1';
+    else flag = '0';
+}
+
+int fittingPairs(const vector<string>& words) {
+    unordered_map<string, int> cnt;   // flags -> words
+    int pairs = 0;
+    for (const string& w : words) {
+        string odd(26, '0');          // one flag per letter
+        for (char c : w) flip(odd[c - 'a']);
+        auto it = cnt.find(odd);      // everything cancels
+        if (it != cnt.end()) pairs += it->second;
+        for (char& flag : odd) {      // or one is left over
+            flip(flag);
+            it = cnt.find(odd);
+            if (it != cnt.end()) pairs += it->second;
+            flip(flag);
+        }
+        cnt[odd]++;
+    }
+    return pairs;
+}`,
       cx: { t: "O(total letters + 26n)", s: "O(n)" } },
     side: [{ t: "Longest Palindrome", slug: "longest-palindrome", d: "Easy" }, { t: "Word Pattern", slug: "word-pattern", d: "Easy" }, { t: "Palindrome Pairs", slug: "palindrome-pairs", d: "Hard" }],
   },

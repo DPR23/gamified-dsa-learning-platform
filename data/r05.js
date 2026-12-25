@@ -1,46 +1,93 @@
 /* Region 5: Linklog Lagoon. Linked lists, levels 41-50. */
 {
-/* helper classes for the hidden Python checks of list questions */
-const LL = `class N:
-    def __init__(self, val=0, next=None): self.val, self.next = val, next
-def mk(a):
-    h = None
-    for v in reversed(a): h = N(v, h)
-    return h
-def un(h):
-    o = []
-    while h and len(o) < 60: o.append(h.val); h = h.next
-    return o
+/* helpers for the hidden checks of list questions: mk builds a list, un reads it back (at most 60 nodes, in case of a loop) */
+const LL = `auto mk = [](vector<int> a) {
+    ListNode* h = nullptr;
+    for (int i = (int)a.size() - 1; i >= 0; i--) h = new ListNode(a[i], h);
+    return h;
+};
+auto un = [](ListNode* h) {
+    vector<int> o;
+    for (; h && o.size() < 60; h = h->next) o.push_back(h->val);
+    return o;
+};
 `;
 Q.levels(5, [
   { n: 41,
     goal: "Follow links from node to node, and tell a pointer apart from the node it points to.",
     bug: { name: "Null Gnat", blurb: "Asks a missing node for its next. Crashes exactly one step past the end." },
     lesson: [
-      { h: "Logs on a rope", p: "An array keeps its items side by side, so item 500 is easy to locate. A **linked list** does not. Each item lives in its own **node**, somewhere in memory, and holds two things: a value and a rope to the next node.\n\nYou keep only the first node, the **head**. The last node's rope is tied to nothing: `None` in Python, `null` in JavaScript." },
-      { h: "Building and walking", p: "To visit every node, start at the head and follow `next` until you fall off the end. That loop is the base of almost everything in this lagoon.", code: { py: `class ListNode:\n    def __init__(self, val, next=None):\n        self.val = val\n        self.next = next\n\nhead = ListNode(8, ListNode(3, ListNode(6)))   # 8 -> 3 -> 6\n\ndef total(head):\n    s, p = 0, head\n    while p:              # p is a node, not None\n        s += p.val\n        p = p.next        # step to the next log\n    return s`, js: `class ListNode {\n  constructor(val, next = null) {\n    this.val = val;\n    this.next = next;\n  }\n}\n\nconst head = new ListNode(8, new ListNode(3, new ListNode(6)));   // 8 -> 3 -> 6\n\nfunction total(head) {\n  let s = 0;\n  for (let p = head; p; p = p.next) s += p.val;\n  return s;\n}` } },
-      { h: "Moving a finger, cutting a rope", p: "Two lines look alike and do very different things:\n\n- `p = p.next` moves your **finger**. The list stays the same.\n- `p.next = x` ties a **rope**. The list itself changes.\n\nA variable like `p` is only a name for a node. Two names can refer to the same node, and a change made through one is visible through the other.", key: "`p = ...` moves a finger. `p.next = ...` changes the list." },
+      { h: "Logs on a rope", p: "A `vector` keeps its items side by side, so item 500 is easy to locate. A **linked list** does not. Each item lives in its own **node**, somewhere in memory, and holds two things: a value and a rope to the next node.\n\nIn C++ that is `struct ListNode { int val; ListNode* next; };`. You keep only the first node, the **head**. The last node's rope is tied to nothing: `nullptr`." },
+      { h: "What a pointer is", p: "The rope is a **pointer**: a variable that holds an address, the place in memory where something lives. `new ListNode(8)` makes a node and hands you its address. If `p` is a pointer to a node:\n\n- `*p` is the node itself\n- `p->val` is its value, short for `(*p).val`\n- `p == nullptr` means it points to nothing\n\nCopying a pointer copies the address, not the node.", code: `ListNode* a = new ListNode(8);  // a holds an address
+ListNode* b = a;                // the same address
+b->val = 5;                     // changes the one node
+cout << a->val << " " << (a == b);`, out: "5 1", key: "A pointer is an address. Copy it, and two names lead to the same node." },
+      { h: "Building and walking", p: "`new ListNode(3, c)` makes a node that holds 3 and points to `c`. So you can build a list from its last node to its first.\n\nTo visit every node, start at the head and follow `next` until you fall off the end. That loop is the base of almost everything in this lagoon. `while (p)` is the short way to write `while (p != nullptr)`.", code: `int total(ListNode* head) {
+    int sum = 0;
+    ListNode* p = head;
+    while (p) {               // p points to a real node
+        sum += p->val;
+        p = p->next;          // step to the next log
+    }
+    return sum;
+}
+ListNode* c = new ListNode(6);
+ListNode* b = new ListNode(3, c);
+ListNode* head = new ListNode(8, b);   // 8 -> 3 -> 6
+cout << total(head);`, out: "17" },
+      { h: "Moving a finger, cutting a rope", p: "Two lines look alike and do very different things:\n\n- `p = p->next` moves your **finger**. The list stays the same.\n- `p->next = x` ties a **rope**. The list itself changes.\n\nWhen a function takes `ListNode* head`, it gets its own copy of the address. Moving that copy is safe: the caller's `head` still points to the first node.", key: "`p = ...` moves a finger. `p->next = ...` changes the list." },
       { h: "What it costs", p: "Compare with an array of n items:\n\n- read item k: array O(1), list O(k), because you walk there\n- insert at the front: array O(n), list O(1), because nothing shifts\n- insert or delete next to a node you already hold: list O(1)\n\nSo a list is good when you add and remove at known places. It is bad when you jump around by index.", key: "Lists trade fast indexing for cheap cutting and splicing." },
-      { h: "Guard the order of your checks", p: "`p.next` crashes when `p` is None. If you need two things to exist, test the nearer one first: `while p and p.next`. Python and JavaScript read from left to right and stop early, so `p.next` is only touched when `p` is real.\n\nTest every list function on three lists: empty, one node, two nodes. Most bugs live there.", code: { py: `def last_value(head):\n    if not head:\n        return None\n    p = head\n    while p.next:         # stop ON the last node\n        p = p.next\n    return p.val`, js: `function lastValue(head) {\n  if (!head) return null;\n  let p = head;\n  while (p.next) p = p.next;   // stop ON the last node\n  return p.val;\n}` } },
+      { h: "Guard the order of your checks", p: "`p->next` with `p == nullptr` is undefined behaviour, and nearly always a crash. If you need two things to exist, test the nearer one first: `while (p && p->next)`. `&&` stops at the first false, so `p->next` is only read when `p` is real.\n\nTest every list function on three lists: empty, one node, two nodes. Most bugs live there.", code: `int lastValue(ListNode* head) {
+    if (!head) return -1;     // an empty list
+    ListNode* p = head;
+    while (p->next) p = p->next;   // stop ON the last node
+    return p->val;
+}
+cout << lastValue(new ListNode(4, new ListNode(9)));
+cout << " " << lastValue(nullptr);`, out: "9 -1" },
     ],
     questions: [
-      { t: "mcq", d: 1, q: "What does `next` hold in the last node of a singly linked list?", o: ["None (null)", "The first node", "The node itself", "The number 0"], why: "There is no node after it, and None is how you notice the end." },
-      { t: "mcq", d: 1, q: "How do you reach node number k of a singly linked list?", o: ["Walk there from the head, O(k)", "Jump there by its index, O(1)", "Halve the list again and again, O(log k)", "Walk back from the tail, O(1)"], why: "Nodes are scattered in memory. Only the ropes tell you where the next one is." },
+      { t: "mcq", d: 1, q: "What does `next` hold in the last node of a singly linked list?", o: ["`nullptr`", "The address of the first node", "Its own address", "The number of nodes"], why: "There is no node after it, and `nullptr` is how you notice the end." },
+      { t: "mcq", d: 1, q: "How do you reach node number k of a singly linked list?", o: ["Walk there from the head, O(k)", "Jump there with `head[k]`, O(1)", "Halve the list again and again, O(log k)", "Walk back from the tail, O(1)"], why: "Nodes are scattered in memory. Only the ropes tell you where the next one is, so `head[k]` would read memory that is no node at all." },
       { t: "num", d: 1, q: "The list is 8 → 3 → 6 → 1 and you start at the head. How many `next` steps bring you to the node holding 1?", a: 3, why: "8 to 3, 3 to 6, 6 to 1. Four nodes are joined by three ropes." },
-      { t: "mcq", d: 1, q: "What does the line `p = p.next` change?", o: ["Which node p refers to", "Which node comes after p", "The length of the list", "The value stored in p"], why: "It only moves the finger. No rope in the list is touched." },
-      { t: "out", d: 2, q: "What does this print?", code: `class N:\n    def __init__(s, v, n=None): s.v, s.next = v, n\na = N(1, N(2, N(3)))\nb = a.next\nb.v = 9\nb = b.next\nprint(a.v, a.next.v, b.v)`, o: ["1 9 3", "1 2 3", "1 9 9", "9 2 3"], why: "`b.v = 9` changes the second node itself, so `a.next` sees it too. Moving b afterwards changes nothing in the list." },
-      { t: "bug", d: 2, q: "Should count the nodes, 0 for an empty list. Which line is wrong?", code: `def length(head):\n    n = 0\n    p = head\n    while p.next:\n        n += 1\n        p = p.next\n    return n`, line: 4, fix: `    while p:`, check: LL + `assert length(mk([5, 6, 7])) == 3\nassert length(mk([5])) == 1\nassert length(None) == 0`, why: "`while p.next` stops on the last node without counting it, and it crashes on an empty list. Count while p itself exists." },
-      { t: "order", d: 2, q: "Rebuild it: turn a Python list into a linked list in the same order, starting from the end.", lines: ["def build(values):", "    head = None", "    for v in reversed(values):", "        head = N(v, head)", "    return head"], check: LL + `assert un(build([4, 5, 6])) == [4, 5, 6]\nassert build([]) is None`, why: "Each new node goes in front of what exists, so the last value must be added first." },
-      { t: "mcq", d: 2, q: "`p` may be None. Which loop condition can crash?", o: ["while p.next and p:", "while p and p.next:", "while p is not None:", "while p:"], why: "It reads `p.next` before it asks whether `p` exists. Test the nearer thing first." },
-      { t: "mcq", d: 3, q: "You hold only a node in the middle of a singly linked list. You need the node before it. What can you do?", o: ["Nothing: no rope leads backwards", "Follow next in reverse order", "Read the node at index - 1", "Walk to the end, which links to the head"], why: "Every rope points forward. Without the head, the earlier nodes are out of reach." },
-      { t: "mcq", d: 3, q: "You append 1,000 values one by one, walking from the head to the end each time. How many steps in total?", o: ["About 500,000", "About 1,000", "About 2,000", "About 10,000"], why: "The walks get longer: 0 + 1 + 2 + ... + 999 is about 500,000. Keep a pointer to the tail and each append is O(1)." },
+      { t: "mcq", d: 1, q: "What does the line `p = p->next;` change?", o: ["Which node p points to", "Which node comes after p", "The length of the list", "The value stored in the node"], why: "It only moves the finger. No rope in the list is touched." },
+      { t: "out", d: 2, q: "What does this print?", code: `ListNode* c = new ListNode(3);
+ListNode* b = new ListNode(2, c);
+ListNode* a = new ListNode(1, b);
+b->val = 9;
+b = b->next;
+cout << a->val << " " << a->next->val << " " << b->val;`, o: ["1 9 3", "1 2 3", "1 9 9", "1 3 3"], why: "`b->val = 9` changes the second node itself, so `a->next` sees it too. Moving b afterwards changes nothing in the list." },
+      { t: "bug", d: 2, q: "Should count the nodes, 0 for an empty list. Which line is wrong?", code: `int length(ListNode* head) {
+    int n = 0;
+    ListNode* p = head;
+    while (p->next) {
+        n++;
+        p = p->next;
+    }
+    return n;
+}`, line: 4, fix: `    while (p) {`, check: LL + `assert(length(mk({5, 6, 7})) == 3);
+assert(length(mk({5})) == 1);
+assert(length(nullptr) == 0);`, why: "`while (p->next)` stops on the last node without counting it, and it crashes on an empty list. Count while p itself exists." },
+      { t: "order", d: 2, q: "Rebuild it: turn a vector into a linked list in the same order, starting from the end.", lines: ["ListNode* build(const vector<int>& a) {", "    ListNode* head = nullptr;", "    for (int i = (int)a.size() - 1; i >= 0; i--)", "        head = new ListNode(a[i], head);", "    return head;", "}"], check: LL + `assert((un(build({4, 5, 6})) == vector<int>{4, 5, 6}));
+assert(build({}) == nullptr);`, why: "Each new node goes in front of what exists, so the last value must be added first." },
+      { t: "mcq", d: 2, q: "`p` may be `nullptr`. Which loop condition can crash?", o: ["while (p->next && p)", "while (p && p->next)", "while (p != nullptr)", "while (p)"], why: "It reads `p->next` before it asks whether `p` exists. Test the nearer thing first." },
+      { t: "mcq", d: 3, q: "You hold only a node `p` in the middle of a singly linked list. You need the node before it. What can you do?", o: ["Nothing: no rope leads backwards", "Use `p - 1`, the address before p", "Read `p->prev`, every node has one", "Walk to the end, which links to the head"], why: "Every rope points forward. `p - 1` works inside an array, but list nodes are not neighbours in memory. Without the head, the earlier nodes are out of reach." },
+      { t: "mcq", d: 3, q: "You add 1,000 values at the end, one by one, walking there from the head each time. How many steps in total?", o: ["About 500,000", "About 1,000", "About 2,000", "About 10,000"], why: "The walks get longer: 0 + 1 + 2 + ... + 999 is about 500,000. Keep a pointer to the last node and each add is O(1)." },
     ],
     code: { title: "Rising Logs", level: "Warm-up",
-      prompt: "A raft is a linked list of log weights, given by its `head`. Return how many logs are **heavier than the log right before them**.\n\nThe first log has nothing before it, so it never counts. An empty raft gives `0`.\n\nExample: in 3 → 5 → 5 → 2 → 8 the answer is 2 (the first 5 and the 8).",
-      fn: "risingLogs", args: ["head"], types: ["list"],
+      prompt: "A raft is a linked list of log weights, given by its `head`. Return how many logs are **heavier than the log right before them**.\n\nThe first log has nothing before it, so it never counts. An empty raft (`head` is `nullptr`) gives `0`.\n\nExample: in 3 → 5 → 5 → 2 → 8 the answer is 2 (the first 5 and the 8).",
+      sig: "int risingLogs(ListNode* head)",
       tests: [{ args: [[3, 5, 5, 2, 8]], out: 2 }, { args: [[1, 2, 3, 4]], out: 3 }, { args: [[]], out: 0 }, { args: [[7]], out: 0 }, { args: [[9, 4, 1]], out: 0 }, { args: [[2, 2, 2]], out: 0 }, { args: [[-5, -3, -4, 0]], out: 2 }, { args: [[1, 0, 1, 0, 1]], out: 2 }],
-      hints: ["Walk along the list and compare each node with the one after it.", "Stop when the node you stand on has no next node. An empty list needs care too.", "p = head. While p and p.next exist: if p.next.val > p.val add one, then p = p.next."],
-      sol: { py: `def risingLogs(head):\n    count, p = 0, head\n    while p and p.next:\n        if p.next.val > p.val:\n            count += 1\n        p = p.next\n    return count`, js: `function risingLogs(head) {\n  let count = 0;\n  for (let p = head; p && p.next; p = p.next) {\n    if (p.next.val > p.val) count++;\n  }\n  return count;\n}` },
+      hints: ["Walk along the list and compare each node with the one after it.", "Stop when the node you stand on has no next node. An empty list needs care too.", "Start with `p = head`. While `p && p->next`: if `p->next->val > p->val` add one, then `p = p->next`."],
+      sol: `int risingLogs(ListNode* head) {
+    int rises = 0;
+    ListNode* p = head;
+    while (p && p->next) {        // p first, then p->next
+        if (p->next->val > p->val) rises++;
+        p = p->next;
+    }
+    return rises;
+}`,
       cx: { t: "O(n)", s: "O(1)" } },
     side: [{ t: "Convert Binary Number in a Linked List to Integer", slug: "convert-binary-number-in-a-linked-list-to-integer", d: "Easy" }, { t: "Design Linked List", slug: "design-linked-list", d: "Medium" }, { t: "Linked List Components", slug: "linked-list-components", d: "Medium" }],
   },
@@ -49,29 +96,123 @@ Q.levels(5, [
     goal: "Splice nodes in and cut them out without losing the rest of the list.",
     bug: { name: "Adrift Ant", blurb: "Cuts the rope first, then wonders where the rest of the raft went." },
     lesson: [
-      { h: "Insert: tie on before you let go", p: "To put `node` after `p`, two ropes must change. The order matters:\n\n- first `node.next = p.next`: the new log holds on to the rest\n- then `p.next = node`: `p` lets go of the rest and takes the new log\n\nThe other way round, `p.next` already points to the new log when you copy it, so the log gets tied to itself and the rest drifts away.", key: "Tie the new node to the rest first, then tie the old node to the new one." },
-      { h: "Delete: skip over it", p: "You do not destroy a node. You make the rope pass it by. Notice that you must hold the node **before** the one you want to remove, because its rope is the one that changes.", code: { py: `def insert_after(p, node):\n    node.next = p.next      # hold on to the rest\n    p.next = node\n\ndef delete_after(p):\n    if p.next:              # is there anything to skip?\n        p.next = p.next.next`, js: `function insertAfter(p, node) {\n  node.next = p.next;       // hold on to the rest\n  p.next = node;\n}\n\nfunction deleteAfter(p) {\n  if (p.next) {             // is there anything to skip?\n    p.next = p.next.next;\n  }\n}` } },
-      { h: "The head has nobody before it", p: "If the first node must go, there is no earlier rope to change. Instead the **head itself** moves on: `head = head.next`. The caller's variable still points to the old head, so functions that may change the head must **return** the new one.\n\nWatch for several bad nodes in a row at the front. One `if` removes one of them. You need a `while`." },
-      { h: "Do not step after a delete", p: "When you delete while walking, look at `p.next`. If it is bad, skip it and **stay** where you are, because the new neighbour may be bad as well. Step forward only when the neighbour is fine.", key: "After a delete, look again. Step only when the next node stays.", code: { py: `def remove_all(head, bad):\n    while head and head.val == bad:   # clear the front\n        head = head.next\n    p = head\n    while p and p.next:\n        if p.next.val == bad:\n            p.next = p.next.next      # stay on p\n        else:\n            p = p.next                # now step\n    return head`, js: `function removeAll(head, bad) {\n  while (head && head.val === bad) head = head.next;   // clear the front\n  let p = head;\n  while (p && p.next) {\n    if (p.next.val === bad) p.next = p.next.next;      // stay on p\n    else p = p.next;                                   // now step\n  }\n  return head;\n}` } },
+      { h: "Insert: tie on before you let go", p: "To put `node` after `p`, two ropes must change. The order matters:\n\n- first `node->next = p->next`: the new log holds on to the rest\n- then `p->next = node`: `p` lets go of the rest and takes the new log\n\nThe other way round, `p->next` already points to the new log when you copy it, so the log gets tied to itself and the rest drifts away.", key: "Tie the new node to the rest first, then tie the old node to the new one." },
+      { h: "Delete: skip it, then free it", p: "Make the rope pass the node by. You must hold the node **before** it, because that rope is the one that changes.\n\nIn C++ this is only half the job. A node made with `new` stays in memory until somebody calls `delete` on it. If nobody can reach it any more and nobody deleted it, that is a **leak**. So whoever cuts a node out keeps its address and deletes it.", code: `void insertAfter(ListNode* p, int val) {
+    p->next = new ListNode(val, p->next);
+}
+void deleteAfter(ListNode* p) {
+    ListNode* gone = p->next;
+    if (!gone) return;         // nothing to remove
+    p->next = gone->next;      // skip it
+    delete gone;               // give its memory back
+}
+ListNode* head = new ListNode(1, new ListNode(2));
+insertAfter(head, 7);          // 1 -> 7 -> 2
+deleteAfter(head->next);       // 1 -> 7
+cout << head->val << " " << head->next->val;`, out: "1 7" },
+      { h: "Dangling pointers", p: "After `delete gone` the variable `gone` still holds the old address, but the node is no longer yours. Such a pointer is **dangling**. Reading `gone->next` now is undefined behaviour: it may even seem to work.\n\n- Read what you need **before** the `delete`.\n- Delete each node exactly once.\n- Make sure no rope still leads to it.", key: "First take the next address, then delete. Never the other way round." },
+      { h: "The head has nobody before it", p: "If the first node must go, the **head itself** moves on. But a function with a `ListNode* head` parameter moves only its own copy. So either **return** the new head, or take a **reference to the pointer**, `ListNode*&`. Then the function changes the caller's pointer.\n\nSuch a function can cut the node behind any rope: the head, or a `next` in the middle.", code: `// cuts out the node that this rope leads to
+void cut(ListNode*& rope) {
+    ListNode* gone = rope;
+    rope = gone->next;
+    delete gone;
+}
+ListNode* head = new ListNode(4, new ListNode(9));
+head->next->next = new ListNode(5);   // 4 -> 9 -> 5
+cut(head);                            // 9 -> 5
+cut(head->next);                      // 9
+cout << head->val << " " << (head->next == nullptr);`, out: "9 1" },
+      { h: "Do not step after a delete", p: "When you delete while walking, look at `p->next`. If it is bad, cut it and **stay** where you are, because the new neighbour may be bad as well. Step forward only when the neighbour is fine.\n\nAt the front there may be several bad nodes in a row. One `if` removes one of them. You need a `while`.", key: "After a delete, look again. Step only when the next node stays.", code: `void cut(ListNode*& rope) {
+    ListNode* gone = rope;
+    rope = gone->next;
+    delete gone;
+}
+ListNode* removeAll(ListNode* head, int bad) {
+    while (head && head->val == bad) cut(head);
+    ListNode* p = head;
+    while (p && p->next) {
+        if (p->next->val == bad) cut(p->next);  // stay
+        else p = p->next;                       // step
+    }
+    return head;
+}
+ListNode* h = new ListNode(6, new ListNode(1));
+h->next->next = new ListNode(6);      // 6 -> 1 -> 6
+h = removeAll(h, 6);
+cout << h->val << " " << (h->next == nullptr);`, out: "1 1" },
     ],
     questions: [
-      { t: "mcq", d: 1, q: "You insert `node` after `p`. Which line must come first?", o: ["node.next = p.next", "p.next = node", "p = node", "node.next = p"], why: "The new node must hold the rest before p lets go of it." },
-      { t: "mcq", d: 1, q: "What does `p.next = p.next.next` do?", o: ["Removes the node after p", "Removes the node p itself", "Moves p forward by two nodes", "Swaps the two nodes after p"], why: "p's rope now skips one node. p itself does not move." },
+      { t: "mcq", d: 1, q: "You insert `node` after `p`. Which line must come first?", o: ["node->next = p->next;", "p->next = node;", "p = node;", "node->next = p;"], why: "The new node must hold the rest before p lets go of it." },
+      { t: "mcq", d: 1, q: "What does `p->next = p->next->next;` do?", o: ["Takes the node after p out of the list", "Takes p itself out of the list", "Moves p forward by two nodes", "Swaps the two nodes after p"], why: "p's rope now skips one node. p itself does not move. The skipped node still sits in memory until you `delete` it." },
       { t: "num", d: 1, q: "How many `next` ropes are written to insert one node between two others in a singly linked list?", a: 2, why: "One in the new node, and one in the node before it." },
-      { t: "mcq", d: 1, q: "You already hold the node before the right spot. What does inserting there cost?", o: ["O(1)", "O(n)", "O(log n)", "O(n * n)"], why: "Two assignments, whatever the length. Only finding the spot takes a walk." },
-      { t: "out", d: 2, q: "The two ropes are tied in the wrong order. What does this print?", code: `class N:\n    def __init__(s, v, n=None): s.v, s.next = v, n\nh = N(1, N(2, N(3)))\nx = N(7)\nh.next = x\nx.next = h.next\nprint(h.v, h.next.v, h.next.next.v)`, o: ["1 7 7", "1 7 2", "1 2 3", "1 7 3"], why: "`h.next` is already x when it is copied, so x points to itself. The nodes 2 and 3 are lost." },
-      { t: "bug", d: 2, q: "Should remove every node with value x. Which line is wrong?", code: `def remove_all(head, x):\n    while head and head.val == x:\n        head = head.next\n    p = head\n    while p and p.next:\n        if p.next.val == x:\n            p.next = p.next.next\n        p = p.next\n    return head`, line: 8, fix: `        else: p = p.next`, check: LL + `assert un(remove_all(mk([1, 6, 6, 2]), 6)) == [1, 2]\nassert un(remove_all(mk([6, 6, 1]), 6)) == [1]\nassert un(remove_all(mk([1, 6]), 6)) == [1]`, why: "After a delete you must look at the new neighbour first. Stepping at once walks past the second of two bad nodes." },
-      { t: "order", d: 2, q: "Rebuild it: put `node` right after position k (the head is position 0).", lines: ["def insert_after(head, k, node):", "    p = head", "    for _ in range(k):", "        p = p.next", "    node.next = p.next", "    p.next = node", "    return head"], check: LL + `assert un(insert_after(mk([1, 2, 3]), 1, N(9))) == [1, 2, 9, 3]\nassert un(insert_after(mk([1]), 0, N(9))) == [1, 9]`, why: "Walk k steps, tie the new node to the rest, then tie p to the new node." },
-      { t: "mcq", d: 2, q: "Why does removing the head need special treatment?", o: ["No earlier node has a rope to change", "The head node has no next rope", "The head's value cannot be changed", "The other nodes link back to the head"], why: "Every other node is removed by changing the rope before it. For the head you move the head variable and return it." },
-      { t: "mcq", d: 3, q: "You hold only `p`, a middle node. Its value must vanish from the list in O(1). How?", o: ["Copy the next node's value into p, then skip that node", "Set p to None, so that the list forgets about it", "Set p.next to None, which cuts p out of the list", "Move p to p.next, so the old node is skipped"], why: "You cannot reach the rope before p. So let p take over its neighbour's value and remove the neighbour instead. It fails only for the last node." },
-      { t: "num", d: 3, q: "What number does this print?", code: `class N:\n    def __init__(s, v, n=None): s.v, s.next = v, n\nh = p = N(1, N(2, N(3, N(4, N(5, N(6))))))\nwhile p and p.next:\n    p.next = p.next.next\n    p = p.next\nt = 0\nwhile h: t, h = t + h.v, h.next\nprint(t)`, a: 9, run: true, why: "Each round skips one node and steps to the one after it, so 2, 4 and 6 are removed. 1 + 3 + 5 = 9." },
+      { t: "mcq", d: 1, q: "You already hold the node before the right spot. What does inserting there cost?", o: ["O(1)", "O(n)", "O(log n)", "O(n²)"], why: "Two assignments, whatever the length. Only finding the spot takes a walk." },
+      { t: "out", d: 2, q: "The two ropes are tied in the wrong order. What does this print?", code: `ListNode* h = new ListNode(1, new ListNode(2));
+ListNode* x = new ListNode(7);
+h->next = x;
+x->next = h->next;
+cout << h->val << " " << h->next->val << " "
+     << h->next->next->val;`, o: ["1 7 7", "1 7 2", "1 2 7", "1 7 1"], why: "`h->next` is already x when it is copied, so x points to itself. Node 2 is lost: nobody can reach it, not even to delete it." },
+      { t: "bug", d: 2, q: "Should remove every node with value x that comes after the head. Which line is wrong?", code: `void removeRest(ListNode* head, int x) {
+    ListNode* p = head;
+    while (p && p->next) {
+        if (p->next->val == x) {
+            ListNode* gone = p->next;
+            p->next = gone->next;
+            delete gone;
+        }
+        p = p->next;
+    }
+}`, line: 9, fix: `        else p = p->next;`, check: LL + `ListNode* h = mk({1, 6, 6, 2});
+removeRest(h, 6);
+assert((un(h) == vector<int>{1, 2}));
+h = mk({1, 6});
+removeRest(h, 6);
+assert((un(h) == vector<int>{1}));`, why: "After a delete you must look at the new neighbour first. Stepping at once walks past the second of two bad nodes." },
+      { t: "order", d: 2, q: "Rebuild it: put `node` right after position k (the head is position 0).", lines: ["void insertAt(ListNode* head, int k, ListNode* node) {", "    ListNode* p = head;", "    for (int i = 0; i < k; i++)", "        p = p->next;", "    node->next = p->next;", "    p->next = node;", "}"], check: LL + `ListNode* h = mk({1, 2, 3});
+insertAt(h, 1, new ListNode(9));
+assert((un(h) == vector<int>{1, 2, 9, 3}));
+h = mk({1});
+insertAt(h, 0, new ListNode(9));
+assert((un(h) == vector<int>{1, 9}));`, why: "Walk k steps, tie the new node to the rest, then tie p to the new node." },
+      { t: "mcq", d: 2, q: "Why does removing the head need special treatment?", o: ["No earlier node has a rope to change", "The head node has no `next` rope", "`delete` does not work on the head", "The other nodes link back to the head"], why: "Every other node is removed by changing the rope before it. For the head you move the head pointer, and the caller must learn about it." },
+      { t: "mcq", d: 3, q: "You hold only `p`, a middle node. Its value must vanish from the list in O(1). How?", o: ["Copy the next node into p, then remove that one", "`delete p`, and the list closes the gap itself", "Set `p->next` to `nullptr`, which cuts p out", "Set `p = p->next`, so the old node is skipped"], why: "You cannot reach the rope before p. So let p take over its neighbour's value and remove the neighbour. After `delete p` the node before would hold a dangling pointer. The trick fails only for the last node." },
+      { t: "num", d: 3, q: "What number does this print?", code: `ListNode* h = nullptr;
+for (int v = 6; v >= 1; v--) h = new ListNode(v, h);
+for (ListNode* p = h; p && p->next; p = p->next) {
+    ListNode* gone = p->next;
+    p->next = gone->next;
+    delete gone;
+}
+int sum = 0;
+for (ListNode* p = h; p; p = p->next) sum += p->val;
+cout << sum;`, a: 9, run: true, why: "The list is 1 to 6. Each round removes one node and steps to the one after it, so 2, 4 and 6 go. 1 + 3 + 5 = 9." },
     ],
     code: { title: "Raft Repair", level: "Easy",
-      prompt: "The raft is a linked list of log weights, given by `head`. In one repair:\n\n- every log with weight `rotten` is cut out\n- right after every log with weight `weak` an extra log of the same weight is spliced in\n\nAll other logs keep their order. `rotten` and `weak` are always different. Return the head of the repaired raft, which may be empty.\n\nExample: 4 → 7 → 2 → 7 with `rotten = 7` and `weak = 2` becomes 4 → 2 → 2.",
-      fn: "repairRaft", args: ["head", "rotten", "weak"], types: ["list", "json", "json"], ret: "list",
+      prompt: "The raft is a linked list of log weights, given by `head`. In one repair:\n\n- every log with weight `rotten` is cut out (and deleted)\n- right after every log with weight `weak` an extra log of the same weight is spliced in\n\nAll other logs keep their order. `rotten` and `weak` are always different. Return the head of the repaired raft, which may be empty.\n\nExample: 4 → 7 → 2 → 7 with `rotten = 7` and `weak = 2` becomes 4 → 2 → 2.",
+      sig: "ListNode* repairRaft(ListNode* head, int rotten, int weak)",
       tests: [{ args: [[4, 7, 2, 7], 7, 2], out: [4, 2, 2] }, { args: [[1, 2, 3], 9, 3], out: [1, 2, 3, 3] }, { args: [[5, 5, 1], 5, 8], out: [1] }, { args: [[], 1, 2], out: [] }, { args: [[6, 6, 6], 6, 1], out: [] }, { args: [[3, 3], 0, 3], out: [3, 3, 3, 3] }, { args: [[1, 9, 9, 2, 9], 9, 1], out: [1, 1, 2] }, { args: [[9, 2, 9, 9, 2], 9, 2], out: [2, 2, 2, 2] }, { args: [[8], 1, 2], out: [8] }],
-      hints: ["Treat the front separately: rotten logs may come first, and more than one of them.", "Walk with p on a log that is good. Decide what to do with p itself (double it?) and with p.next (cut it?).", "After the front is clean: while p: if p is weak, splice a copy after it and step onto the copy. Then while p.next is rotten, skip it. Then p = p.next."],
-      sol: { py: `def repairRaft(head, rotten, weak):\n    while head and head.val == rotten:\n        head = head.next\n    p = head\n    while p:\n        if p.val == weak:\n            p.next = ListNode(weak, p.next)\n            p = p.next                    # step onto the extra log\n        while p.next and p.next.val == rotten:\n            p.next = p.next.next\n        p = p.next\n    return head`, js: `function repairRaft(head, rotten, weak) {\n  while (head && head.val === rotten) head = head.next;\n  let p = head;\n  while (p) {\n    if (p.val === weak) {\n      p.next = new ListNode(weak, p.next);\n      p = p.next;                       // step onto the extra log\n    }\n    while (p.next && p.next.val === rotten) p.next = p.next.next;\n    p = p.next;\n  }\n  return head;\n}` },
+      hints: ["Treat the front separately: rotten logs may come first, and more than one of them.", "Walk with p on a log that is good. Decide what to do with p itself (double it?) and with `p->next` (cut it?).", "After the front is clean: while p: if p is weak, splice `new ListNode(weak, p->next)` after it and step onto it. Then while `p->next` is rotten, cut it. Then `p = p->next`."],
+      sol: `// cuts out the log that this rope leads to
+void cut(ListNode*& rope) {
+    ListNode* gone = rope;
+    rope = gone->next;
+    delete gone;
+}
+
+ListNode* repairRaft(ListNode* head, int rotten, int weak) {
+    while (head && head->val == rotten) cut(head);
+    ListNode* p = head;
+    while (p) {
+        if (p->val == weak) {
+            p->next = new ListNode(weak, p->next);
+            p = p->next;         // step onto the extra log
+        }
+        while (p->next && p->next->val == rotten)
+            cut(p->next);
+        p = p->next;
+    }
+    return head;
+}`,
       cx: { t: "O(n)", s: "O(1) besides the added logs" } },
     side: [{ t: "Remove Linked List Elements", slug: "remove-linked-list-elements", d: "Easy" }, { t: "Delete Node in a Linked List", slug: "delete-node-in-a-linked-list", d: "Medium" }, { t: "Insert Greatest Common Divisors in Linked List", slug: "insert-greatest-common-divisors-in-linked-list", d: "Medium" }],
   },
@@ -80,30 +221,83 @@ Q.levels(5, [
     goal: "Turn every link around in one pass with three pointers.",
     bug: { name: "The Backswimmer", blurb: "Flips a rope before saving the next log, then swims off upside down with half the list." },
     lesson: [
-      { h: "Turn the ropes, not the logs", p: "To reverse 1 → 2 → 3 you could copy the values into an array and write them back. That needs O(n) extra space.\n\nBetter: leave every node where it is and make its rope point the other way. Node 2 used to point to 3. Now it should point to 1. When every rope is turned, the old tail is the new head." },
-      { h: "Three fingers", p: "The moment you turn a rope, you lose the way forward. So hold three places: `prev` (the part already turned), `cur` (the log in your hand) and `nxt` (the rest).\n\nSave, turn, step.", key: "Save the next node before you turn the rope.", code: { py: `def reverse(head):\n    prev, cur = None, head\n    while cur:\n        nxt = cur.next      # save the way forward\n        cur.next = prev     # turn the rope\n        prev = cur          # step both fingers\n        cur = nxt\n    return prev             # the old tail`, js: `function reverse(head) {\n  let prev = null, cur = head;\n  while (cur) {\n    const nxt = cur.next;   // save the way forward\n    cur.next = prev;        // turn the rope\n    prev = cur;             // step both fingers\n    cur = nxt;\n  }\n  return prev;              // the old tail\n}` } },
-      { h: "What is true after each round", p: "Follow 1 → 2 → 3:\n\n- start: turned part empty, rest 1 2 3\n- round 1: turned 1, rest 2 3\n- round 2: turned 2 → 1, rest 3\n- round 3: turned 3 → 2 → 1, rest empty\n\nAt every moment the list is in two pieces, and `prev` and `cur` are their heads. When `cur` is None, `prev` holds everything. That is why you return `prev`.", key: "prev is the head of the finished part. At the end it is the whole answer." },
+      { h: "Turn the ropes, not the logs", p: "To reverse 1 → 2 → 3 you could copy the values into a `vector` and write them back. That needs O(n) extra space.\n\nBetter: leave every node where it is and make its rope point the other way. Node 2 used to point to 3. Now it should point to 1. When every rope is turned, the old tail is the new head. No `new`, no `delete`: the same nodes, tied differently." },
+      { h: "Three fingers", p: "The moment you turn a rope, you lose the way forward. So hold three places: `prev` (the part already turned), `cur` (the log in your hand) and `nxt` (the rest). Save, turn, step.\n\nTwo pointers in one declaration need a star each: `ListNode *a, *b;`. In `ListNode* a, b;` the `b` is a whole node, not a pointer.", key: "Save the next node before you turn the rope.", code: `ListNode* reverseList(ListNode* head) {
+    ListNode *prev = nullptr, *cur = head;
+    while (cur) {
+        ListNode* nxt = cur->next;  // save the way forward
+        cur->next = prev;           // turn the rope
+        prev = cur;                 // step both fingers
+        cur = nxt;
+    }
+    return prev;                    // the old tail
+}
+ListNode* h = new ListNode(1, new ListNode(2));
+h->next->next = new ListNode(3);
+for (ListNode* p = reverseList(h); p; p = p->next)
+    cout << p->val << " ";`, out: "3 2 1" },
+      { h: "What is true after each round", p: "Follow 1 → 2 → 3:\n\n- start: turned part empty, rest 1 2 3\n- round 1: turned 1, rest 2 3\n- round 2: turned 2 → 1, rest 3\n- round 3: turned 3 → 2 → 1, rest empty\n\nAt every moment the list is in two pieces, and `prev` and `cur` are their heads. When `cur` is `nullptr`, `prev` holds everything. That is why you return `prev`.", key: "prev is the head of the finished part. At the end it is the whole answer." },
       { h: "Turning only a piece", p: "Often only part of the list is reversed: the first k nodes, or positions 2 to 4. The same loop does it, stopped after k rounds. Then two loose ends need tying:\n\n- the node that was first in the piece is now **last** and must point to `cur`, the rest\n- whatever came before the piece must point to `prev`, the new first node\n\nKeep a finger on the piece's first node before you begin." },
-      { h: "The recursive version", p: "Trust the function to reverse everything after the head. Then the old second node is the tail of that result, so tie the head behind it. It reads nicely, but each node adds a call to the stack: O(n) space, and trouble on long lists.", code: { py: `def reverse(head):\n    if not head or not head.next:\n        return head\n    new_head = reverse(head.next)\n    head.next.next = head     # old second node -> head\n    head.next = None\n    return new_head`, js: `function reverse(head) {\n  if (!head || !head.next) return head;\n  const newHead = reverse(head.next);\n  head.next.next = head;      // old second node -> head\n  head.next = null;\n  return newHead;\n}` } },
+      { h: "The recursive version", p: "Trust the function to reverse everything after the head. Then the old second node is the tail of that result, so tie the head behind it.\n\nIt reads nicely, but every node adds a call to the call stack: O(n) space. The call stack is small, and a list of a few hundred thousand nodes can overflow it. The loop has no such limit.", code: `ListNode* reverseList(ListNode* head) {
+    if (!head || !head->next) return head;
+    ListNode* newHead = reverseList(head->next);
+    head->next->next = head;    // old second node -> head
+    head->next = nullptr;
+    return newHead;
+}
+ListNode* h = new ListNode(4, new ListNode(7));
+h = reverseList(h);
+cout << h->val << " " << h->next->val;`, out: "7 4" },
     ],
     questions: [
-      { t: "mcq", d: 1, q: "The reversal loop has ended because `cur` is None. What is the new head?", o: ["prev", "cur", "The old head", "The second node"], why: "prev is the last node you turned, which was the tail. cur is None by now." },
-      { t: "mcq", d: 1, q: "What must be saved before you write `cur.next = prev` ?", o: ["The old cur.next", "The old value of prev", "The value inside cur", "The head of the list"], why: "That rope is the only way to the rest of the list, and you are about to overwrite it." },
-      { t: "num", d: 1, q: "You reverse a list of 6 nodes with the three-finger loop. How many rounds does the loop run?", a: 6, why: "One round per node, including the first, whose rope becomes None." },
-      { t: "mcq", d: 1, q: "How much extra space does the loop version need?", o: ["O(1)", "O(n)", "O(log n)", "O(n * n)"], why: "Three variables, however long the list is." },
-      { t: "out", d: 2, q: "The loop stops after two rounds. What does this print?", code: `class N:\n    def __init__(s, v, n=None): s.v, s.next = v, n\ncur, prev = N(1, N(2, N(3, N(4)))), None\nfor _ in range(2):\n    nxt = cur.next\n    cur.next = prev\n    prev, cur = cur, nxt\nprint(prev.v, prev.next.v, cur.v)`, o: ["2 1 3", "1 2 3", "3 2 1", "2 3 4"], why: "Two nodes are turned, so prev is 2 → 1. The rest still starts at 3." },
-      { t: "bug", d: 2, q: "Should reverse the list. Which line is wrong?", code: `def rev(head):\n    prev = None\n    cur = head\n    while cur.next:\n        nxt = cur.next\n        cur.next = prev\n        prev = cur\n        cur = nxt\n    return prev`, line: 4, fix: `    while cur:`, check: LL + `assert un(rev(mk([1, 2, 3]))) == [3, 2, 1]\nassert un(rev(mk([5]))) == [5]\nassert rev(None) is None`, why: "The loop quits on the last node before turning its rope, so that node is lost. It also crashes on an empty list." },
-      { t: "order", d: 2, q: "Rebuild the reversal, using `head` itself as the moving finger.", lines: ["def rev(head):", "    prev = None", "    while head:", "        nxt = head.next", "        head.next = prev", "        prev, head = head, nxt", "    return prev"], check: LL + `assert un(rev(mk([1, 2, 3]))) == [3, 2, 1]\nassert rev(None) is None`, why: "Save, turn, step. Any other order loses the rest of the list or ties a node to the wrong place." },
-      { t: "mcq", d: 2, q: "Reversing 100,000 nodes **recursively** crashes in Python. Why?", o: ["Every node adds a call to the stack", "Recursion cannot change a rope", "Every call copies the whole list", "The running time is quadratic"], why: "The time is fine, O(n). But the calls pile up n deep and Python's default limit is 1,000." },
+      { t: "mcq", d: 1, q: "The reversal loop has ended because `cur` is `nullptr`. What is the new head?", o: ["prev", "cur", "The old head", "The second node"], why: "prev points to the last node you turned, which was the tail. cur is `nullptr` by now." },
+      { t: "mcq", d: 1, q: "What must be saved before you write `cur->next = prev;` ?", o: ["The old cur->next", "The old value of prev", "The value inside cur", "The head of the list"], why: "That rope is the only way to the rest of the list, and you are about to overwrite it." },
+      { t: "num", d: 1, q: "You reverse a list of 6 nodes with the three-finger loop. How many rounds does the loop run?", a: 6, why: "One round per node, including the first, whose rope becomes `nullptr`." },
+      { t: "mcq", d: 1, q: "How much extra space does the loop version need?", o: ["O(1)", "O(n)", "O(log n)", "O(n²)"], why: "Three pointers, however long the list is." },
+      { t: "out", d: 2, q: "The list is 1 → 2 → 3 → 4 and the loop stops after two rounds. What does this print?", code: `ListNode *prev = nullptr, *cur = nullptr;
+for (int v = 4; v >= 1; v--) cur = new ListNode(v, cur);
+for (int i = 0; i < 2; i++) {
+    ListNode* nxt = cur->next;
+    cur->next = prev;
+    prev = cur;
+    cur = nxt;
+}
+cout << prev->val << prev->next->val << cur->val;`, o: ["213", "123", "321", "234"], why: "Two nodes are turned, so prev is 2 → 1. The rest still starts at 3." },
+      { t: "bug", d: 2, q: "Should reverse the list. Which line is wrong?", code: `ListNode* rev(ListNode* head) {
+    ListNode *prev = nullptr, *cur = head;
+    while (cur->next) {
+        ListNode* nxt = cur->next;
+        cur->next = prev;
+        prev = cur;
+        cur = nxt;
+    }
+    return prev;
+}`, line: 3, fix: `    while (cur) {`, check: LL + `assert((un(rev(mk({1, 2, 3}))) == vector<int>{3, 2, 1}));
+assert((un(rev(mk({5}))) == vector<int>{5}));
+assert(rev(nullptr) == nullptr);`, why: "The loop quits on the last node before turning its rope, so that node is lost. It also crashes on an empty list." },
+      { t: "order", d: 2, q: "Rebuild the reversal, using `head` itself as the moving finger.", lines: ["ListNode* rev(ListNode* head) {", "    ListNode* prev = nullptr;", "    while (head) {", "        ListNode* nxt = head->next;", "        head->next = prev;", "        prev = head;", "        head = nxt; }", "    return prev; }"], check: LL + `assert(rev(nullptr) == nullptr);
+assert((un(rev(mk({1, 2, 3}))) == vector<int>{3, 2, 1}));`, why: "Save, turn, step. Any other order loses the rest of the list or ties a node to the wrong place." },
+      { t: "mcq", d: 2, q: "Reversing 5,000,000 nodes **recursively** crashes, the loop does not. Why?", o: ["Every node adds a call to the stack", "Recursion cannot change a rope", "Every call copies the whole list", "The running time is quadratic"], why: "The time is fine, O(n). But the calls pile up n deep, and the call stack has only a few megabytes." },
       { t: "mcq", d: 3, q: "Reverse only the nodes 2 to 4 of 1 → 2 → 3 → 4 → 5. Which ropes join the edges?", o: ["1 points to 4, and 2 points to 5", "1 points to 2, and 4 points to 5", "1 points to 5, and 4 points to 2", "1 points to 4, and 4 points to 5"], why: "4 is now first in the piece and 2 is last. The result is 1 → 4 → 3 → 2 → 5." },
       { t: "num", d: 3, q: "1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 is reversed in groups of 3. An incomplete group stays as it is. What is the 4th value now?", a: 6, why: "The result is 3 2 1, 6 5 4, 7 8. The second group starts with 6." },
     ],
     code: { title: "Turn the Bow", level: "Easy",
-      prompt: "A raft is a linked list, given by `head`. Turn round its **first `k` logs** and leave the rest as it is. Return the new head.\n\nIf the raft has fewer than `k` logs, turn all of them. If `k` is 0 or 1, nothing changes.\n\nExample: 1 → 2 → 3 → 4 → 5 with `k = 3` becomes 3 → 2 → 1 → 4 → 5.\n\nRe-tie the ropes instead of copying values. Up to 50,000 logs, so avoid recursion.",
-      fn: "turnBow", args: ["head", "k"], types: ["list", "json"], ret: "list",
+      prompt: "A raft is a linked list, given by `head`. Turn round its **first `k` logs** and leave the rest as it is. Return the new head.\n\nIf the raft has fewer than `k` logs, turn all of them. If `k` is 0 or 1, nothing changes.\n\nExample: 1 → 2 → 3 → 4 → 5 with `k = 3` becomes 3 → 2 → 1 → 4 → 5.\n\nRe-tie the ropes instead of copying values. A raft may be very long, so avoid recursion.",
+      sig: "ListNode* turnBow(ListNode* head, int k)",
       tests: [{ args: [[1, 2, 3, 4, 5], 3], out: [3, 2, 1, 4, 5] }, { args: [[1, 2], 5], out: [2, 1] }, { args: [[4, 8, 6], 1], out: [4, 8, 6] }, { args: [[], 3], out: [] }, { args: [[7], 1], out: [7] }, { args: [[1, 2, 3], 0], out: [1, 2, 3] }, { args: [[1, 2, 3], 3], out: [3, 2, 1] }, { args: [[5, 5, 1, 5], 2], out: [5, 5, 1, 5] }, { args: [[9, 8, 7, 6], 2], out: [8, 9, 7, 6] }],
-      hints: ["Start from the full reversal and stop it after k rounds.", "After the rounds, prev is the new front and cur is the start of the untouched rest. Which log must be tied to cur?", "If head is None or k < 2, return head. Reverse while cur exists and k > 0. The old head is now the last turned log: head.next = cur. Return prev."],
-      sol: { py: `def turnBow(head, k):\n    if not head or k < 2:\n        return head\n    prev, cur = None, head\n    while cur and k > 0:\n        nxt = cur.next\n        cur.next = prev\n        prev, cur = cur, nxt\n        k -= 1\n    head.next = cur          # old first log is now last in the piece\n    return prev`, js: `function turnBow(head, k) {\n  if (!head || k < 2) return head;\n  let prev = null, cur = head;\n  while (cur && k > 0) {\n    const nxt = cur.next;\n    cur.next = prev;\n    prev = cur;\n    cur = nxt;\n    k--;\n  }\n  head.next = cur;           // old first log is now last in the piece\n  return prev;\n}` },
+      hints: ["Start from the full reversal and stop it after k rounds.", "After the rounds, prev is the new front and cur is the start of the untouched rest. Which log must be tied to cur?", "If head is `nullptr` or k < 2, return head. Reverse while cur exists and k > 0. The old head is now the last turned log: `head->next = cur`. Return prev."],
+      sol: `ListNode* turnBow(ListNode* head, int k) {
+    if (!head || k < 2) return head;
+    ListNode *prev = nullptr, *cur = head;
+    for (; cur && k > 0; k--) {
+        ListNode* nxt = cur->next;
+        cur->next = prev;
+        prev = cur;
+        cur = nxt;
+    }
+    head->next = cur;     // the old first log is now last
+    return prev;
+}`,
       cx: { t: "O(k)", s: "O(1)" } },
     side: [{ t: "Reverse Linked List", slug: "reverse-linked-list", d: "Easy" }, { t: "Reverse Linked List II", slug: "reverse-linked-list-ii", d: "Medium" }, { t: "Swap Nodes in Pairs", slug: "swap-nodes-in-pairs", d: "Medium" }],
   },

@@ -1,26 +1,52 @@
-// A bot that really clicks through the game. node tools/play.mjs <levels e.g. 1,2,10 or 1-20> [skill 0..1] [w] [h] [stages learn,drill,battle,code] [shotDir]
-import { createRequire } from 'module'; const require = createRequire('/usr/lib/node_modules/'); let pw; try { pw = require('playwright'); } catch { pw = (await import('playwright')).default; }
+// A bot that plays through levels with real mouse clicks, so a covered button is a failure.
+// node tools/play.mjs <levels e.g. 1,2,10 or 1-20> [skill 0..1] [w] [h] [stages learn,drill,battle,code] [shotDir]
+import { open, tap, play, finish } from './lib.mjs';
 const [, , lv = '1', skill = '0.85', w = 1280, h = 860, stages = 'learn,drill,battle,code', shots] = process.argv;
 const levels = lv.split(',').flatMap((x) => { const [a, b] = x.split('-').map(Number); return b ? Array.from({ length: b - a + 1 }, (_, i) => a + i) : [a]; });
-const br = await pw.chromium.launch(); const p = await br.newPage({ viewport: { width: +w, height: +h } }); let errs = 0, where = '';
-p.on('pageerror', (e) => { errs++; console.log('PAGEERROR', where, e.message, (e.stack || '').split('\n').slice(1, 3).join(' ')); });
-await p.addInitScript(() => { const st = window.setTimeout; window.setTimeout = (f, t, ...a) => st(f, t > 100 && t < 3000 ? t / 8 : t, ...a); if (!localStorage.getItem('quack-save-v1')) localStorage.setItem('quack-save-v1', JSON.stringify({ v: 1, intro: 1, lang: 'js', set: { roam: 1, calm: 1, sfx: 0 } })); });
-await p.goto(new URL('../index.html', import.meta.url).href + '#river'); await p.waitForTimeout(400);
-await p.evaluate((skill) => { const Q = window.Q; window.bot = { cur: null, n: 0 }; const aq = Q.askQuestion, as = Q.askStep; Q.askQuestion = (h, q, d, o) => { bot.cur = { h, q }; bot.n++; return aq(h, q, d, o); }; Q.askStep = (h, s, d, o) => { bot.cur = { h, s }; bot.n++; return as(h, s, d, o); };
-  const $$ = (s, h = document) => [...h.querySelectorAll(s)];
-  bot.answer = () => { const c = bot.cur; if (!c || !c.h.isConnected || c.h.classList.contains('answered')) return false; const good = Math.random() < skill, h = c.h; const pick = (l) => l[Math.floor(Math.random() * l.length)];
-    if (c.s) { const s = c.s; if (s.kind === 'choice') { const o = $$('.opt', h); const b = good ? o.find((x) => +x.dataset.i === s.a) : pick(o); if (!b) throw new Error('no option for step ' + s.ask); b.click(); } else if (s.kind === 'num') { h.querySelector('#num-in').value = good ? s.a : s.a + 1; h.querySelector('form').requestSubmit(); } else { const a = [].concat(s.a); const all = $$('[data-t]', h); const b = good ? all.find((x) => a.includes(x.dataset.t)) : pick(all); if (!b) throw new Error('no tap target ' + a + ' for ' + s.ask); b.dispatchEvent(new MouseEvent('click', { bubbles: true })); } }
-    else { const q = c.q; if (q.t === 'mcq' || q.t === 'out') { const o = $$('.opt', h); (good ? o.find((x) => x.dataset.i === '0') : pick(o)).click(); } else if (q.t === 'num') { h.querySelector('#num-in').value = good ? q.a : q.a + 1; h.querySelector('form').requestSubmit(); } else if (q.t === 'bug') { const o = $$('.bl', h); (good ? o.find((x) => +x.dataset.i === q.line) : pick(o)).click(); } else if (q.t === 'multi') { $$('.opt', h).forEach((x) => { if (good ? +x.dataset.i < q.n : Math.random() < 0.5) x.click(); }); if (!$$('.opt.sel', h).length) $$('.opt', h)[0].click(); h.querySelector('#q-check').click(); } else if (q.t === 'order') { const ord = q.lines.map((_, i) => i); if (!good) ord.reverse(); ord.forEach((i) => h.querySelector(`[data-p="${i}"]`).click()); h.querySelector('#q-check').click(); } else throw new Error('type ' + q.t); }
-    return true; };
-  bot.tick = () => { if (document.querySelector('.endcard')) return 'end'; const g = document.querySelector('#go-on'); if (g && !g.disabled && g.offsetParent) { g.click(); return 'go'; } const at = $$('.atk'); if (at.length) { const w = [1, 1, 1]; at[Math.floor(Math.random() * at.length)].click(); return 'atk'; } return bot.answer() ? 'ans' : 'wait'; };
-}, +skill);
-const check = async (tag) => { const o = await p.evaluate(() => { const W = document.documentElement.clientWidth; const wide = document.documentElement.scrollWidth > W + 1 ? [...document.querySelectorAll('#screen *')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && r.right > W + 2 && getComputedStyle(e).position !== 'absolute' && !e.closest('svg') && !e.closest('.v-code,.edw,pre'); }).slice(0, 2).map((e) => e.className || e.tagName) : null; return { wide, bad: /undefined|NaN|\[object/.test(document.querySelector('#screen').innerText) ? (document.querySelector('#screen').innerText.match(/.{0,50}(undefined|NaN|\[object).{0,40}/) || [])[0] : null }; }); if (o.wide) { errs++; console.log('SIDEWAYS', tag, JSON.stringify(o.wide)); } if (o.bad) { console.log('TEXT?', tag, o.bad); } };
+let errs = 0, seed = 7, where = ''; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, no = (...a) => { errs++; console.log(...a); };
+const p = await open({ w: +w, h: +h, speed: 8 });
+
+const check = async (tag) => {
+  const o = await p.evaluate(() => {
+    const W = document.documentElement.clientWidth, t = document.querySelector('#screen').innerText, m = /.{0,50}(\bundefined\b(?! behaviou?r)|\bNaN\b|\[object \w).{0,40}/.exec(t);
+    const wide = document.documentElement.scrollWidth > W + 1 ? [...document.querySelectorAll('#screen *')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && r.right > W + 2 && getComputedStyle(e).position !== 'absolute' && !e.closest('svg') && !e.closest('.v-code,.edw,pre'); }).slice(0, 2).map((e) => e.className || e.tagName) : null;
+    return { wide, bad: m && m[0] };
+  });
+  if (o.wide) no('SIDEWAYS', tag, JSON.stringify(o.wide)); if (o.bad) console.log('TEXT?', tag, o.bad);
+};
 const snap = async (n) => shots && p.screenshot({ path: `${shots}/${n}.png` });
+const has = (n, st) => p.evaluate(([n, st]) => { const C = Q.content[n]; return !!C && (st !== 'drill' || !!Q.level(n).drill) && (st !== 'code' || !!(C.code && (C.code.sig || C.code.methods))); }, [n, st]);
+
+const learn = async () => {
+  for (let i = 0; i < 20; i++) {
+    await check(where + ' card ' + i); const b = await p.evaluate(() => (document.querySelector('#l-next') || {}).textContent); if (!b) return;
+    if (!(await tap(p, '#l-next', where))) return no('STUCK', where, 'card', i); if (b.startsWith('Done')) return;
+    await p.waitForTimeout(410); /* two clicks in one spot within 400 ms count as one */
+  }
+};
+const code = async (n) => {
+  await p.evaluate((n) => { const e = document.querySelector('.edt'); e.value = Q.content[n].code.sol; e.dispatchEvent(new Event('input', { bubbles: true })); }, n); await tap(p, '#c-run', where);
+  try { await p.waitForSelector('#c-out .res', { timeout: 60000 }); if (!(await p.$('#c-out .res.good'))) no('CODE', where, (await p.innerText('#c-out')).slice(0, 300)); } catch { no('CODE', where, 'no answer after 60 s'); }
+  await check(where);
+};
+const fight = async (st, n) => {
+  let k = 0, stuck = 0, before = ''; const t0 = Date.now();
+  for (;;) {
+    const s = await p.evaluate(() => bot.state()); if (s === 'end') break;
+    if (s === 'atk') await check(where + ' q');
+    if (s === 'go') await tap(p, '#go-on', where); else if (s === 'atk') await tap(p, `.atk:nth-child(${1 + Math.floor(rnd() * 3)})`, where); else if (s === 'ask') await play(p, rnd() < +skill, where);
+    if (shots && k === 6) await snap(`${st}-${n}-${w}`);
+    const now = await p.evaluate(() => bot.state() + bot.n); stuck = now === before ? stuck + 1 : 0; before = now;
+    if (stuck > 200 || ++k > 3000) { no(stuck > 200 ? 'STUCK' : 'ENDLESS', where, now, (await p.innerText('#screen')).slice(0, 300)); break; }
+    await p.waitForTimeout(stuck ? 40 : 10);
+  }
+  await check(where + ' end'); console.log(where, '-', await p.evaluate(() => (document.querySelector('.endcard h2') || {}).innerText), `(${((Date.now() - t0) / 1000).toFixed(1)} s)`); if (shots) await snap(`${st}-${n}-${w}-end`);
+};
+
 for (const n of levels) for (const st of stages.split(',')) {
-  const has = await p.evaluate(([n, st]) => { const L = Q.level(n); return !!Q.content[n] && (st !== 'drill' || !!L.drill); }, [n, st]); if (!has) { if (st === 'learn') console.log('level', n, 'has no content yet'); continue; }
-  where = `level ${n} ${st}`; await p.evaluate(([st, n]) => Q.start(st, n), [st, n]); await p.waitForTimeout(80);
-  if (st === 'learn') { for (let i = 0; i < 20; i++) { await check(where + ' card ' + i); const done = await p.evaluate(() => { const b = document.querySelector('#l-next'); if (!b) return true; const d = b.textContent.startsWith('Done'); b.click(); return d; }); if (done) break; await p.waitForTimeout(20); } }
-  else if (st === 'code') { const ok = await p.evaluate(async (n) => { const c = Q.content[n].code; document.querySelector('.edt').value = c.sol.js; document.querySelector('.edt').dispatchEvent(new Event('input', { bubbles: true })); document.querySelector('#c-run').click(); for (let i = 0; i < 200; i++) { await new Promise((r) => setTimeout(r, 50)); const r = document.querySelector('.res'); if (r) return r.classList.contains('good') ? 'ok' : document.querySelector('#c-out').innerText.slice(0, 300); } return 'no answer'; }, n); await check(where); if (ok !== 'ok') { errs++; console.log('CODE', where, ok); } }
-  else { let k = 0, stuck = 0, r, prev = ''; const t0 = Date.now(); while ((r = await p.evaluate(() => bot.tick())) !== 'end') { if (r === 'ans' || r === 'atk') { stuck = 0; if (r === 'atk') { await p.waitForTimeout(15); await check(where + ' q'); } if (shots && k === 6) await snap(`${st}-${n}-${w}`); } else stuck++; if (stuck > 250) { errs++; console.log('STUCK', where, await p.evaluate(() => document.querySelector('#screen').innerText.slice(0, 300))); break; } k++; await p.waitForTimeout(r === 'wait' ? 40 : 15); if (k > 3000) { errs++; console.log('ENDLESS', where); break; } } await check(where + ' end'); const t = await p.evaluate(() => (document.querySelector('.endcard h2') || {}).innerText); console.log(where, '-', t, `(${Date.now() - t0} ms)`); if (shots) await snap(`${st}-${n}-${w}-end`); }
+  where = `level ${n} ${st}`; if (!(await has(n, st))) { if (st === 'code') console.log(where, '- not in C++ yet'); continue; }
+  await p.evaluate(([st, n]) => Q.start(st, n), [st, n]); await p.waitForTimeout(80);
+  await (st === 'learn' ? learn() : st === 'code' ? code(n) : fight(st, n));
 }
-console.log(errs ? errs + ' problems' : 'no problems'); const xp = await p.evaluate(() => ({ xp: Q.S.xp, crumbs: Q.S.crumbs, stars: Q.totalStars() })); console.log(JSON.stringify(xp)); await br.close();
+if (errs) console.log(errs + ' problems while playing');
+await finish('play ' + lv); if (errs) process.exitCode = 1;

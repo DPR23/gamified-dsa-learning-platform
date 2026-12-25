@@ -25,7 +25,7 @@
     let shown = null, later = false; const raft = (mood) => (Q.art.raft ? Q.art.raft({ mood, hat: S().hat, color: S().color }) : Q.duck({ mood: mood === "hurt" ? "hurt" : "idle" }));
     const get = () => { later = false; cx.boot().catch(() => {}); o.yes && o.yes(); }, btn = () => `<button class="btn main" type="button" data-cx="get">Get the C++ compiler, about ${mb()} MB</button>`;
     const TXT = {
-      ask: () => ["C++ needs a compiler", `<p>It turns what you write into a program, right here in your browser. That takes a download of about ${mb()} MB first${Q.cpp && Q.cpp.keeps ? ", and your browser keeps it for next time" : ""}. You can read and type while it loads.</p><div class="row">${btn()}<button class="btn" type="button" data-cx="later">Not now</button></div>`],
+      ask: () => ["C++ needs a compiler", `<p>It turns what you write into a program, right here in your browser. That takes a download of about ${mb()} MB first. You can read and type while it loads.</p><div class="row">${btn()}<button class="btn" type="button" data-cx="later">Not now</button></div>`],
       going: () => ["Getting the compiler", ""], prep: () => ["Unpacking the compiler", ""], ready: () => ["The compiler is ready", ""],
       stuck: () => ["The compiler didn't load", `<p>${navigator.onLine === false ? "You seem to be offline." : "The download was cut off or blocked."} Your code and your stars are safe. Try again, or go on and come back to this later.</p>${cx.why ? `<details class="cxmore"><summary>What went wrong</summary><pre class="cxterm">${esc(cx.why)}</pre></details>` : ""}<div class="row"><button class="btn main" type="button" data-cx="get">Try again</button>${o.skip ? `<button class="btn" type="button" data-cx="skip">${esc(o.skip.label)}</button>` : ""}</div>`],
     };
@@ -35,11 +35,11 @@
         const was = shown; shown = st + later; const [h, body] = TXT[st]();
         host.innerHTML = later && st === "ask" ? `<div class="row">${btn()}</div>` : `<section class="cxget slim ${st === "ask" ? "" : st}" aria-label="C++ compiler"><div class="cxraft" aria-hidden="true">${raft(st === "ready" ? "happy" : st === "stuck" ? "hurt" : "idle")}</div><div class="cxtxt"><h2 role="status">${h}</h2>${st === "ask" || st === "stuck" ? body : `<div class="cxbar" role="progressbar" aria-label="Download" aria-valuemin="0" aria-valuemax="100"><i></i></div><p class="cxnum"></p>`}</div></section>`;
         $$("[data-cx]", host).forEach((b) => (b.onclick = () => ({ get, later: () => { later = true; draw(); $("[data-cx]", host).focus({ preventScroll: true }); }, skip: () => o.skip.go() })[b.dataset.cx]()));
-        if (st === "ready" && was) setTimeout(() => { if (isReady()) { host.innerHTML = ""; shown = null; } }, 2600);
+        if (st === "ready") setTimeout(() => shown && draw(), 700); if (st === "ready" && was) setTimeout(() => { if (isReady()) { host.innerHTML = ""; shown = null; } }, 2600);
       }
       const box = $(".cxget", host), bar = $(".cxbar", host); if (!bar) return; const p = st === "going" ? (cx.total ? Math.min(1, cx.done / cx.total) : 0) : 1;
       box.style.setProperty("--p", p.toFixed(3)); box.classList.toggle("nosize", st === "going" && !cx.total); if (st === "going" && !cx.total) bar.removeAttribute("aria-valuenow"); else bar.setAttribute("aria-valuenow", Math.round(p * 100));
-      $(".cxnum", host).innerHTML = st !== "going" ? "" : cx.total ? `<b>${(cx.done / 1e6).toFixed(0)}</b> of ${(cx.total / 1e6).toFixed(0)} MB` : cx.done ? `<b>${(cx.done / 1e6).toFixed(0)}</b> MB so far` : "";
+      $(".cxnum", host).innerHTML = st === "ready" ? (Q.cpp.keeps ? "Your browser keeps it for next time." : "") : st !== "going" ? "" : cx.total ? `<b>${(cx.done / 1e6).toFixed(0)}</b> of ${(cx.total / 1e6).toFixed(0)} MB` : cx.done ? `<b>${(cx.done / 1e6).toFixed(0)}</b> MB so far` : "";
     };
     const me = { host, draw, open: () => { later = false; shown = null; draw(); } }; panels.add(me); draw(); return me;
   };
@@ -187,7 +187,7 @@
   };
   const argLine = (c, t) => { const ps = Q.sig(c.sig).params; return t.args.map((a, i) => `${ps[i] ? ps[i].name + " = " : ""}${Q.val(a, ps[i] && ps[i].type)}`).join(", "); };
   const inPlace = (c) => c.inplace !== undefined && c.inplace !== null, outType = (c) => (inPlace(c) ? (Q.sig(c.sig).params[c.inplace] || {}).type : Q.sig(c.sig).ret);
-  const example = (c, t) => (c.kind === "class" ? `<div class="ex">${trace(c, t, t.out)}</div>` : `<div class="ex"><code>${esc(argLine(c, t))}</code><span>${inPlace(c) ? `changes ${esc(Q.sig(c.sig).params[c.inplace].name)} to` : "gives"}</span><code>${esc(Q.val(t.out, outType(c)))}</code></div>`);
+  const example = (c, t) => (c.kind === "class" ? trace(c, t, t.out) : `<div class="ex"><code>${esc(argLine(c, t))}</code><span>${inPlace(c) ? `changes ${esc(Q.sig(c.sig).params[c.inplace].name)} to` : "gives"}</span><code>${esc(Q.val(t.out, outType(c)))}</code></div>`);
   const msText = (ms) => (ms < 1 ? "under 1 ms" : Math.round(ms).toLocaleString("en") + " ms");
   Q.vCode = async (n) => {
     const L = Q.level(n), C = Q.content[n], c = C.code, id = Q.runId; let fails = 0, hints = 0, ed, busy = false, t0 = 0;

@@ -15,14 +15,10 @@
 
 extern "C" __attribute__((import_module("quack"), import_name("fail"), noreturn)) void quack_fail(const char* kind, const char* text);
 
-namespace std {
-inline namespace __1 {
-[[noreturn]] void __libcpp_verbose_abort(const char* format, ...) noexcept {
+[[noreturn]] void std::__libcpp_verbose_abort(const char* format, ...) {
     char text[400]; va_list a; va_start(a, format); vsnprintf(text, sizeof text, format, a); va_end(a);
     quack_fail("lib", text);
 }
-} // namespace __1
-} // namespace std
 
 // Every block carries a small header, so a wrong delete can be told from a right one. New memory is filled with 0xCD and
 // freed memory with 0xDD, and freed blocks rest for a while before they are used again: reading one gives a value nobody expects.

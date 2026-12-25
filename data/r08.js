@@ -513,7 +513,8 @@ assert(!isBST({5, 1, 2}));`, why: "Compare first, then remember the key. Equal n
         root->val = s->val;
         root->right = snapBranch(root->right, root->val);
     } else {                          // no child, or one
-        TreeNode* child = root->left ? root->left : root->right;
+        TreeNode* child = root->left;
+        if (!child) child = root->right;
         delete root;
         return child;
     }
@@ -767,7 +768,7 @@ public:
         while (2 * i + 1 < n) {
             int c = 2 * i + 1;
             if (c + 1 < n && a[c + 1] < a[c]) c++;
-            if (a[i] <= a[c]) break;  // c is the smaller child
+            if (a[i] <= a[c]) break;  // the smaller one
             swap(a[i], a[c]);
             i = c;
         }
@@ -887,7 +888,7 @@ vector<int> firstQuacks(vector<pair<int, int>>& ducks,
         auto [time, step] = pq.top();
         pq.pop();
         out.push_back(time);
-        pq.push({time + step, step});   // the duck's next one
+        pq.push({time + step, step});   // its next one
     }
     return out;
 }`,
@@ -941,7 +942,7 @@ int countPrefix(Node* t, const string& prefix) {
         t = t->next[c - 'a'];
         if (!t) return 0;
     }
-    return t->count;              // prefix must not be empty
+    return t->count;              // prefix not empty
 }
 Node root;
 for (string w : {"car", "cart", "cow"}) insert(&root, w);
@@ -980,9 +981,10 @@ assert(!search(n, "cat"));`, why: "Reaching the last letter only proves that the
       { t: "order", d: 2, q: "Rebuild the insert for a trie whose nodes keep their children in a `map`.", lines: ["struct Node { map<char, Node*> next; bool end = false; };", "void insert(Node* t, const string& word) {", "    for (char c : word) {", "        if (!t->next[c]) t->next[c] = new Node;", "        t = t->next[c];", "    }", "    t->end = true;", "}"], check: `Node root;
 insert(&root, "at");
 insert(&root, "a");
+insert(&root, "go");
 Node* a = root.next['a'];
 assert(a->end && a->next['t']->end);
-assert(!root.end && root.next.size() == 1);`, why: "Create the child if it is missing, then step into it. The mark is set once, after the last letter." },
+assert(!root.end && !root.next['g']->end);`, why: "Create the child if it is missing, then step into it. The mark is set once, after the last letter." },
       { t: "multi", d: 2, q: "Which questions does a trie answer much better than an `unordered_set` of the same words? Pick all.", o: ["How many words start with `qua`?", "Which words start with `be`?", "Is the word `bee` stored?", "How many words are stored?"], n: 2, why: "Prefix questions need all words with one beginning together. For whole words and totals a hash set is already fast." },
       { t: "mcq", d: 3, q: "In a search pattern, `.` matches any one letter. What should the trie search do at a `.`?", o: ["Try every child, succeed if any does", "Follow the child with the most words", "Stay at the node and skip the letter", "Return true, since anything matches"], why: "Each child could be the right letter, so this step branches. The rest of the pattern still has to match below." },
       { t: "mcq", d: 3, q: "You look for 10,000 words in a letter grid. Why is a trie better than one search per word?", o: ["One walk tests all words with that prefix", "It makes backtracking unnecessary", "It finds the letter positions in O(1)", "It stops two words sharing a cell"], why: "Walk the grid and the trie together: a dead end in the trie rules out every word at once. Backtracking is still needed." },
@@ -991,7 +993,7 @@ assert(!root.end && root.next.size() == 1);`, why: "Create the child if it is mi
       prompt: "Mother duck is tired of calling full names. For every name in `names` find the shortest **prefix** that no other name in the list starts with. If there is no such prefix, because the whole name is the beginning of another one, use the full name.\n\nReturn the calls in the same order as the names. The names are distinct, not empty, and use lowercase letters.\n\nExample: for `dilly`, `dally` and `dot` the calls are `di`, `da` and `do`.\n\nUp to 100,000 names, so comparing every pair is too slow.",
       sig: "vector<string> shortestCalls(vector<string>& names)",
       tests: [{ args: [["dilly", "dally", "dot"]], out: ["di", "da", "do"] }, { args: [["quack", "quaint", "mo"]], out: ["quac", "quai", "m"] }, { args: [["ann", "anna", "bo"]], out: ["ann", "anna", "b"] }, { args: [[]], out: [] }, { args: [["solo"]], out: ["s"] }, { args: [["a", "b", "c"]], out: ["a", "b", "c"] }, { args: [["a", "ab", "abc", "abcd"]], out: ["a", "ab", "abc", "abcd"] }, { args: [["zebra", "dog", "duck", "dove"]], out: ["z", "dog", "du", "dov"] }, { args: [["pip", "pop", "pup", "pep", "pap"]], out: ["pi", "po", "pu", "pe", "pa"] }],
-      perf: { make: () => { const a = [], s = "bcdfghjklmnpqrstv"; for (let i = 0; i < 100000; i++) { let x = (i * 7919) % 1419857, w = ""; for (let k = 0; k < 5; k++) { w += s[x % 17]; x = Math.floor(x / 17); } a.push(w); } return [a]; }, note: "100,000 names. Comparing every pair is 10 billion comparisons.",
+      perf: { make: () => { const a = [], s = "bcdfghjklmnpqrstv"; for (let i = 0; i < 100000; i++) { let x = (i * 7919) % 1419857, w = ""; for (let k = 0; k < 5; k++) { w += s[x % 17]; x = Math.floor(x / 17); } a.push(w); } return [a]; }, hash: "mlpbmla7xz", note: "100,000 names. Comparing every pair is 10 billion comparisons.",
         slow: `vector<string> shortestCalls(vector<string>& names) {
     vector<string> calls;
     int n = names.size();
@@ -1047,7 +1049,7 @@ vector<string> shortestCalls(vector<string>& names) {
     lesson: [
       { h: "Field notes: which walk?", p: "Ask what a node needs before it can do its work.\n\n- Something from its **ancestors** (range, depth, path so far): pass it down as an argument, preorder style\n- Something from its **children** (size, height, best arm): return it, postorder style\n- Rows, nearest, widest: level order with a `queue`\n- Sorted order in a BST: inorder\n\nIf the answer is a path that bends, return one arm and record the bend in an `int& best`.", key: "Down as arguments, up as return values, sideways with a queue." },
       { h: "Field notes: BST or heap?", p: "Both are trees with an order, but they answer different questions.\n\n- **BST**: find any key, the next larger one, a range. O(h), so it needs balance. In C++ use `set` or `map`\n- **Heap**: only the smallest or largest, again and again, while items arrive. O(log n), always. In C++ use `priority_queue`, and remember that the largest is on top\n\nA heap cannot search for a value quickly. A `set` can give its minimum with `*s.begin()`, but does more work per insert. Signal words for the heap: top k, next event, merge, median." },
-      { h: "Field notes: when it is a trie", p: "Words plus the word **prefix** (starts with, autocomplete, shortest unique beginning, dictionary against a letter grid) means trie. For whole words alone, use an `unordered_set`.\n\nBefore you code any tree problem, say three things aloud: what `nullptr` returns, what one node returns, and how two answers combine. Then check a tree with one long side. That is where most bugs live, and where recursion gets deep.", key: "Empty tree, single node, one-sided tree: test these three first." },
+      { h: "Field notes: when it is a trie", p: "Words plus the word **prefix** (starts with, autocomplete, shortest unique beginning, many words against a letter grid) means trie. For whole words alone, use an `unordered_set`.\n\nBefore you code any tree problem, say three things aloud: what `nullptr` returns, what one node returns, and how two answers combine. Then check a tree with one long side. That is where most bugs live, and where recursion gets deep.", key: "Empty tree, single node, one-sided tree: test these three first." },
     ],
     questions: [
       { t: "mcq", d: 1, q: "You print a folder tree, each folder before its contents. Which walk is that?", o: ["Preorder", "Inorder", "Postorder", "Level order"], why: "The parent comes first, then everything inside it. Postorder would be right for adding up folder sizes." },
@@ -1126,7 +1128,7 @@ cout << best;`, a: 13, run: true, why: "The best path bends at 4: 6 + 4 + 3 = 13
         { args: [["fern", "fig", "fen", "fog"], [4, 8, 4, 8], ["f", "fe", "fo", "g"], 10], out: [["fig", "fog", "fen", "fern"], ["fen", "fern"], ["fog"], []] },
         { args: [["owl", "oak", "otter"], [10, 100, 9], ["o", "o"], 2], out: [["oak", "owl"], ["oak", "owl"]] },
       ],
-      perf: { make: () => { const songs = [], plays = [], pre = [], s = "aeioubdgkl"; for (let i = 0; i < 50000; i++) { let x = i, w = ""; for (let k = 0; k < 5; k++) { w += s[x % 10]; x = Math.floor(x / 10); } songs.push(w); plays.push((i * 7919) % 1000); } for (let i = 0; i < 100000; i++) pre.push(songs[(i * 31) % 50000].slice(0, 1 + (i % 4))); return [songs, plays, pre, 5]; }, note: "50,000 songs, 100,000 prefixes. Scanning every song for every prefix is 5 billion checks.",
+      perf: { make: () => { const songs = [], plays = [], pre = [], s = "aeioubdgkl"; for (let i = 0; i < 50000; i++) { let x = i, w = ""; for (let k = 0; k < 5; k++) { w += s[x % 10]; x = Math.floor(x / 10); } songs.push(w); plays.push((i * 7919) % 1000); } for (let i = 0; i < 100000; i++) pre.push(songs[(i * 31) % 50000].slice(0, 1 + (i % 4))); return [songs, plays, pre, 5]; }, hash: "xd0fsa4lmx", note: "50,000 songs, 100,000 prefixes. Scanning every song for every prefix is 5 billion checks.",
         slow: `vector<vector<string>> suggest(vector<string>& songs, vector<int>& plays, vector<string>& prefixes, int k) {
     vector<vector<string>> out;
     for (auto& p : prefixes) {
@@ -1145,11 +1147,12 @@ cout << best;`, a: 13, run: true, why: "The best path bends at 4: 6 + 4 + 3 = 13
     vector<int> top;              // best songs, at most k
 };
 vector<vector<string>> suggest(vector<string>& songs,
-        vector<int>& plays, vector<string>& prefixes, int k) {
+    vector<int>& plays, vector<string>& prefixes, int k) {
     vector<int> order(songs.size());
     iota(order.begin(), order.end(), 0);   // 0, 1, 2, ...
     sort(order.begin(), order.end(), [&](int a, int b) {
-        if (plays[a] != plays[b]) return plays[a] > plays[b];
+        if (plays[a] != plays[b])
+            return plays[a] > plays[b];
         return songs[a] < songs[b];
     });
     Node root;

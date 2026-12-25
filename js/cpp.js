@@ -6,6 +6,7 @@
 (function () {
   const Q = (window.Q = window.Q || {});
   const CDN = "https://cdn.jsdelivr.net/npm/browsercc@0.1.1/dist/";
+  const SIZES = { "clang.wasm": 42553880, "lld.wasm": 23202572, "sysroot.tar": 28620800 }, DISK = location.protocol === "file:";
   const HERE = new URL("../", (document.currentScript || {}).src || document.baseURI).href;
 
   /* ================= shared by both workers ================= */
@@ -98,15 +99,34 @@
 
   /* ================= the compiler's worker ================= */
   const compilerMain = function () {
-    const { link } = tools(); let Clang, clang, pch, args, rt, queue = Promise.resolve();
-    const load = async (sent) => {
-      const parts = sent.files; let done = 0; const total = Object.values(parts).reduce((a, p) => a + p.size, 0); let told = 0;
-      const tell = (n) => { done += n; if (done - told > 2e5 || done >= total) { told = done; postMessage({ state: { phase: "download", done, total } }); } };
-      const open = (p) => { let i = 0, r = null; return new ReadableStream({ async pull(c) { for (;;) { if (!r) { if (i === p.urls.length) return c.close(); const a = await fetch(p.urls[i++]); if (!a.ok) throw new Error(a.status + " " + p.urls[i - 1].split("/").pop()); r = a.body.getReader(); } const { done: end, value } = await r.read(); if (end) { r = null; continue; } tell(value.length); c.enqueue(value); return; } } }).pipeThrough(new DecompressionStream("gzip")); };
-      const bytes = async (p) => new Uint8Array(await new Response(open(p)).arrayBuffer());
-      const compiled = async (p) => { const h = { headers: { "content-type": "application/wasm" } }; return WebAssembly.compileStreaming ? WebAssembly.compileStreaming(new Response(open(p), h)) : WebAssembly.compile(await bytes(p)); };
-      const [m, h, r, g] = await Promise.all([compiled(parts.clang), bytes(parts.pch), compiled(parts.runtime), bytes(parts.glue)]);
-      importScripts(URL.createObjectURL(new Blob([g], { type: "text/javascript" }))); Clang = self.Clang; clang = m; pch = h; args = sent.args; return r;
+    const { link } = tools(); let Clang, clang, pages, memory = null, pch, args, rt, queue = Promise.resolve();
+    let store = null, saves = [], kept = true, done = 0, told = 0, total = 1;
+    const tell = (n) => { done += n; if (done - told > 2e5 || done >= total) { told = done; postMessage({ state: { phase: "download", done: Math.min(done, total), total } }); } };
+    /* the pieces of one file, one after the other, from the browser's own store or from the network */
+    const open = (urls) => { let i = 0, r = null; return new ReadableStream({ async pull(c) { for (;;) {
+      if (!r) { if (i === urls.length) return c.close(); const u = urls[i++]; let a = store && (await store.match(u)); if (!a) { a = await fetch(u); if (!a.ok) throw new Error(`${u.split("/").pop()} could not be loaded (${a.status})`); if (store) saves.push(store.put(u, a.clone()).catch(() => { kept = false; })); } r = a.body.getReader(); }
+      const x = await r.read(); if (x.done) { r = null; continue; } tell(x.value.length); c.enqueue(x.value); return; } } }); };
+    const bytes = async (s) => new Uint8Array(await new Response(s).arrayBuffer());
+    const compiled = async (s) => (WebAssembly.compileStreaming ? WebAssembly.compileStreaming(new Response(s, { headers: { "content-type": "application/wasm" } })) : WebAssembly.compile(await bytes(s)));
+    const glue = (b) => { importScripts(URL.createObjectURL(new Blob([b], { type: "text/javascript" }))); const f = self.Clang; self.Clang = null; return f; };
+    const shelf = async (name) => { try { store = await caches.open(name); } catch (e) { store = null; } kept = !!store; };
+    const tidy = async (name) => { await Promise.all(saves); if (kept) for (const k of await caches.keys()) if (k.startsWith("quack-cpp") && k !== name) await caches.delete(k); postMessage({ keeps: kept }); };
+
+    /* the files of cpp/dist */
+    const load = async (sent, again) => {
+      const f = sent.files, name = "quack-cpp-" + sent.version, get = (k) => open(f[k].urls).pipeThrough(new DecompressionStream("gzip")); await shelf(name); done = told = 0; total = Object.values(f).reduce((a, p) => a + p.size, 0);
+      let m, h, r, g; try { [m, h, r, g] = await Promise.all([compiled(get("clang")), bytes(get("header")), compiled(get("runtime")), bytes(get("glue"))]); } catch (e) { if (again || !store) throw e; await caches.delete(name).catch(() => {}); return load(sent, true); }
+      Clang = glue(g); clang = m; pch = h; args = sent.args; pages = sent.pages; tidy(name).catch(() => {}); return r;
+    };
+    /* no cpp/dist: take the npm package apart right here. Slow the first time; what comes out is kept, if the browser lets us */
+    const make = async (sent) => {
+      const name = "quack-cpp-own-" + sent.version; await shelf(name); const js = async (n) => glue(self.cppGlue(new TextDecoder().decode(await bytes(open([sent.cdn + n])))));
+      const old = store && (await store.match("https://quack/args")); done = told = 0; total = sent.sizes["clang.wasm"] + (old ? 0 : sent.sizes["lld.wasm"] + sent.sizes["sysroot.tar"]);
+      Clang = await js("clang.js"); const LLD = old ? null : await js("lld.js"); const [m, lld, tar] = await Promise.all([bytes(open([sent.cdn + "clang.wasm"])).then((b) => { const c = self.cppShare(b); pages = c.pages; return WebAssembly.compile(c.wasm); }), old ? null : compiled(open([sent.cdn + "lld.wasm"])), old ? null : bytes(open([sent.cdn + "sysroot.tar"]))]); clang = m;
+      if (old) { args = await old.json(); pch = await bytes((await store.match("https://quack/header")).body); return WebAssembly.compile(await bytes((await store.match("https://quack/runtime")).body)); }
+      const b = await self.cppBuild({ Clang, LLD, clang, pages, lld, tar, hpp: sent.hpp, runtime: sent.runtime, step: (k) => postMessage({ state: { phase: "prepare", done: k === "header" ? 0 : 1, total: 2 } }) }); pch = b.pch; args = b.args;
+      if (store) { for (const [k, v] of [["header", pch], ["runtime", b.runtime], ["args", JSON.stringify(args)]]) saves.push(store.put("https://quack/" + k, new Response(v)).catch(() => { kept = false; })); for (const n of ["lld.wasm", "lld.js", "sysroot.tar"]) saves.push(Promise.all(saves).then(() => store.delete(sent.cdn + n))); }
+      tidy(name).catch(() => {}); return WebAssembly.compile(b.runtime);
     };
     const own = ["__assert_fail", "abort", "exit", "_Exit", "__cxa_pure_virtual"]; /* the runner answers these itself */
     const settle = async (runtime) => {
@@ -116,16 +136,18 @@
       rt = { base: x.memory.buffer.byteLength, table: x.__indirect_function_table.length, has };
     };
     const compile = async (src, extra) => {
-      const log = [], t = performance.now(); let mem;
-      const c = await Clang({ thisProgram: "clang++", print: (s) => log.push(s), printErr: (s) => log.push(s), instantiateWasm: (imports, ok) => { const i = new WebAssembly.Instance(clang, imports); mem = Object.values(i.exports).find((e) => e instanceof WebAssembly.Memory); ok(i, clang); return i.exports; } });
+      const log = [], t = performance.now(); if (memory) new Uint8Array(memory.buffer).fill(0); const mem = memory || new WebAssembly.Memory({ initial: pages[0], maximum: pages[1] }); memory = null; /* only a compile that ends well gives it back */
+      const c = await Clang({ thisProgram: "clang++", print: (s) => log.push(s), printErr: (s) => log.push(s), instantiateWasm: (imports, ok) => { const i = new WebAssembly.Instance(clang, { ...imports, q: { m: mem } }); ok(i, clang); return i.exports; } });
       const f = c.FS.create("/quack.pch"); f.contents = pch; f.usedBytes = pch.length; c.FS.writeFile("/main.cpp", src);
       const code = c.callMain([...args, ...extra, "-fno-validate-pch", "-include-pch", "/quack.pch", "-emit-obj", "-o", "/main.o", "-x", "c++", "/main.cpp"]);
-      const out = { log: log.join("\n"), code, mb: mem ? Math.round(mem.buffer.byteLength / 1048576) : 0 };
+      const out = { log: log.join("\n"), code, mb: Math.round(mem.buffer.byteLength / 1048576) }; memory = mem;
       if (!code) { const p = link(c.FS.readFile("/main.o"), rt); Object.assign(out, { prog: p }); }
       out.ms = Math.round(performance.now() - t); return out;
     };
+    /* the browser translates Clang itself bit by bit, as it is used: a first program nobody waits for makes the next ones quick */
+    const WARM = "vector<int> f(vector<int>& v, string s) { unordered_map<int, int> m; map<string, int> o; stack<int> t; queue<int> q; for (int x : v) { m[x]++; t.push(x); q.push(x); } o[s] = m.size(); sort(v.begin(), v.end(), [](int a, int b) { return a > b; }); ListNode* p = new ListNode(1); delete p; return v; }\nint main() { vector<int> v{1}; cout << f(v, \"a\").size(); return quack::serve([](const quack::J& t) { return quack::call<vector<int>, vector<int>, string>(t.a[0], -1, [&](auto&... x) -> decltype(auto) { return ::f(x...); }); }); }";
     onmessage = ({ data: m }) => { queue = queue.then(async () => { try {
-      if (m.boot) { const r = await load(m.boot); postMessage({ state: { phase: "prepare", done: 0, total: 1 } }); await settle(r); postMessage({ id: m.id, runtime: r }); }
+      if (m.boot) { const r = await (m.boot.cdn ? make(m.boot) : load(m.boot)); await settle(r); postMessage({ id: m.id, runtime: r }); await compile(WARM).catch(() => {}); }
       else { const o = await compile(m.src, m.extra || []); postMessage({ id: m.id, ...o }, o.prog ? [o.prog.bytes.buffer] : []); }
     } catch (e) { postMessage({ id: m.id, fatal: String((e && e.message) || e) }); } }); };
   };
@@ -136,28 +158,29 @@
     class Stop { constructor(kind, msg, more) { this.kind = kind; this.msg = msg; this.stack = new Error().stack; Object.assign(this, more); } }
     const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
     const runOne = (mod, prog, stdin) => {
-      let x, mem = () => x.memory.buffer, inAt = 0, out = "", emit = []; const dec = [null, new TextDecoder(), new TextDecoder()];
+      let x, shown = 0, mem = () => x.memory.buffer, inAt = 0, out = "", emit = []; const dec = [null, new TextDecoder(), new TextDecoder()];
       const u8 = () => new Uint8Array(mem()), dv = () => new DataView(mem()), cstr = (p) => { const b = u8(); let e = p; while (b[e]) e++; return T.decode(b.slice(p, e)); };
       const crash = (msg, more) => { throw new Stop("crash", msg, more); };
       const wasi = {
         fd_read(fd, iov, n, res) { if (fd) return 8; let k = 0; const b = u8(), v = dv(); for (; n--; iov += 8) { const p = v.getUint32(iov, true), l = Math.min(v.getUint32(iov + 4, true), stdin.length - inAt); b.set(stdin.subarray(inAt, inAt + l), p); inAt += l; k += l; } v.setUint32(res, k, true); return 0; },
-        fd_write(fd, iov, n, res) { let k = 0; const b = u8(), v = dv(); for (; n--; iov += 8) { const p = v.getUint32(iov, true), l = v.getUint32(iov + 4, true); if (out.length < CAP && (fd === 1 || fd === 2)) out += dec[fd].decode(b.slice(p, p + Math.min(l, CAP)), { stream: true }); k += l; } v.setUint32(res, k, true); return 0; },
+        fd_write(fd, iov, n, res) { let k = 0; const b = u8(), v = dv(); for (; n--; iov += 8) { const p = v.getUint32(iov, true), l = v.getUint32(iov + 4, true); if (out.length < CAP && (fd === 1 || fd === 2)) { out += dec[fd].decode(b.slice(p, p + Math.min(l, CAP)), { stream: true }); if (performance.now() > shown + 100) { shown = performance.now(); postMessage({ id: job, sofar: out }); } } k += l; } v.setUint32(res, k, true); return 0; },
         fd_fdstat_get(fd, p) { if (fd > 2) return 8; u8().fill(0, p, p + 24); dv().setUint8(p, fd ? 4 : 2); return 0; },
         clock_time_get(id, prec, p) { dv().setBigUint64(p, BigInt(Math.round((id ? performance.now() : performance.timeOrigin + performance.now()) * 1e6)), true); return 0; }, clock_res_get(id, p) { dv().setBigUint64(p, 1000n, true); return 0; },
         random_get(p, n) { crypto.getRandomValues(u8().subarray(p, p + n)); return 0; }, proc_exit(c) { throw new Stop("exit", "", { code: c }); }, sched_yield: () => 0,
         environ_get: () => 0, args_get: () => 0, environ_sizes_get(a, b) { dv().setUint32(a, 0, true); dv().setUint32(b, 0, true); return 0; }, args_sizes_get(a, b) { return wasi.environ_sizes_get(a, b); },
       };
       const lib = (msg) => { let m;
+        if (/bad_function_call/.test(msg)) crash("An empty std::function was called."); if (/bad_alloc|length_error/.test(msg)) crash("Out of memory: a container was asked to hold far too much. Can the size be negative?"); if (/bad_optional/.test(msg)) crash("value() was called on an empty optional."); if (/bad_variant/.test(msg)) crash("The variant holds another type.");
         if ((m = /^(\w+) was thrown in -fno-exceptions mode(?: with message "(.*)")?/s.exec(msg))) { const w = m[2] || ""; if (m[1] === "out_of_range" && /^(vector|deque|array|string_view|basic_string)?$/.test(w.split("::")[0])) crash(`at() was called with an index that is outside the ${/string/.test(w) ? "string" : w.split("::")[0] || "container"}.`); if (/^map::at/.test(w) || /^unordered_map::at/.test(w)) crash("at() was called with a key that is not in the map."); if (/^sto/.test(w)) crash(`${w.split(":")[0]} could not turn the text into a number.`); crash(`The standard library gave up: ${w || m[1]}.`); }
-        if (/bad_function_call/.test(msg)) crash("An empty std::function was called."); if (/bad_alloc|length_error/.test(msg)) crash("Out of memory: a container was asked to hold far too much."); if (/bad_optional/.test(msg)) crash("value() was called on an empty optional."); if (/bad_variant/.test(msg)) crash("The variant holds another type."); crash("The standard library gave up: " + msg.trim()); };
+        crash("The standard library gave up: " + msg.trim()); };
       const quack = {
         tick() { if (!ticked) { ticked = true; postMessage({ id: job, tick: 1 }); } },
         emit(p, n) { emit.push(T.decode(u8().slice(p, p + n))); },
         fail(k, t) { k = cstr(k); t = cstr(t); if (k === "memory") crash("Out of memory: the program asked for more than it can have. Is something growing without end?");
           if (k === "delete") crash({ twice: "The same pointer was deleted twice.", foreign: "delete got a pointer that did not come from new.", unset: "delete got a pointer that was never set.", array: "Memory from new[] needs delete[], not delete.", single: "Memory from new needs delete, not delete[]." }[t]); lib(t); },
-        check(p) { const s = cstr(p); if (/strict.weak|comparator/i.test(s)) crash("sort got a comparator that is not a strict order. Compare with <, never with <=."); if (/empty/.test(s)) { const m = /(front|back|pop\w*|top)/.exec(s); crash(m ? `${m[1]}() was called on an empty container.` : "Something was taken from an empty container."); }
+        check(p) { const s = cstr(p); if (/strict.weak|comparator/i.test(s)) crash("sort got a comparator that is not a strict order. Compare with <, never with <=."); if (/empty/.test(s)) { const m = /(front|back|pop\w*|top)/.exec(s); const f = m && { pop_back: "pop() or pop_back()", pop_front: "pop() or pop_front()", back: "back() or top()", front: "front()" }[m[1]]; crash(`${f || "Something"} was ${f ? "called on" : "taken from"} an empty container. Check empty() first.`); }
           if (/optional/.test(s)) crash("An empty optional was read. Check it before you use *."); if (/null/.test(s)) crash("A null pointer was used."); if (/end|dereferenc|increment/.test(s)) crash("An iterator was used past the end."); crash("The standard library found a mistake: " + s.trim() + "."); },
-        index(w, i, n) { w = cstr(w); n >>>= 0; const s = `Index out of range: [${i}] on a ${w} with ${plural(n, w.startsWith("string") ? "character" : w === "bitset" ? "bit" : "element")}.`; crash(n ? `${s} The last one is [${n - 1}].` : s); },
+        index(w, i, n) { w = cstr(w); n >>>= 0; const s = `Index out of range: [${i}] on ${n ? `a ${w}` : `an empty ${w}`}${n ? ` with ${plural(n, w.startsWith("string") ? "character" : w === "bitset" ? "bit" : "element")}` : ""}.`; crash(n ? `${s} The last one is [${n - 1}].` : s); },
       };
       /* what the undefined behaviour checks call. Clang passes the address of a record: file, line, column, then types */
       const at = (p) => { const v = dv(), f = v.getUint32(p, true); return { file: f ? cstr(f) : "", line: v.getUint32(p + 4, true) }; };
@@ -169,11 +192,11 @@
         add_overflow: over("+"), sub_overflow: over("-"), mul_overflow: over("*"),
         negate_overflow(d, x) { const t = tp(d + 12); crash(`${t.name} overflow: -(${val(t, x)}) does not fit in ${t.name === "int" ? "an int" : "a " + t.name}.`, { at: at(d) }); },
         divrem_overflow(d, l, r) { const t = tp(d + 12), b = val(t, r); crash(b === "0" ? "Division by zero." : `${t.name} overflow: ${val(t, l)} / ${b} does not fit.`, { at: at(d) }); },
-        shift_out_of_bounds(d, l, r) { const a = tp(d + 12), b = tp(d + 16), n = val(b, r), v = val(a, l), bits = 1 << (a.info >> 1); crash(n.startsWith("-") ? `Shift by a negative number: ${n}.` : +n >= bits ? `Shift too far: a ${a.name} has ${bits} bits, so it cannot be shifted by ${n}.` : v.startsWith("-") ? `Left shift of a negative number: ${v}.` : `Shift overflow: ${v} << ${n} does not fit in ${a.name === "int" ? "an int" : "a " + a.name}.`, { at: at(d) }); },
+        shift_out_of_bounds(d, l, r) { const a = tp(d + 12), b = tp(d + 16), n = val(b, r), v = val(a, l), bits = 1 << (a.info >> 1); crash(n.startsWith("-") ? `Shift by a negative number: ${n}.` : +n >= bits ? `Shift too far: ${a.name} has ${bits} bits, so it cannot be shifted by ${n}.` : v.startsWith("-") ? `Left shift of a negative number: ${v}.` : `Shift overflow: ${v} << ${n} does not fit in ${a.name === "int" ? "an int" : "a " + a.name}.`, { at: at(d) }); },
         out_of_bounds(d, i) { const a = tp(d + 12), n = /\[(\d+)\]/.exec(a.name); crash(`Index out of range: [${val(tp(d + 16), i)}] on an array${n ? ` with ${plural(+n[1], "element")}` : ""}.`, { at: at(d) }); },
         builtin_unreachable(d) { crash("The program reached a place that was marked as unreachable.", { at: at(d) }); },
         missing_return(d) { crash("This function ended without a return.", { at: at(d) }); },
-        type_mismatch_v1(d, p) { const t = tp(d + 12), k = u8()[d + 17], what = t.name.replace(/^.*::/, ""); if (p) crash(`A pointer to ${what} does not point at a valid place. Was it set?`, { at: at(d) }); crash(k === 0 ? "Null pointer: you read through a pointer that is nullptr." : k === 1 ? "Null pointer: you wrote through a pointer that is nullptr." : k === 3 ? `Null pointer: you used -> on a ${what}* that is nullptr.` : k === 4 ? `Null pointer: you called a function on a ${what}* that is nullptr.` : "Null pointer: you used * on a pointer that is nullptr.", { at: at(d) }); },
+        type_mismatch_v1(d, p) { const t = tp(d + 12), k = u8()[d + 17], what = t.name.replace(/^.*::/, ""); const near = (m) => Math.abs(p - m) < 4096; if (p) crash(near(0xdddddddd | 0) || near(0xdddddddd) ? `This pointer comes out of memory that was already deleted. Read what you need before you delete.` : near(0xcdcdcdcd | 0) || near(0xcdcdcdcd) ? "This pointer was never set, so it points nowhere. Give it a value, or nullptr." : `This pointer to ${what} does not point at a valid place. Was it ever set?`, { at: at(d) }); crash(k === 0 ? "Null pointer: you read through a pointer that is nullptr." : k === 1 ? "Null pointer: you wrote through a pointer that is nullptr." : k === 3 ? `Null pointer: you used -> on a ${what}* that is nullptr.` : k === 4 ? `Null pointer: you called a function on a ${what}* that is nullptr.` : "Null pointer: you used * on a pointer that is nullptr.", { at: at(d) }); },
         load_invalid_value(d, x) { const t = tp(d + 12); crash(`A ${t.name} was read before it was set.`, { at: at(d) }); },
       };
       const env = { __assert_fail(e, f, l) { crash(`assert failed: ${cstr(e)}`, { at: { file: cstr(f), line: l } }); }, abort() { crash("The program called abort()."); }, exit(c) { throw new Stop("exit", "", { code: c }); }, _Exit(c) { throw new Stop("exit", "", { code: c }); }, __cxa_pure_virtual() { crash("A pure virtual function was called."); } };
@@ -207,7 +230,7 @@
     } catch (e) { postMessage({ id: m.id, fatal: String((e && e.message) || e) }); } };
   };
   const UBSAN = ["add_overflow", "sub_overflow", "mul_overflow", "negate_overflow", "divrem_overflow", "shift_out_of_bounds", "out_of_bounds", "builtin_unreachable", "missing_return", "type_mismatch_v1", "load_invalid_value"];
-  const spawn = (main) => new Worker(URL.createObjectURL(new Blob([`const UBSAN = ${JSON.stringify(UBSAN)};\nconst tools = ${tools};\n(${main})();`], { type: "text/javascript" })));
+  const spawn = (main, more = "") => new Worker(URL.createObjectURL(new Blob([`const UBSAN = ${JSON.stringify(UBSAN)};\nconst tools = ${tools};\n${more}\n(${main})();`], { type: "text/javascript" })));
 
   /* ================= the page's side ================= */
   const LIMIT = { tests: 3000, perf: 2500, compile: 40000 };
@@ -220,29 +243,32 @@
   const killRunner = () => { if (rw) rw.terminate(); rw = null; };
   const runner = () => { if (!rw) { rw = spawn(runnerMain); rw.postMessage({ runtime }); } return rw; };
 
+  const script = (f) => new Promise((ok, no) => { const e = document.createElement("script"); e.src = HERE + f; e.onload = ok; e.onerror = () => no(new Error(f + " is missing")); document.head.append(e); });
+  const hash = (s) => { let h = 5381; for (let i = 0; i < s.length; i++) h = (Math.imul(h, 33) ^ s.charCodeAt(i)) >>> 0; return h.toString(36) + s.length.toString(36); };
   const start = async () => {
     if (typeof WebAssembly !== "object" || typeof DecompressionStream !== "function") throw new Error("This browser is too old to run C++. Use a current Chrome, Edge, Firefox or Safari.");
-    const base = HERE + "cpp/dist/", r = await fetch(base + "manifest.json"); if (!r.ok) throw new Error("no cpp/dist"); const man = await r.json();
-    const files = {}; for (const k in man.files) files[k] = { size: man.files[k].size, urls: man.files[k].parts.map((p) => base + p) };
-    const w = (cw = spawn(compilerMain)); w.onmessage = ({ data: m }) => { if (m.state) return say(m.state); const end = waiting.get(m.id); if (end) end(m); };
+    let boot; const base = HERE + "cpp/dist/", r = DISK ? null : await fetch(base + "manifest.json").catch(() => { throw new Error("The compiler could not be loaded. Is there an internet connection?"); });
+    if (r && r.ok) { const man = await r.json(), files = {}; for (const k in man.files) files[k] = { size: man.files[k].size, urls: man.files[k].parts.map((p) => base + p) }; boot = { files, args: man.args, pages: man.pages, version: man.version }; }
+    else { const text = async (f, key) => { if (!DISK) return (await fetch(HERE + f)).text(); await script(f); return Q[key]; }; await script("cpp/build.js"); const hpp = await text("cpp/quack.hpp", "hpp"), rt = await text("cpp/runtime.cpp", "runtimeCpp"); boot = { cdn: CDN, sizes: SIZES, hpp, runtime: rt, version: hash(hpp + rt + Q.cppBuild) }; }
+    const w = (cw = spawn(compilerMain, boot.cdn ? `self.cppBuild = ${Q.cppBuild};\nself.cppGlue = ${Q.cppGlue};\nself.cppShare = ${Q.cppShare};` : "")); w.onmessage = ({ data: m }) => { if (m.state) return say(m.state); if ("keeps" in m) return void (Q.cpp.keeps = m.keeps); const end = waiting.get(m.id); if (end) end(m); };
     w.onerror = (e) => { if (e.preventDefault) e.preventDefault(); if (w === cw) killCompiler(e.message || "The compiler stopped."); };
-    const b = await ask({ boot: { files, args: man.args } }, 900000, "The download took too long."); if (b.fatal) throw new Error(b.fatal);
+    const b = await ask({ boot }, 900000, "The download took too long."); if (b.fatal) throw new Error(b.fatal);
     runtime = b.runtime; runner(); Q.cpp.ready = true; say({ phase: "ready", done: 1, total: 1 });
   };
 
   /* runs the program once per input, each time from a clean slate. rows[k] is missing for what never finished */
   const runAll = (prog, inputs, ms) => new Promise((ok) => {
-    const w = runner(), id = ++seq, rows = []; let cur = 0, t;
-    const end = (r) => { clearTimeout(t); if (job === end) job = null; w.onmessage = w.onerror = null; ok({ rows, ...r }); }, late = () => { killRunner(); runner(); end({ tle: true, at: cur }); };
+    const w = runner(), id = ++seq, rows = []; let cur = 0, t, sofar = "";
+    const end = (r) => { clearTimeout(t); if (job === end) job = null; w.onmessage = w.onerror = null; ok({ rows, ...r }); }, late = () => { killRunner(); runner(); end({ tle: true, at: cur, sofar }); };
     job = end; t = setTimeout(late, ms + 4000); /* starting up and reading the input is not the player's time */
     let ticking = false; const tick = () => { if (!ticking) { ticking = true; clearTimeout(t); t = setTimeout(late, ms); } };
-    w.onmessage = ({ data: m }) => { if (m.id !== id) return; if (m.tick) tick(); else if ("begin" in m) cur = m.begin; else if (m.r) rows[m.k] = m.r; else end(m.fatal ? { fatal: m.fatal } : {}); };
+    w.onmessage = ({ data: m }) => { if (m.id !== id) return; if (m.tick) tick(); else if ("sofar" in m) sofar = m.sofar; else if ("begin" in m) { cur = m.begin; sofar = ""; } else if (m.r) rows[m.k] = m.r; else end(m.fatal ? { fatal: m.fatal } : {}); };
     w.onerror = (e) => { if (e.preventDefault) e.preventDefault(); killRunner(); end({ fatal: e.message || "The program stopped the runner." }); };
     try { w.postMessage({ id, prog, inputs }); } catch (e) { end({ fatal: String(e.message || e) }); }
   });
 
   /* ---------- Clang's messages, in plain words ---------- */
-  const short = (t) => t.replace(/ \(aka '[^']*'\)/g, "").replace(/std::(__1::)?/g, "").replace(/basic_string<char>|basic_string<char, [^>]*>+/g, "string").replace(/, (less|allocator|hash|equal_to|default_delete)<(?:[^<>]|<(?:[^<>]|<[^<>]*>)*>)*>/g, "").replace(/value_type/g, "element").replace(/\s+([*&])/g, "$1").trim();
+  const short = (t) => t.replace(/ \(aka '[^']*'\)/g, "").replace(/std::(__\d::)?/g, "").replace(/basic_string<char>|basic_string<char, [^>]*>+/g, "string").replace(/, (less|allocator|hash|equal_to|default_delete)<(?:[^<>]|<(?:[^<>]|<[^<>]*>)*>)*>/g, "").replace(/value_type/g, "element").replace(/\s+([*&])/g, "$1").trim();
   const INSTEAD = { length: "size()", len: "size()", count: "size()", append: "push_back", add: "push_back", push: "push_back", pop: "pop_back", contains: "find or count", has: "count", remove: "erase", indexOf: "find", substring: "substr", sort: "sort(v.begin(), v.end())", reverse: "reverse(v.begin(), v.end())", get: "[] or at", put: "[]", keys: "a range-for", peek: "top()", poll: "pop()", enqueue: "push", dequeue: "pop" };
   const PLAIN = [
     [/^expected ';' in 'for'/, () => "A for loop needs two semicolons: for (start; condition; step)."],
@@ -324,7 +350,8 @@
   const stopped = { fatal: "stopped", stopped: true };
 
   Q.cpp = {
-    mb: 27, ready: false,
+    runAll: (...a) => runAll(...a), /* for tools/runcode.mjs: one program, many inputs */
+    mb: DISK ? 50 : 27, ready: false, keeps: false,
     boot(onState) {
       if (onState) { listeners.add(onState); if (Q.cpp.ready) tell(onState, { phase: "ready", done: 1, total: 1 }); }
       if (!booting) { const p = (booting = start()); p.catch(() => { if (booting === p) killCompiler(); }); }
@@ -342,7 +369,7 @@
       if (!o.ok && !o.diags.some((d) => d.sev === "error")) o.fatal = r.log.trim().split("\n")[0] || "The compiler stopped without saying why.";
       if (o.ok) { old.set(src, o); if (old.size > 8) old.delete(old.keys().next().value); } return o;
     },
-    async run(prog, stdin = "", { ms = LIMIT.tests } = {}) { const r = await runAll(prog, [stdin], ms), x = r.rows[0]; if (r.tle) return { emit: [], out: "", stop: { kind: "tle", msg: `Still running after ${ms / 1000} seconds. Is there a loop that never ends?`, line: null }, ms }; if (!x) return { emit: [], out: "", stop: { kind: "crash", msg: r.fatal || "The program did not start.", line: null }, ms: 0, ...(r.stopped ? stopped : {}) }; return { ...x, emit: x.emit.map((s) => JSON.parse(s)) }; },
+    async run(prog, stdin = "", { ms = LIMIT.tests } = {}) { const r = await runAll(prog, [stdin], ms), x = r.rows[0]; if (r.tle) return { emit: [], out: r.sofar, stop: { kind: "tle", msg: `Still running after ${ms / 1000} seconds. Is there a loop that never ends?`, line: null }, ms }; if (!x) return { emit: [], out: "", stop: { kind: "crash", msg: r.fatal || "The program did not start.", line: null }, ms: 0, ...(r.stopped ? stopped : {}) }; return { ...x, emit: x.emit.map((s) => JSON.parse(s)) }; },
   };
   const demangle = (n) => { const m = /^_Z(N?)K?((?:\d+\w+)+)/.exec(n); if (!m) return n; const parts = []; let s = m[2]; for (let k; (k = /^(\d+)/.exec(s)); ) { parts.push(s.substr(k[1].length, +k[1])); s = s.slice(k[1].length + +k[1]); if (!m[1]) break; } return parts.join("::") || n; };
 
@@ -367,7 +394,7 @@
       if (/\bint\s+main\s*\(/.test(src)) diags.push({ line: src.slice(0, src.search(/\bint\s+main\s*\(/)).split("\n").length, col: 1, sev: "warning", plain: "You don't need a main here: the game calls your function itself.", msg: "", own: true });
       tell(onState, { phase: "run" }); const tests = c.tests, r = await runAll(p.prog, tests.map((t) => H.input([t])), LIMIT.tests); if (my !== turn || r.stopped) return bad(stopped); if (r.fatal) return bad({ fatal: r.fatal, diags });
       const row = (x, t, want) => { let out, ms = x ? x.ms : 0, err = x && x.stop ? x.stop.msg : null; if (x && !err) { const l = x.emit[0]; if (l === undefined) err = "The program ended before it gave an answer. Is there an exit() in it?"; else { const j = JSON.parse(l); out = j.out; ms = j.ms; } } return { out, want, args: t.args, ops: t.ops, err, line: x && x.stop ? x.stop.line : null, ms, log: x ? x.out : "" }; };
-      const rows = tests.map((t, i) => { const x = r.rows[i], o = { i, hidden: i >= 3, tle: !!r.tle && i === r.at, ...row(x, t, t.out) }; if (!x) o.err = o.tle ? `Still running after ${LIMIT.tests / 1000} seconds. Is there a loop that never ends?` : "Not run, because an earlier test never finished."; o.ok = !o.err && H.same(o.out, t.out, c.cmp);
+      const rows = tests.map((t, i) => { const x = r.rows[i], o = { i, hidden: i >= 3, tle: !!r.tle && i === r.at, ...row(x, t, t.out) }; if (o.tle) o.log = r.sofar; if (!x) o.err = o.tle ? `Still running after ${LIMIT.tests / 1000} seconds. Is there a loop that never ends?` : "Not run, because an earlier test never finished."; o.ok = !o.err && H.same(o.out, t.out, c.cmp);
         if (!o.ok && !o.err) for (const k in MARKS) if (JSON.stringify(o.out).includes(k)) o.err = `The answer contains ${k}. That is the mark the game puts on ${MARKS[k]}.`; return o; });
       let pass = rows.every((x) => x.ok);
       if (pass && c.perf) { tell(onState, { phase: "perf" }); const made = c.perf.make(), t = c.kind === "class" ? made : { args: made }, q = await runAll(p.prog, [H.input([t])], LIMIT.perf); if (my !== turn || q.stopped) return bad(stopped);

@@ -565,7 +565,7 @@ assert(perms("").size() == 1);`, why: "A single letter has exactly one order. p 
             res.push_back(path);
             return;
         }
-        for (int k = 0; k < 26; k++) {  // each letter once
+        for (int k = 0; k < 26; k++) { // each letter once
             if (left[k] == 0) continue;
             left[k]--;
             path.push_back('a' + k);
@@ -693,7 +693,7 @@ cout << sums(1, 7);`, a: 5, run: true, why: "7, 6 + 1, 5 + 2, 4 + 3 and 4 + 2 + 
             // same value at the same level: a repeat
             if (i > start && packs[i] == packs[i - 1])
                 continue;
-            if (packs[i] > left) break;  // the rest is bigger
+            if (packs[i] > left) break;  // so is the rest
             path.push_back(packs[i]);
             go(i + 1, left - packs[i]);
             path.pop_back();

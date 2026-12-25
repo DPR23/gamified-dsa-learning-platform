@@ -1,0 +1,47 @@
+// The save and the address bar under stress: odd addresses, two tabs, blocked or full storage, a clock that jumps, turned phones, Back and Forward, broken and old saves. node tools/saves.mjs
+import { open, ok, finish, until, tap, br } from './lib.mjs';
+const KEY = 'quack-save-v1', read = (p) => p.evaluate((k) => JSON.parse(localStorage.getItem(k)), KEY);
+{ // odd addresses
+  const p = await open(); let bad = [];
+  for (const h of ['level-0', 'level-101', 'level-abc', 'level-007', 'level--5', 'constructor', '__proto__', 'toString', '%E0%A4%A', 'title', '']) { await p.evaluate((h) => (location.hash = h), h); await p.waitForTimeout(100); if (!(await p.evaluate(() => document.querySelector('#screen').innerText.length > 200 || !!document.querySelector('.sheet')))) bad.push(h); await p.evaluate(() => Q.close()); }
+  ok('odd addresses all show something', !bad.length, bad); await p.evaluate(() => (location.hash = 'constructor')); await p.reload(); await p.waitForTimeout(300); ok('reload at #constructor shows the river', await p.isVisible('#rivermap'));
+  // Back and Forward through screens, and out of a battle that is still moving
+  await p.evaluate(() => Q.go('daily')); await p.waitForTimeout(150); await p.evaluate(() => Q.go('level-3')); await p.waitForTimeout(200); await p.goBack(); await p.waitForTimeout(200); ok('Back closes a camp and shows the page before', (await p.evaluate(() => location.hash)) === '#daily' && !(await p.isVisible('.sheet')), await p.evaluate(() => location.hash));
+  await p.goForward(); await p.waitForTimeout(200); ok('Forward opens the camp again', await p.isVisible('.sheet'));
+  for (const wait of [0, 60, 200, 500, 900]) { await p.evaluate(() => { Q.go('level-3'); }); await p.waitForTimeout(80); await p.evaluate(() => Q.start('battle', 23)); await until(p, ['atk']); await p.evaluate(() => document.querySelector('.atk').click()); await until(p, ['ask']); await p.evaluate(() => bot.answer(false)); await p.waitForTimeout(wait); await p.goBack(); await p.waitForTimeout(80); await p.goForward(); await p.waitForTimeout(60); }
+  await p.waitForTimeout(900); ok('Back during an answer leaves no trace of the battle', await p.evaluate(() => !document.querySelector('.stagebox, #go-on, .endcard')) && !p.errs.length); await p.context().close();
+}
+{ // turning a phone
+  const p = await open({ w: 740, h: 360 }); await p.evaluate(() => Q.go('level-3')); await p.waitForTimeout(200); await p.setViewportSize({ width: 360, height: 740 }); await p.waitForTimeout(400); await p.keyboard.press('Escape'); await p.waitForTimeout(400);
+  const r = await p.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth, off: [...document.querySelectorAll('.pad')].filter((e) => e.getBoundingClientRect().right > innerWidth + 2).length })); ok('turning the phone with a dialog open leaves a map that fits', r.sw <= r.cw + 1 && !r.off, r);
+  const bad = []; for (const st of ['battle', 'drill', 'code', 'learn']) { await p.evaluate((s) => Q.start(s, 1), st); await p.waitForTimeout(250); if (st === 'battle') { await until(p, ['atk']); await p.evaluate(() => document.querySelector('.atk').click()); await until(p, ['ask']); } for (const [w, h] of [[740, 360], [360, 740], [1280, 860], [320, 568]]) { await p.setViewportSize({ width: w, height: h }); await p.waitForTimeout(300); const r = await p.evaluate(() => [document.documentElement.scrollWidth - document.documentElement.clientWidth, document.body.className]); if (r[0] > 1 || !r[1].startsWith('playing')) bad.push(`${st} ${w}x${h} +${r[0]}`); } } ok('battle, drill, code and lesson fit after every turn', !bad.length, bad); await p.context().close();
+}
+{ // two tabs
+  const a = await open({ save: null }); await a.evaluate(() => { Q.S.intro = 1; Q.save(true); }); const b = await open({ ctx: a.context(), save: null }); await a.evaluate(() => { Q.S.stars[1] = 15; Q.S.bugs[1] = 1; Q.gain(300, 100); Q.save(true); }); await a.waitForTimeout(150);
+  await b.evaluate(() => { Q.S.stars[2] = 1; Q.gain(10, 0); Q.save(true); }); await b.waitForTimeout(150); const s = await read(a); ok('two tabs keep both players\' progress', s.xp >= 300 && s.stars[1] === 15 && s.stars[2] === 1, { xp: s.xp, stars: s.stars });
+  await a.evaluate(() => { Q.S.xp = 5000; Q.save(true); }); await b.close({ runBeforeUnload: true }); await a.waitForTimeout(250); ok('closing an old tab does not write its old save', (await read(a)).xp >= 5000);
+  await a.evaluate(() => { Q.S.code['1.cpp'] = 'int a;'; Q.save(true); }); const c = await open({ ctx: a.context(), save: null }); await a.click('body', { position: { x: 5, y: 5 } }).catch(() => {}); await a.evaluate(() => Q.go('log')); await a.waitForTimeout(150); await a.evaluate(() => document.querySelector('#sv-reset').click()); await a.waitForTimeout(150); await a.click('#modal .btn.danger, #modal .btn.main'); await a.waitForTimeout(500); await c.evaluate(() => Q.save(true)).catch(() => {}); await a.waitForTimeout(200); const z = await read(a); ok('starting over in one tab is not undone by the other', !z || z.xp < 100, z && z.xp); await a.context().close();
+}
+{ // storage blocked, then full
+  const p = await open({ save: null, cpp: false, init: () => { Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('denied', 'SecurityError'); } }); } }); ok('storage blocked: the title still shows', await p.isVisible('#t-go')); await p.click('#t-go'); await p.waitForTimeout(250); ok('storage blocked: level 1 opens', await p.isVisible('.sheet')); await p.evaluate(() => { Q.close(); Q.go('log'); }); await p.waitForTimeout(150); const t = await p.textContent('#sv-where'); ok('storage blocked: the log does not claim the game is saved', !/^Saved in this browser/.test(t.trim()), t); await p.context().close();
+  const f = await open({ init: () => { Storage.prototype.setItem = function () { throw new DOMException('full', 'QuotaExceededError'); }; } }); await f.evaluate(() => { Q.gain(100, 10); Q.go('log'); }); await f.waitForTimeout(250); const t2 = await f.textContent('#sv-where'), toast = await f.evaluate(() => document.querySelector('#toasts').innerText); ok('storage full: the player is told', !/^Saved in this browser/.test(t2.trim()) || /sav/i.test(toast), t2 + ' | ' + toast); await f.context().close();
+}
+{ // the clock goes back a day: a flight west, or a corrected clock
+  const p = await open({ init: () => { const D = Date; let off = 0; window.shift = (d) => (off = d * 864e5); window.Date = class extends D { constructor(...a) { a.length ? super(...a) : super(D.now() + off); } static now() { return D.now() + off; } }; } });
+  const r = await p.evaluate(() => { Q.S.streak = { d: Q.today(-1), n: 9, best: 9 }; Q.touchDay(); const o = [Q.S.streak.n]; for (const d of [-1, 0, 1]) { shift(d); Q.touchDay(); o.push(Q.S.streak.n); } return o; }); ok('a clock that jumps back a day keeps the streak', r[0] === 10 && r[1] >= 10 && r[2] === 10 && r[3] === 11, r); await p.context().close();
+}
+{ // broken, hostile and old saves
+  const x = '<img src=x onerror=window.pwn=1>', saves = {
+    'stars null': { stars: null }, 'quests nonsense': { quests: { d: 'today', list: [{ i: 99 }] } }, 'unknown hat': { hat: 'nope', color: 'nope', hats: ['nope'] }, 'xp negative': { xp: -50, crumbs: -3 }, 'days null': { days: null, acc: null, arcade: null }, 'unknown charm': { charms: { own: ['zzz'], on: 'zzz' } },
+    'html everywhere': { hat: x, color: '">' + x, crumbs: x, xp: x, daily: { d: '', n: 0 }, code: { '1.cpp': x, '1.py': x } }, 'miss for a question that is gone': { miss: { '5.99': { b: 0, d: '2020-01-01' }, '500.1': { b: 0, d: '2020-01-01' } } },
+    'code is not text': { code: { '1.cpp': { a: 1 }, '1.py': 5, '1.js': null } }, 'from the Python days': { lang: 'py', xp: 900, stars: { 1: 15 }, bugs: { 1: 1 }, code: { '1.py': 'def f(x):\n    return x', '2.js': 'function f(x) { return x; }' } },
+  };
+  for (const k in saves) {
+    const p = await open({ save: null, init: `if (!sessionStorage.x) { sessionStorage.x = 1; localStorage.setItem('${KEY}', ${JSON.stringify(JSON.stringify({ v: 1, intro: 1, ...saves[k] }))}); }` }).catch((e) => { ok('save: ' + k, false, 'the game never starts: ' + e.message.split('\n')[0]); return null; }); if (!p) continue; const out = [];
+    for (const h of ['river', 'daily', 'arcade', 'bugdex', 'nest', 'log', 'pad']) { const n = p.errs.length; await p.evaluate((h) => Q.go(h), h).catch((e) => out.push(h + ': ' + e.message.split('\n')[0])); await p.waitForTimeout(60); if (p.errs.length > n) out.push(h + ': ' + p.errs[p.errs.length - 1]); }
+    for (const st of ['battle', 'code']) { await p.evaluate((s) => Q.start(s, 1), st).catch((e) => out.push(st + ': ' + e.message.split('\n')[0])); await p.waitForTimeout(120); } if (await p.evaluate(() => window.pwn)) out.push('SCRIPT RAN'); ok('save: ' + k, !out.length, out.join(' | '));
+    if (k === 'from the Python days') { const t = await p.inputValue('.edt').catch(() => ''); ok('an old Python save opens a C++ starter, says why, and keeps the old code', /\{/.test(t) && !/def /.test(t) && (await p.isVisible('.oldnote')), t.slice(0, 80)); await p.keyboard.press('Escape'); await p.evaluate(() => { Q.gain(1, 0); Q.save(true); }); const s = await read(p); ok('and nothing old is lost', s.code['1.py'].startsWith('def') && s.code['2.js'].startsWith('function') && s.stars[1] === 15 && s.xp >= 900, s.code); }
+    await p.context().close();
+  }
+}
+await finish('saves');

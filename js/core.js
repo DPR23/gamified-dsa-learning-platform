@@ -189,7 +189,7 @@
     const changed = () => {
       const v = ta.value; if (v === prev) return;
       if (marks.length) { const a = prev.split("\n"), b = v.split("\n"); let p = 0, q = 0; while (p < a.length && p < b.length && a[p] === b[p]) p++; while (q < a.length - p && q < b.length - p && a[a.length - 1 - q] === b[b.length - 1 - q]) q++; marks = marks.filter((m) => m.line <= p || m.line > a.length - q).map((m) => (m.line <= p ? m : { ...m, line: m.line + b.length - a.length })); }
-      prev = v; draw(); if (onChange) onChange(v);
+      prev = v; draw(); if (!busy && $(".edkeys.dock")) reveal(); if (onChange) onChange(v);
     };
     const charW = () => { const s = document.createElement("span"); s.textContent = "0".repeat(50); s.style.cssText = "position:absolute;visibility:hidden"; h.append(s); const w = s.getBoundingClientRect().width / 50; s.remove(); return w; };
     /* bring the caret into view: first inside the box, then on the page */
@@ -197,7 +197,7 @@
       const p = ta.selectionEnd, st = getComputedStyle(ta), lh = parseFloat(st.lineHeight), y = parseFloat(st.paddingTop) + (ta.value.slice(0, p).split("\n").length - 1) * lh, x = parseFloat(st.paddingLeft) + (p - ls(p)) * charW(), g = gut.offsetWidth;
       if (y < box.scrollTop + 6) box.scrollTop = Math.max(0, y - lh); else if (y + lh > box.scrollTop + box.clientHeight - 6) box.scrollTop = y + 2 * lh - box.clientHeight;
       if (x < box.scrollLeft + 10) box.scrollLeft = Math.max(0, x - 60); else if (x + g + 24 > box.scrollLeft + box.clientWidth) box.scrollLeft = x + g + 60 - box.clientWidth;
-      const top = box.getBoundingClientRect().top + y - box.scrollTop, H = window.visualViewport ? visualViewport.height : innerHeight; if (host.closest("#modal")) return; if (top < 70) scrollBy(0, top - 120); else if (top + lh > H - 20) scrollBy(0, top + lh - H + 110);
+      const top = box.getBoundingClientRect().top + y - box.scrollTop, vv = window.visualViewport, keys = $(".edkeys.dock"), from = vv ? vv.offsetTop : 0, H = from + (vv ? vv.height : innerHeight) - (keys ? keys.offsetHeight : 0), room = Math.min(110, (H - from) / 3); if (host.closest("#modal")) return; if (top < from + (keys ? 10 : 70)) scrollBy(0, top - from - (keys ? 60 : 120)); else if (top + lh > H - 20) scrollBy(0, top + lh - H + room);
     };
     /* every change goes in the way typing does, so the browser's own Undo and Redo cover all of it */
     const put = (a, b, txt, s = a + txt.length, e = s) => {
@@ -265,7 +265,7 @@
       set: (v) => put(0, ta.value.length, v, 0),
       type: (t) => { if (t === "\t") return tab(); if (!key(t)) put(ta.selectionStart, ta.selectionEnd, t); },
       mark: (l) => { const n = ta.value.split("\n").length; marks = (l || []).filter((m) => m.line >= 1 && m.line <= n); draw(); },
-      go: (line, col = 0) => { const L = ta.value.split("\n"), k = Q.clamp(line, 1, L.length) - 1, p = L.slice(0, k).reduce((s, x) => s + x.length + 1, 0), c = col > 0 ? Math.min(col - 1, L[k].length) : /^\s*/.exec(L[k])[0].length; ta.focus({ preventScroll: true }); ta.setSelectionRange(p + c, p + c); reveal(); Q.anim(gut.children[k], [{ background: "#ffd21f", color: "#0b3a41" }, { background: "transparent" }], { duration: 900 }); },
+      reveal, go: (line, col = 0) => { const L = ta.value.split("\n"), k = Q.clamp(line, 1, L.length) - 1, p = L.slice(0, k).reduce((s, x) => s + x.length + 1, 0), c = col > 0 ? Math.min(col - 1, L[k].length) : /^\s*/.exec(L[k])[0].length; ta.focus({ preventScroll: true }); ta.setSelectionRange(p + c, p + c); reveal(); Q.anim(gut.children[k], [{ background: "#ffd21f", color: "#0b3a41" }, { background: "transparent" }], { duration: 900 }); },
     };
   };
   /* the characters that phone keyboards hide */
@@ -276,7 +276,7 @@
     row.addEventListener("click", (e) => { const b = e.target.closest("[data-k]"); if (b) ed.type(KEYS[+b.dataset.k]); });
     /* while the on-screen keyboard is up, the row sits right on top of it */
     const vv = window.visualViewport; if (!vv) return;
-    const dock = () => { if (!row.isConnected) { vv.removeEventListener("resize", dock); vv.removeEventListener("scroll", dock); return; } const up = document.activeElement === ed.el && vv.height < innerHeight * 0.8; row.classList.toggle("dock", up); row.style.top = up ? vv.offsetTop + vv.height - row.offsetHeight + "px" : ""; };
+    const dock = () => { if (!row.isConnected) { vv.removeEventListener("resize", dock); vv.removeEventListener("scroll", dock); return; } const was = row.classList.contains("dock"), up = document.activeElement === ed.el && vv.height < innerHeight * 0.8; row.classList.toggle("dock", up); row.style.top = up ? vv.offsetTop + vv.height - row.offsetHeight + "px" : ""; if (up && !was) ed.reveal(); };
     vv.addEventListener("resize", dock); vv.addEventListener("scroll", dock); ed.el.addEventListener("focus", dock); ed.el.addEventListener("blur", () => setTimeout(dock, 50));
   };
 })();

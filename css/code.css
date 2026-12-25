@@ -9,7 +9,7 @@
 .prints{border-top:2px solid rgba(255,255,255,.12);padding:12px 18px 14px;display:grid;gap:2px}.prints b{font:700 13px/1.4 var(--body);color:#a9cdca}.codebox .prints pre{padding:0;white-space:pre-wrap;overflow-wrap:anywhere}
 .runit{justify-self:start}#l-code{display:grid;gap:12px}
 .trace{font-size:14px;line-height:1.65;background:#0d3840;color:#e9f6f4;border-radius:12px;padding:10px 14px;overflow-x:auto;max-width:100%;flex:1 1 100%}.trace>span{display:inline-block;min-width:100%}.trace>.bad{background:rgba(255,120,100,.3);border-radius:6px;box-shadow:0 0 0 3px rgba(255,120,100,.3)}
-.tr>div{min-width:0;flex:1}.tr .cxline{margin:10px 0 0}.tr .trace+p{margin-top:8px}
+.cxout>.cxline:last-child{margin-bottom:18px}.tr>div{min-width:0;flex:1}.tr .cxline{margin:10px 0 0}.tr .trace+p{margin-top:8px}
 
 /* the editor: gutter, marks and coloured text under a transparent textarea. The box scrolls, the text never does. */
 .ed{--lh:22px;display:grid;grid-template-columns:auto minmax(max-content,1fr);overflow:auto;max-height:max(420px,62vh);scroll-padding:40px;overscroll-behavior-x:contain}
