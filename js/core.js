@@ -56,7 +56,10 @@
     } catch (e) { if (Q.saveState === "cloud") return; if (Q.saveState !== "none" && Q.toast) Q.toast("<span><b>This browser won't save the game</b>Copy your save from the log before you close the page.</span>"); Q.saveState = "none"; }
   };
   Q.save = (now) => { S.t = Date.now(); dirty = S.t; write(); if (now) push(); };
-  Q.flush = () => { write(); push(); };
+  /* typing is saved a moment after the last key, and at once when the page closes */
+  let late = null; const now = () => { const l = late; late = null; if (l) { clearTimeout(l.t); l.f(); } };
+  Q.soon = (key, f) => { if (late && late.key !== key) now(); if (late) clearTimeout(late.t); late = { key, f, t: setTimeout(now, 700) }; };
+  Q.flush = () => { now(); write(); push(); };
   addEventListener("storage", (e) => { if (e.key !== KEY || !e.newValue) return; try { const j = JSON.parse(e.newValue); if (j && j.v === 1) { adopt(Q.merge(S, fill(j))); mine = e.newValue; Q.hud && Q.hud(); } } catch (x) {} });
   setInterval(push, 6000);
   /* the player's code, one entry per level ("17.cpp"), plus "pad.cpp" for the scratch pad */

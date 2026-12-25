@@ -19,7 +19,7 @@
   /* the river is drawn for one screen width. Turning the phone while a dialog is open is caught up with here, when it closes. */
   const refit = () => { if ($("#rivermap") && built !== innerWidth && $("#modal").hidden) Q.vRiver(); };
   Q.confirm = (title, text, yes, no = "Cancel") => new Promise((r) => { let v = false; const m = Q.dialog(`<h2>${esc(title)}</h2><p>${esc(text)}</p><div class="row end"><button class="btn" data-close type="button">${esc(no)}</button><button class="btn main" id="cf-yes" type="button">${esc(yes)}</button></div>`, { cls: "small", label: title, onClose: () => r(v) }); $("#cf-yes", m).onclick = () => { v = true; Q.close(); }; });
-  document.addEventListener("keydown", (e) => { const m = $("#modal"); if (m && !m.hidden) { if (e.key === "Escape" && $("[data-close]", m)) Q.close(); if (e.key === "Tab") { const f = $$("button,a,input,textarea,select,[tabindex='0']", m).filter((x) => x.offsetParent && !x.disabled); if (!f.length) return; const i = f.indexOf(document.activeElement); if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); } } } if ((e.key === "Enter" || e.key === " ") && e.target.matches && e.target.matches('[role="button"]:not(button)')) { e.preventDefault(); e.target.dispatchEvent(new MouseEvent("click", { bubbles: true })); } });
+  document.addEventListener("keydown", (e) => { const m = $("#modal"); if (m && !m.hidden) { if (e.key === "Escape" && $("[data-close]", m)) Q.close(); if (e.key === "Tab") { const f = $$("button,a,input,textarea,select,summary,[tabindex='0']", m).filter((x) => !x.disabled && (x.checkVisibility ? x.checkVisibility({ visibilityProperty: true }) : x.offsetParent)); if (!f.length) return; const i = f.indexOf(document.activeElement); if (!m.contains(document.activeElement)) { e.preventDefault(); f[e.shiftKey ? f.length - 1 : 0].focus(); return; } if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); } } } if ((e.key === "Enter" || e.key === " ") && e.target.matches && e.target.matches('[role="button"]:not(button)')) { e.preventDefault(); e.target.dispatchEvent(new MouseEvent("click", { bubbles: true })); } });
 
   /* ---------- HUD ---------- */
   Q.duck = (o = {}) => Q.art.duck({ hat: S().hat, color: S().color, mood: "idle", ...o });
@@ -34,6 +34,16 @@
   const nav = (v) => $$("#nav a").forEach((a) => { const on = a.getAttribute("href") === "#" + v; a.classList.toggle("on", on); on ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"); });
   let shoreR = 0;
   Q.place = () => { const r = Q.where || Q.region(Q.current()).id, P = Q.regions[r - 1].pal, st = document.body.style; Object.entries({ s1: P.sky1, s2: P.sky2, w1: P.water1, w2: P.water2, b1: P.bank1, b2: P.bank2 }).forEach(([k, v]) => st.setProperty("--" + k, v)); document.body.dataset.r = r; if (shoreR !== r && Q.art.shore) { shoreR = r; $("#shore").innerHTML = Q.art.shore(r); } };
+  /* Playing by keyboard: when the focused control goes away, because it was answered or redrawn, the focus moves on to what comes next.
+     A question gets it on its text, so a screen reader reads it out. With a mouse or a finger nothing is moved. */
+  const keepPlace = () => {
+    let keys = false, due = 0; addEventListener("keydown", () => (keys = true), true); addEventListener("pointerdown", () => (keys = false), true);
+    const move = () => {
+      due = 0; const e = document.activeElement, a = $("#arena"); if (!keys || !a || !$("#modal").hidden || (e && e !== document.body && e.isConnected && !e.disabled)) return;
+      const ask = !a.classList.contains("answered") && $(".step .ask", a), to = $("#go-on") || ask || $(".atk:not(:disabled),.endcard .btn.main,.btn:not(:disabled)", a); if (!to) return; if (to === ask) to.tabIndex = -1; to.focus({ preventScroll: true });
+    };
+    new MutationObserver(() => { if (keys && !due) due = requestAnimationFrame(move); }).observe(scr(), { subtree: true, childList: true, attributes: true, attributeFilter: ["disabled", "class"] });
+  };
   Q.stage = (cls, html) => { document.body.className = "playing p-" + cls; Q.place(); scr().innerHTML = html; scrollTo(0, 0); };
 
   /* ---------- title ---------- */
@@ -90,6 +100,6 @@
     addEventListener("hashchange", route); route();
     Q.connect(() => { Q.hud(); if (!document.body.classList.contains("playing") && $("#modal").hidden) route(); });
     try { window.claude && claude.hot && claude.hot.snapshot(() => ({ at: location.hash })); } catch (e) {}
-    addEventListener("pagehide", Q.flush); document.addEventListener("visibilitychange", () => document.hidden && Q.flush());
+    keepPlace(); addEventListener("pagehide", Q.flush); document.addEventListener("visibilitychange", () => document.hidden && Q.flush());
   };
 })();

@@ -149,7 +149,7 @@
     onmessage = ({ data: m }) => { queue = queue.then(async () => { try {
       if (m.boot) { const r = await (m.boot.cdn ? make(m.boot) : load(m.boot)); await settle(r); postMessage({ id: m.id, runtime: r }); await compile(WARM).catch(() => {}); }
       else { const o = await compile(m.src, m.extra || []); postMessage({ id: m.id, ...o }, o.prog ? [o.prog.bytes.buffer] : []); }
-    } catch (e) { const s = String((e && e.message) || e); postMessage({ id: m.id, fatal: m.boot ? s : /call stack|recursion/i.test(s) ? "This program is nested too deeply for the compiler in the game." : `The compiler gave up on this program (${s}).` }); } }); };
+    } catch (e) { const s = String((e && e.message) || e); postMessage({ id: m.id, fatal: m.boot ? s : /call stack|recursion/i.test(s) ? "This program is nested too deeply for the compiler in the game." : /abort|memory|unreachable|out of bounds/i.test(s) ? "This program grew too big for the compiler in the game. Is there a macro or a template that keeps growing?" : `The compiler gave up on this program (${s}).` }); } }); };
   };
 
   /* ================= the runner's worker ================= */
