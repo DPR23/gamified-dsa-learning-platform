@@ -56,7 +56,7 @@ You can turn your save into text with "Share my save" in the app or "Copy my sav
 :::app
 ## The age check in some places
 
-Some laws, for example in Texas and California, make apps ask the app store for a user's age range. If such a law applies to you, Apple may tell the app your age range, such as "under 13" or "18 or older". It never gives the app your date of birth. The app asks only to follow that law. It does not save the answer and does not send it to me or anyone else. The game is the same for every age.
+Some laws, for example in Texas and from 2027 in California, make apps ask the app store for a user's age range. If such a law applies to you, Apple may tell the app your age range, such as "under 13" or "18 or older". It never gives the app your date of birth. The app asks only to follow that law. It does not save the answer and does not send it to me or anyone else. It only notes that the check is done. The game is the same for every age.
 :::
 
 :::web
@@ -79,7 +79,7 @@ You get the app from Apple's App Store, so [Apple's privacy policy](https://www.
 
 ## If you write to me
 
-The message board is on GitHub, and posts there are public, so leave out personal details. GitHub shows your user name and what you wrote. I use it only to answer you and to fix the problem. You can edit your post, and if you ask me I will delete it.
+The message board is on GitHub. You need a GitHub account to write there, and posts are public, so leave out personal details. GitHub shows your user name and what you wrote. I use it only to answer you and to fix the problem. You can edit your post, and if you ask me I will delete it.
 
 If you are under 18, please ask a parent or guardian to write for you.
 

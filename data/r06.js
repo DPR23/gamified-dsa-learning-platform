@@ -362,7 +362,7 @@ for (const auto& bag : subsets({1, 2, 3})) {
     for (int x : bag) cout << x;
     cout << "} ";
 }`, out: "{} {1} {12} {123} {13} {2} {23} {3}" },
-      { h: "When items repeat", p: "With `{1, 2, 2}` the bag {1, 2} appears twice, once for each 2. Sort first, so that equal items are neighbours. Then in the loop version skip an item that equals the one before it **at the same level**:\n\n`if (i > start && a[i] == a[i - 1]) continue;`\n\nThe part `i > start` matters. It still allows {2, 2}, where the second 2 is taken one level deeper. And it stands first, so that `a[i - 1]` is never read at i = 0." },
+      { h: "When items repeat", p: "With `{3, 7, 7}` the bag {3, 7} appears twice, once for each 7. Sort first, so that equal items are neighbours. Then in the loop version skip an item that equals the one before it **at the same level**:\n\n`if (i > start && a[i] == a[i - 1]) continue;`\n\nThe part `i > start` matters. It still allows {7, 7}, where the second 7 is taken one level deeper. And it stands first, so that `a[i - 1]` is never read at i = 0." },
     ],
     questions: [
       { t: "num", d: 1, q: "How many subsets does a set of 5 items have? Count the empty one too.", a: 32, why: "Two choices for each of 5 items: 2 * 2 * 2 * 2 * 2 = 32." },
@@ -623,7 +623,7 @@ choose(5, 3, 1, "");`, out: "123 124 125 134 135 145 234 235 245 345" },
       { t: "mcq", d: 1, q: "Why does every call get a `start` index?", o: ["So {1, 2} is not found again as {2, 1}", "So the smallest item is always included", "So every item is used at least once", "So all the groups have the same size"], why: "If you only go forward, each group is built in exactly one order." },
       { t: "mcq", d: 1, q: "What does pruning mean in a search?", o: ["Skipping branches that cannot succeed", "Removing repeated answers at the end", "Sorting the branches by their size", "Shortening the answers that were found"], why: "The earlier you see that a branch is hopeless, the more calls you save." },
       { t: "mcq", d: 1, q: "The same number may be used several times. Which start do you pass to the next call?", o: ["i", "i + 1", "start + 1", "0"], why: "`i` allows the same number again but nothing before it. With 0 you would find each group in several orders." },
-      { t: "out", d: 2, q: "What does this print?", code: `vector<int> c = {2, 3, 5};
+      { t: "out", d: 2, q: "What does this print?", code: `vector<int> c = {2, 4, 5};
 void go(int start, int left, string path) {
     if (left == 0) cout << path << " ";
     for (int i = start; i < (int)c.size(); i++) {
@@ -631,7 +631,7 @@ void go(int start, int left, string path) {
         go(i, left - c[i], path + to_string(c[i]));
     }
 }
-go(0, 8, "");`, o: ["2222 233 35", "2222 233 35 53", "35", "2222 233"], why: "Numbers may repeat but never go back, so each sum appears once, in rising order." },
+go(0, 9, "");`, o: ["225 45", "225 45 54", "45", "225"], why: "Numbers may repeat but never go back, so each sum appears once, in rising order." },
       { t: "bug", d: 2, q: "Counts the ways to reach a sum. `c` holds positive numbers in **any** order, each used at most once. Which line loses answers?", code: `int ways(const vector<int>& c, int start, int left) {
     if (left == 0) return 1;
     int found = 0;
@@ -976,7 +976,7 @@ hanoi(3, 'a', 'b', 'c', t);
 assert(t == "ac ab cb ac ba bc ac ");`, why: "First the smaller tower goes to the spare peg b, then the largest disc to c, then the tower from b to c." },
       { t: "num", d: 2, q: "`f(n)` makes 3 calls to `f(n - 1)` and stops at n = 0. How many calls does `f(3)` make in total, itself included?", a: 40, why: "1 + 3 + 9 + 27 = 40." },
       { t: "multi", d: 2, q: "Which searches have to unmark a square when they step back? Pick all.", o: ["Counting all paths to the exit", "Finding a word on a letter grid", "Checking if the exit can be reached", "Counting the squares of one cave"], n: 2, why: "Those two look at whole paths, and a square can be part of several. The others only need to see each square once." },
-      { t: "mcq", d: 2, q: "How many **different** subsets does the collection {1, 2, 2} have, counting the empty one?", o: ["6", "8", "7", "4"], why: "The 1 is in or out (2 choices), and there are zero, one or two 2s (3 choices): 2 * 3 = 6." },
+      { t: "mcq", d: 2, q: "How many **different** subsets does the collection {4, 9, 9} have, counting the empty one?", o: ["6", "8", "7", "4"], why: "The 4 is in or out (2 choices), and there are zero, one or two 9s (3 choices): 2 * 3 = 6." },
       { t: "out", d: 3, q: "What does this print?", code: `vector<string> f(string s) {
     if (s.empty()) return {""};
     vector<string> out = f(s.substr(1));
@@ -1007,7 +1007,7 @@ assert(total == 10);`, why: "Three marks were made, but only two are removed. Ol
     code: { title: "Every Lantern", level: "Hard",
       prompt: "The moth lives in a cave drawn as a list of strings of equal length:\n\n- `S` is where you start, `E` is the exit (exactly one of each)\n- `.` is a floor tile with a lantern\n- `#` is rock\n\nCount the routes from `S` to `E` that step on **every** tile that is not rock **exactly once**. You move up, down, left or right. `E` must be the last tile.\n\nThe cave has at most 20 tiles.\n\nExample: `{\"S..\", \"..E\"}` has 1 such route.",
       sig: "int lanternRoutes(vector<string>& cave)",
-      tests: [{ args: [["S..", "..E"]], out: 1 }, { args: [["S...", "....", "..E#"]], out: 2 }, { args: [["S.", "E."]], out: 1 }, { args: [["SE"]], out: 1 }, { args: [["S#E"]], out: 0 }, { args: [["S.E", "..."]], out: 0 }, { args: [["S...", "....", "...E"]], out: 4 }, { args: [["S..E"]], out: 1 }, { args: [[".S", "E."]], out: 0 }, { args: [["S.#", "..#", "##E"]], out: 0 }, { args: [["S....", ".....", "....E"]], out: 8 }],
+      tests: [{ args: [["S..", "..E"]], out: 1 }, { args: [["#...", "S...", "...E"]], out: 2 }, { args: [["S.", "E."]], out: 1 }, { args: [["SE"]], out: 1 }, { args: [["S#E"]], out: 0 }, { args: [["S.E", "..."]], out: 0 }, { args: [["S...", "....", "....", "E..."]], out: 8 }, { args: [["S..E"]], out: 1 }, { args: [[".S.", "..E"]], out: 0 }, { args: [["S.#", "..#", "##E"]], out: 0 }, { args: [["S....", ".....", "....E"]], out: 8 }],
       perf: { make: () => [["S...", "....", "....", "....", "...E"]], out: 20, note: "20 tiles. Mark, explore and undo: without the marks there are billions of walks to try.",
         slow: `int lanternRoutes(vector<string>& cave) {
     int R = cave.size(), C = cave[0].size(), tiles = 0;

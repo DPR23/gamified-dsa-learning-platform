@@ -5,11 +5,15 @@ import UIKit
 /// iOS knows whether such a law covers this player. Only then does the game ask, once for each version.
 /// The river is the same for every age, so the answer changes nothing: it is not kept, logged or passed to the game.
 enum AgeCheck {
+    @MainActor private static var ran = false // since the app started
+
     @MainActor
     static func runWhereTheLawAsks(in screen: UIViewController) async {
-        guard #available(iOS 26.2, *), asked() != version else { return }
+        guard #available(iOS 26.2, *), !ran, asked() != version else { return }
+        ran = true
         do {
-            if try await isAsked() { _ = try await AgeRangeService.shared.requestAgeRange(ageGates: 13, 16, 18, in: screen) }
+            guard try await isAsked() else { return } // nothing is written down: a law may start later, or the player may move
+            _ = try await AgeRangeService.shared.requestAgeRange(ageGates: 13, 16, 18, in: screen)
             remember()
         } catch {
             // No answer, or the service is not there. The player can go on, and the next start tries again.

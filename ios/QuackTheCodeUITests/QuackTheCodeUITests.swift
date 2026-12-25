@@ -24,24 +24,47 @@ final class QuackTheCodeUITests: XCTestCase {
         app.webViews.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", part)).firstMatch
     }
 
+    /// Every word on the page, from top to bottom. (A list from a query comes level by level, so its end is not the end of the page.)
+    private func words(_ app: XCUIApplication) -> [String] {
+        guard let page = try? app.webViews.firstMatch.snapshot() else { return [] }
+        var all: [String] = []
+        func read(_ part: XCUIElementSnapshot) {
+            if part.elementType == .staticText || part.children.isEmpty, !part.label.isEmpty { all.append(part.label) }
+            part.children.forEach(read)
+        }
+        read(page)
+        return all
+    }
+
+    /// The game ends every run by itself, with the output or with a message. So this test does not only wait for the
+    /// output: it stops at the first ending and says which one it was. No ending at all is the worst result.
     func test1_CppRunsInsideTheApp() {
         let app = open("pad")
         let run = app.webViews.buttons["Run"].firstMatch
         XCTAssertTrue(run.waitForExistence(timeout: 60), "the scratch pad did not open")
+        let old = Set(words(app))
         run.tap()
+        let endings = ["It printed", "It ran and printed nothing", "It didn't run", "It crashed", "A check failed", "It never finished", "It doesn't compile yet", "Stopped", "The compiler didn't load"]
         let start = Date()
-        var printed = false
-        while !printed, Date().timeIntervalSince(start) < 300 {
-            printed = text(app, "hello, duck").waitForExistence(timeout: 15)
-            if !printed {
-                let seen = app.webViews.staticTexts.allElementsBoundByIndex.suffix(6).map(\.label).joined(separator: " | ")
-                print("STATE after \(Int(Date().timeIntervalSince(start))) s: \(seen)")
-            }
+        var now: [String] = [], news = "", ending: String?, began = false, idle = false
+        while ending == nil, !idle, Date().timeIntervalSince(start) < 480 {
+            sleep(2)
+            now = words(app)
+            let after = Int(Date().timeIntervalSince(start))
+            let fresh = now.filter { !old.contains($0) }.joined(separator: " | ")
+            if fresh != news { print("STATE after \(after) s: \(fresh)"); news = fresh }
+            ending = now.first { word in endings.contains { word.hasPrefix($0) } }
+            let waiting = now.contains("Nothing has run yet")
+            if !now.isEmpty, !waiting { began = true }
+            idle = waiting && (began || after > 20)
         }
-        if !printed { shoot("5-scratch-pad-failed") }
-        XCTAssertTrue(printed, "the C++ program printed nothing")
+        let printed = now.contains { $0.contains("hello, duck") }
+        sleep(3) // the game scrolls to the output, and the note about the compiler goes away
+        shoot(printed ? "5-scratch-pad" : "5-scratch-pad-failed")
+        XCTAssertFalse(idle, began ? "the page started again in the middle of a run" : "the tap on Run did nothing")
+        XCTAssertNotNil(ending, "the game went silent: no output and no message")
+        XCTAssertTrue(printed, "the C++ program printed nothing. The game said: \(news)")
         print("STATE printed after \(Int(Date().timeIntervalSince(start))) s")
-        shoot("5-scratch-pad")
     }
 
     func test2_AFirstVisitAndARestart() {
@@ -107,8 +130,8 @@ final class QuackTheCodeUITests: XCTestCase {
         for k in 0..<14 { days[f.string(from: Date().addingTimeInterval(Double(-k) * 86400))] = 1500 + (k * 733) % 2600 }
         let save: [String: Any] = [
             "v": 1, "e": 1, "t": 1, "intro": 1, "xp": 2600, "crumbs": 420, "spent": 0, "stars": stars, "bugs": bugs, "sec": 47000, "days": days,
-            "acc": ["1": ["r": 141, "w": 19], "2": ["r": 63, "w": 14]], "seen": ["1.0": 1],
-            "ach": Dictionary(uniqueKeysWithValues: ["first", "ten", "boss1", "code1", "h1"].map { ($0, 1) }),
+            "acc": ["1": ["r": 141, "w": 19], "2": ["r": 63, "w": 14]], "seen": ["1.0": 1], "streak": ["d": f.string(from: Date()), "n": 14, "best": 14],
+            "ach": Dictionary(uniqueKeysWithValues: ["first", "ten", "boss1", "code1", "h1", "st3", "st7"].map { ($0, 1) }),
             "set": ["sfx": 0, "music": 0, "calm": 1, "relaxed": 0, "roam": 1],
         ]
         return String(data: try! JSONSerialization.data(withJSONObject: save), encoding: .utf8)!

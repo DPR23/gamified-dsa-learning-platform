@@ -104,7 +104,7 @@ code: {
   cmp: "exact",                                // exact | set (top-level order ignored) | sets (order ignored at both levels) | float (1e-6)
   // class design problems, instead of sig: kind:"class", fn:"MinStack", ctor:["int capacity"], methods:["void push(int x)", "int pop()", "int getMin()"],
   //   tests: [{ ops:["MinStack","push","getMin"], args:[[8],[5],[]], out:[null,null,5] }]   void and the constructor give null
-  tests: [ { args: [[2,7,11,15], 9], out: [0,1] }, ... ],   // plain JSON: lists and trees as arrays (trees in level order with null). 7-12 tests; the first 3 are shown to the player, the rest are hidden: cover empty/single/duplicate/negative/large cases
+  tests: [ { args: [[3,8,10,14], 11], out: [0,1] }, ... ],   // plain JSON: lists and trees as arrays (trees in level order with null). 7-12 tests; the first 3 are shown to the player, the rest are hidden: cover empty/single/duplicate/negative/large cases
   perf: { make: () => { const a=[]; for (let i=0;i<200000;i++) a.push(i); return [a, 399997]; },   // pure JS arrow function, deterministic (no Math.random), returns the args array ({ops, args} for a class)
           out: [199998, 199999],               // the answer; or hash: "..." when it is long. The validator prints what to paste
           note: "200,000 numbers. An O(n²) scan will not make it.",

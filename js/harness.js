@@ -13,6 +13,8 @@
   const bare = (s) => s.replace(/\/\/[^\n]*|\/\*[^]*?\*\/|"(?:\\.|[^"\\\n])*"|(?<![0-9a-fA-F])'(?:\\.|[^'\\\n])*'/g, (m) => m.replace(/[^\n]/g, " "));
   /* is this top-level piece a definition? struct/template/using/..., or: type name(...) { with no "=" outside the brackets */
   const isDef = (p) => { p = p.trim(); if (/^(template|struct|class|enum|union|namespace|using|typedef|#)/.test(p)) return true; if (/^(if|for|while|do|else|switch|return|case|delete|new)\b/.test(p)) return false; let d = 0, head = -1; const q = p.replace(/\boperator\s*[^\w\s(]+/g, (m) => m.replace(/=/g, "_")); for (let i = 0; i < q.length; i++) { if (q[i] === "(" || q[i] === "[") d++; else if (q[i] === ")" || q[i] === "]") d--; else if (q[i] === "=" && !d) return false; else if (q[i] === "{" && !d) { head = i; break; } } return head > 0 && /^[\w:<>,*&\s~]+(\boperator\s*(\(\s*\)|[^\w\s(]+|\w+)|\w)\s*\([^]*\)\s*((const|noexcept|override)\b\s*)*(->[^=]*|:[^:][^]*)?$/.test(p.slice(0, head)); };
+  /* C++ lets main() end without a return. Under the name your_main it would get a warning for that, so it gets its return here, on the same line */
+  const endMain = (src) => { const b = bare(src), m = /\bint\s+main\s*\([^)]*\)\s*\{/.exec(b); if (!m) return src; let i = m.index + m[0].length, d = 1; for (; i < b.length && d; i++) d += (b[i] === "{") - (b[i] === "}"); return d ? src : `${src.slice(0, i - 1)}return 0; ${src.slice(i - 1)}`; };
   const H = (Q.harness = {
     fn: (c) => (c.kind === "class" ? c.fn : nameOf(c.sig)),
     starter(c) {
@@ -28,7 +30,7 @@
       return `int main() { return quack::serve([](const quack::J& t) { auto& ops = t.a[0].a; auto& as = t.a[1].a; auto o = quack::make<${mk}>(as.at(0)); std::string r = "[null"; for (size_t i = 1; i < ops.size(); i++) { const std::string& m = ops[i].s; r += ','; ${c.methods.map((m) => `if (m == "${nameOf(m)}") r += ${run(m, "as[i]", -1, "o->")};`).join(" else ")} } return r + "]"; }); }\n`;
     },
     /* the whole program, without the #include of quack.hpp: whoever compiles adds that. #line makes errors point at the player's own lines */
-    program: (c, src) => `#define main your_main\n#line 1 "your code"\n${src}\n\n#undef main\n#line 1 "game"\n${H.main(c, src)}`, /* a main() of the player's own is allowed and ignored */
+    program: (c, src) => `#define main your_main\n#line 1 "your code"\n${endMain(src)}\n\n#undef main\n#line 1 "game"\n${H.main(c, src)}`, /* a main() of the player's own is allowed and ignored */
     /* what the program reads on stdin; it emits one line {"out":...,"ms":...} per test */
     input: (tests) => JSON.stringify(tests.map((t) => (t.ops ? [t.ops, t.args] : [t.args]))),
     /* a short snippet, as printed in lessons and questions: definitions first, then statements. The statements go into main. */

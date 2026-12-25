@@ -1,0 +1,17 @@
+{
+  "name": "Quack the Code",
+  "short_name": "Quack the Code",
+  "description": "A free game that teaches data structures and algorithms in C++, in 100 levels.",
+  "lang": "en",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#e6f6f3",
+  "theme_color": "#17788a",
+  "categories": ["education", "games"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

@@ -569,7 +569,7 @@ assert(!canFinish({{1}, {2}, {1}}, {0, 2, 1}));`, why: "A task is free only when
     code: { title: "Build the Dam", level: "Medium",
       prompt: "A dam consists of `n` jobs, numbered 0 to n - 1. Job `i` takes `times[i]` hours. Each pair `{a, b}` in `before` means that job `a` must be finished before job `b` can start.\n\nYou have plenty of beavers, so any number of jobs can run at the same time, and a job starts as soon as all its requirements are done.\n\nReturn how many hours it takes until the whole dam is built. If the jobs wait for each other in a circle, return -1. With no jobs, return 0.\n\nUp to 100,000 jobs and 200,000 pairs. Times are from 1 to 10,000. A pair may be listed twice.",
       sig: "int buildDam(vector<int>& times, vector<vector<int>>& before)",
-      tests: [{ args: [[4, 6, 3], [[0, 1], [0, 2]]], out: 10 }, { args: [[1, 1], [[0, 1], [1, 0]]], out: -1 }, { args: [[4, 9, 2], []], out: 9 }, { args: [[], []], out: 0 }, { args: [[7], []], out: 7 }, { args: [[1, 2, 3, 4], [[0, 1], [1, 2], [2, 3]]], out: 10 }, { args: [[5, 1, 1, 10, 1], [[0, 1], [1, 4], [2, 3], [3, 4], [2, 1]]], out: 12 }, { args: [[2, 2, 2, 2], [[0, 1], [1, 2], [2, 1], [0, 3]]], out: -1 }, { args: [[3, 4], [[1, 0], [1, 0]]], out: 7 }],
+      tests: [{ args: [[7, 2, 4, 3], [[0, 2], [1, 2], [0, 3]]], out: 11 }, { args: [[1, 1], [[0, 1], [1, 0]]], out: -1 }, { args: [[4, 9, 2], []], out: 9 }, { args: [[], []], out: 0 }, { args: [[7], []], out: 7 }, { args: [[1, 2, 3, 4], [[0, 1], [1, 2], [2, 3]]], out: 10 }, { args: [[5, 1, 1, 10, 1], [[0, 1], [1, 4], [2, 3], [3, 4], [2, 1]]], out: 12 }, { args: [[2, 2, 2, 2], [[0, 1], [1, 2], [2, 1], [0, 3]]], out: -1 }, { args: [[3, 4], [[1, 0], [1, 0]]], out: 7 }],
       perf: { make: () => { const n = 100000, t = [], b = []; for (let i = 0; i < n; i++) t.push(1 + ((i * 31) % 9)); for (let i = n - 1; i >= 0; i--) { if (i + 3 < n) b.push([i, i + 3]); if (i + 2 < n) b.push([i, i + 2]); } return [t, b]; }, note: "100,000 jobs. Going over all pairs again and again until nothing changes takes far too long.", out: 333331,
         slow: `int buildDam(vector<int>& times, vector<vector<int>>& before) {
     int n = times.size(), hours = 0;
@@ -674,7 +674,7 @@ for (int c : twoColour({{1}, {0, 2}, {1}})) cout << c;`, out: "010" },
       { t: "mcq", d: 1, q: "Directed cycle check with three states: when is a node \"open\"?", o: ["While it is on the current DFS path", "Before it is visited at all", "After all its neighbours are done", "When it has no incoming edges"], why: "Open means: entered but not finished. An edge back to such a node closes a loop." },
       { t: "mcq", d: 1, q: "Can the corners of a triangle be coloured with two colours so that every edge joins different colours?", o: ["No, a loop of odd length forces a clash", "Yes, by alternating the two colours", "Yes, if the edges have no direction", "No, a loop of any length fails"], why: "Two corners take the two colours, and the third touches both. A loop of length 4 would work." },
       { t: "num", d: 1, q: "A connected undirected graph has 12 nodes and no cycle. How many edges does it have?", a: 11, why: "Connected without a cycle is a tree, and a tree has V - 1 edges." },
-      { t: "out", d: 2, q: "What does this print?", code: `vector<vector<int>> g = {{1, 3}, {0, 2}, {1, 3}, {2, 0}};
+      { t: "out", d: 2, q: "What does this print?", code: `vector<vector<int>> g = {{2, 3}, {3, 2}, {0, 1}, {1, 0}};
 vector<int> col = {0, -1, -1, -1}, open = {0};
 while (!open.empty()) {
     int u = open.back();
@@ -683,7 +683,7 @@ while (!open.empty()) {
         if (col[v] == -1)
             col[v] = 1 - col[u], open.push_back(v);
 }
-for (int c : col) cout << c;`, o: ["0101", "0110", "0123", "0011"], why: "Around the loop 0-1-2-3 the colours alternate. The loop has even length, so it works out." },
+for (int c : col) cout << c;`, o: ["0011", "0101", "0110", "0211"], why: "Around the loop 0-2-1-3 the colours alternate. The loop has even length, so it works out." },
       { t: "bug", d: 2, q: "Should detect a directed cycle reachable from u. 0 is new, 1 is open, 2 is finished. Which line is wrong?", code: `using Graph = vector<vector<int>>;
 bool cyclic(const Graph& g, int u, vector<int>& state) {
     state[u] = 1;
@@ -696,10 +696,10 @@ bool cyclic(const Graph& g, int u, vector<int>& state) {
 }`, line: 8, fix: `    state[u] = 2;`, check: `vector<int> a(4), b(3);
 assert(!cyclic({{1, 2}, {3}, {3}, {}}, 0, a));
 assert(cyclic({{1}, {2}, {1}}, 0, b));`, why: "A finished node must stop counting as open. Otherwise two ways that meet at one node look like a loop." },
-      { t: "order", d: 2, q: "col starts at -1 everywhere. Rebuild the check whether the piece around u can be two-coloured, starting with colour c.", lines: ["using Graph = vector<vector<int>>;", "bool fits(const Graph& g, int u, vector<int>& col, int c) {", "    if (col[u] != -1) return col[u] == c;", "    col[u] = c;", "    for (int v : g[u])", "        if (!fits(g, v, col, 1 - c)) return false;", "    return true;", "}"], check: `vector<vector<int>> square = {{1, 3}, {0, 2}, {1, 3}, {2, 0}}, triangle = {{1, 2}, {0, 2}, {0, 1}};
+      { t: "order", d: 2, q: "col starts at -1 everywhere. Rebuild the check whether the piece around u can be two-coloured, starting with colour c.", lines: ["using Graph = vector<vector<int>>;", "bool fits(const Graph& g, int u, vector<int>& col, int c) {", "    if (col[u] != -1) return col[u] == c;", "    col[u] = c;", "    for (int v : g[u])", "        if (!fits(g, v, col, 1 - c)) return false;", "    return true;", "}"], check: `vector<vector<int>> square = {{2, 3}, {3, 2}, {0, 1}, {1, 0}}, triangle = {{1, 2}, {0, 2}, {0, 1}};
 vector<int> a(4, -1), b(3, -1);
 assert(fits(square, 0, a, 0));
-assert((a == vector<int>{0, 1, 0, 1}));
+assert((a == vector<int>{0, 0, 1, 1}));
 assert(!fits(triangle, 0, b, 0));`, why: "A coloured node must already have the wanted colour. A new one gets it, and its neighbours are asked for the other colour." },
       { t: "multi", d: 2, q: "Which undirected graphs can be coloured with two colours? Pick all.", o: ["A loop of 8 nodes", "Any tree", "A loop of 5 nodes", "4 nodes, each joined to all others"], n: 2, why: "Even loops and graphs without loops work. In the last graph any three nodes form a triangle, which is an odd loop." },
       { t: "mcq", d: 3, q: "Why is \"a seen node again\" not enough to prove a cycle in a directed graph?", o: ["Two paths can meet without forming a loop", "Directed graphs rarely contain a loop", "DFS may visit a node several times", "The edge back to the parent is harmless"], why: "In a→b, a→c, b→d, c→d the node d is met twice, but no way leads back. The edge back to a parent is a real loop here." },
@@ -1175,7 +1175,7 @@ for (int x : d) cout << (x < INF ? x : -1) << " ";`, o: ["0 4 6 -1", "0 4 6 7", 
     code: { title: "Cut Through the Web", level: "Hard",
       prompt: "The Weaver has spun webs across the delta. The map `grid` is a list of strings of equal length: `.` is open water, `#` is a web.\n\nThe duck starts in the top left cell and wants to reach the bottom right cell. In one stroke it moves up, down, left or right. It carries a pair of scissors that lasts for `cuts` webs: entering a `#` cell uses one cut. With no cuts left, webs are walls.\n\nReturn the fewest strokes to the goal, or -1 if it cannot be done. Start and goal are always open water. Up to 200 x 200 cells and up to 10 cuts.",
       sig: "int throughTheWeb(vector<string>& grid, int cuts)",
-      tests: [{ args: [["....", "###.", "....", ".###", "...."], 1], out: 7 }, { args: [[".#.", "###", ".#."], 1], out: -1 }, { args: [["..", ".."], 0], out: 2 }, { args: [["."], 0], out: 0 }, { args: [[".#.", "###", ".#."], 2], out: 4 }, { args: [["....", "###.", "....", ".###", "...."], 0], out: 13 }, { args: [[".#."], 0], out: -1 }, { args: [[".#."], 1], out: 2 }, { args: [["....", "###.", "....", ".###", "....", "###.", "...."], 2], out: 9 }],
+      tests: [{ args: [["....", "###.", "....", ".###", "...."], 1], out: 7 }, { args: [[".#.", "###", ".#."], 1], out: -1 }, { args: [["..", ".."], 0], out: 2 }, { args: [["."], 0], out: 0 }, { args: [[".#.", "###", ".#."], 2], out: 4 }, { args: [["....", "###.", "....", ".###", "...."], 0], out: 13 }, { args: [[".#."], 0], out: -1 }, { args: [[".#."], 1], out: 2 }, { args: [["....", "###.", "....", ".###", "....", "###.", "...."], 2], out: 9 }, { args: [["....", "###.", "....", ".###", "....", "####", "...."], 1], out: 15 }],
       perf: { make: () => { const g = []; for (let r = 0; r < 200; r++) { let s = ""; for (let c = 0; c < 200; c++) s += r % 2 === 1 && c !== (r % 4 === 1 ? 199 : 0) ? "#" : "."; g.push(s); } g[199] = ".".repeat(200); return [g, 10]; }, note: "200 x 200 cells and 10 cuts. Trying all routes is hopeless, but there are only 440,000 different situations.", out: 15920,
         slow: `int best;
 void walk(vector<string>& g, vector<string>& on, int r, int c, int left, int steps) {

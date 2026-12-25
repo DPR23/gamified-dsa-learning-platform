@@ -15,7 +15,7 @@ Q.levels(2, [
     }
     return {};
 }
-vector<int> r = twoSum({2, 7, 11, 15}, 9);
+vector<int> r = twoSum({3, 8, 10, 14}, 11);
 cout << r[0] << " " << r[1];`, out: "0 1" },
       { h: "Why look before you store", p: "Take `nums = [4, 9]` and `target = 8`. If you store 4 first and then look for `8 - 4`, you find the same 4 and pair it with itself.\n\nLooking first means the map only ever holds **earlier** stones, so a value can never match itself.\n\n- Time: O(n), one lookup per value\n- Space: O(n), the map may hold every value", key: "Look, then store." },
       { h: "find, not []", p: "`seen[x]` on an `unordered_map` **creates** the key with value 0 when it is missing. So `if (seen[need])` quietly fills the map with keys nobody stored, and it misses a real index 0.\n\nUse `find` and compare with `end()`, or `count`. Save `[]` for writing.", key: "Reading with [] writes. Use find or count to ask." },
@@ -50,7 +50,7 @@ assert(!hasPair({3, 5}, 9));`, why: "Look first, store second, and only give up 
     code: { title: "Two Stones", level: "Easy",
       prompt: "The duck can carry exactly two stones. Given a list `weights` and a number `target`, return the indices `{i, j}` with `i < j` of the two stones whose weights add up to `target`.\n\nThere is at most one such pair. Return `{}` if there is none. Weights may be negative.\n\nUp to 200,000 stones, so comparing every pair is too slow.",
       sig: "vector<int> twoStones(vector<int>& weights, int target)",
-      tests: [{ args: [[2, 7, 11, 15], 9], out: [0, 1] }, { args: [[3, 2, 4], 6], out: [1, 2] }, { args: [[5, 1], 10], out: [] }, { args: [[3, 3], 6], out: [0, 1] }, { args: [[], 5], out: [] }, { args: [[-4, 1, 9, 4], 0], out: [0, 3] }, { args: [[1, 2, 3, 4], 100], out: [] }, { args: [[0, 8, 0], 0], out: [0, 2] }],
+      tests: [{ args: [[3, 8, 10, 14], 11], out: [0, 1] }, { args: [[5, 1, 6], 7], out: [1, 2] }, { args: [[5, 1], 10], out: [] }, { args: [[4, 4], 8], out: [0, 1] }, { args: [[], 5], out: [] }, { args: [[-4, 1, 9, 4], 0], out: [0, 3] }, { args: [[1, 2, 3, 4], 100], out: [] }, { args: [[0, 8, 0], 0], out: [0, 2] }],
       perf: { make: () => { const a = []; for (let i = 0; i < 200000; i++) a.push(i * 2); a.push(1); return [a, 399999]; }, out: [199999, 200000], note: "200,001 stones. Checking every pair will run out of time.",
         slow: `vector<int> twoStones(vector<int>& w, int target) {
     int n = w.size();

@@ -4,13 +4,13 @@
 
 **[Play it in your browser](https://dpr23.github.io/gamified-dsa-learning-platform/)**
 
-**Quack the Code** is a browser game that teaches 100 hours of data structures and algorithms in C++. You are a rubber duck on a river of 100 levels in ten regions. The bugs are real.
+**Quack the Code** is a browser game that teaches data structures and algorithms in C++. You are a rubber duck on a river of 100 levels in ten regions. The bugs are real.
 
-Each level has four stages:
+A level has four stages:
 
 - **Learn:** short cards with C++ you can change and run, and a demo that plays itself
 - **Drill:** run the algorithm by hand, one step at a time
-- **Battle:** a turn-based fight where every attack is a question; each tenth level is a boss with its own rule
+- **Battle:** a turn-based fight where every attack is a question; each tenth level has a boss with its own rule in place of the drill
 - **Code:** a problem with real tests. Your C++ is compiled and run in the browser
 
 It starts at zero: level 1 explains what a type, a semicolon and `cout` are. Along the way it teaches the traps that are special to C++: copies and references, `int` overflow, reading past the end, iterators that go bad, and who deletes what.

@@ -30,16 +30,17 @@ You are a rubber duck. The bugs are real. Learn data structures and algorithms i
 ## Description (4000)
 
 ```
-Quack the Code teaches data structures and algorithms in C++, one river at a time. You are a rubber duck, the river has 100 levels in ten regions, and every bug on it is a real programming mistake.
+Quack the Code teaches data structures and algorithms in C++, one level at a time. You are a rubber duck, the river has 100 levels in ten regions, and its bugs come from real programming: Off-By-One, Null Gnat, Stack Overflow.
 
-EACH LEVEL HAS FOUR STAGES
+FOUR STAGES IN A LEVEL
 - Learn: short cards with C++ you can change and run
 - Drill: run the algorithm by hand, one step at a time
 - Battle: a turn-based fight where every attack is a question
 - Code: a problem with real tests, solved in your own C++
+Every tenth level has a boss with a rule of its own in place of the drill.
 
 A REAL COMPILER, ON YOUR DEVICE
-Your C++ is compiled and run right on your iPhone or iPad. If it reads past the end of an array or overflows an int, the game tells you the line and the reason. No internet needed.
+Your C++ is compiled and run right on your iPhone or iPad. If it reads past the end of a vector or overflows an int, the game tells you what went wrong and, when it can, on which line. No internet needed.
 
 FROM ZERO TO GRAPHS
 Level 1 explains what a type and a semicolon are. From there the river goes through arrays, hashing, two pointers, stacks, linked lists, recursion, sorting, trees, graphs and dynamic programming.
@@ -47,7 +48,7 @@ Level 1 explains what a type and a semicolon are. From there the river goes thro
 KEEP IT FRESH
 - Daily catch: questions you missed come back until they stick
 - Arcade: 60 seconds against your own best run
-- Scratch pad: write any C++ you like
+- Scratch pad: a page to try your own C++
 - Hats for your duck
 
 FREE AND PRIVATE
@@ -67,11 +68,13 @@ The first version. Mind the bugs.
 ```
 Quack the Code is a single-player game that teaches data structures and algorithms in C++. No account is needed. Everything, including the C++ compiler, is inside the app. It works in Airplane Mode and downloads no code (guideline 2.5.2).
 
-The player writes C++ in the Code stage of each level and in the scratch pad. The source is always visible and editable. It is compiled on the device and runs in the web view's sandbox.
+The player writes C++ in the Code stage of each level and in the scratch pad. That source is always visible and editable. It is compiled on the device and runs in the web view's sandbox.
 
-To try it: tap "I know some DSA", then "Free roam: open all 100 levels". Open Nest, then Scratch pad, and tap Run. Or open any level and choose Code.
+To try it: tap "I know some DSA", then "Free roam: open all 100 levels". Open Nest, then Scratch pad, and tap Run. The first run takes longer, because the compiler starts. Or open any level and choose Code.
 
-The app collects no data. It asks for the age range through the Declared Age Range API only where iOS says a law requires it. The content is the same for every age.
+The game is drawn in a web view, from files inside the app only. The app adds haptics, the share sheet (Log, "Share my save") and a second copy of the save that stays when the system clears web storage.
+
+The app collects no data. It asks for the age range through the Declared Age Range API only where iOS says a law requires it, so you may not see that question. The content is the same for every age and nothing is locked by age.
 ```
 
 ## Answers
@@ -79,6 +82,9 @@ The app collects no data. It asks for the age range through the Declared Age Ran
 **App Privacy:** "No, we do not collect data from this app."
 
 **Age rating** (gives 13+): Cartoon or Fantasy Violence: Frequent (a duck pecks cartoon insects in every level). Everything else: None or No. Not made for kids.
+
+- **Age Assurance:** No. It means that an age check decides what a player may open, and nothing here is locked by age. The review notes tell Apple about the age question.
+- **Loot Boxes:** None. Hats have fixed prices in crumbs, and crumbs can't be bought.
 
 **Content rights:** Yes, it contains third-party content, and you have the rights to use it (open-source software and fonts, see Licences in the app).
 

@@ -10,7 +10,7 @@ body{margin:0;width:1200px;height:630px;overflow:hidden;position:relative;color:
 #words{position:absolute;left:46px;top:46px}
 h1{margin:0;font:400 128px/.99 "Bagel Fat One";-webkit-text-stroke:22px #fff;paint-order:stroke fill;stroke-linejoin:round;filter:drop-shadow(0 7px 0 rgba(11,58,65,.22))}
 p{margin:26px 0 0;width:max-content;font:800 31px/1.24 Figtree;background:#ffd21f;border-radius:24px;padding:16px 26px 18px;box-shadow:0 7px 0 #e5a800}
-</style><div id="art"></div><div id="words"><h1>Quack<br>the Code</h1><p>100 hours of data structures<br>and algorithms in C++</p></div>`;
+</style><div id="art"></div><div id="words"><h1>Quack<br>the Code</h1><p>100 levels of data structures<br>and algorithms in C++</p></div>`;
 const br = await pw.chromium.launch(), p = await br.newPage({ viewport: { width: 1200, height: 630 } }); let bad = ''; p.on('pageerror', (e) => (bad = e.message));
 await p.setContent(page, { waitUntil: 'load' }); await p.addScriptTag({ path: path.join(root, 'js/art.js') });
 const loaded = await p.evaluate(async () => {

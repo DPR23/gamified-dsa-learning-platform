@@ -19,7 +19,7 @@
   /* a save can come from a paste or an older game, so every field is brought back to its own kind */
   function fill(j) {
     const f = fresh(), r = { ...f, ...j };
-    const obj = (x) => !!x && typeof x === "object" && !Array.isArray(x), id = (x) => typeof x === "string" && /^[\w-]{1,30}$/.test(x), day = (x) => (typeof x === "string" && /^\d{4}-\d\d-\d\d$/.test(x) ? x : "");
+    const obj = (x) => !!x && typeof x === "object" && !Array.isArray(x), id = (x) => typeof x === "string" && /^[\w-]{1,30}$/.test(x) && !(x in {}) /* "constructor" is no hat */, day = (x) => (typeof x === "string" && /^\d{4}-\d\d-\d\d$/.test(x) ? x : "");
     const num = (x) => { x = typeof x === "object" ? 0 : +x; return Number.isFinite(x) && x > 0 ? x : 0; };
     const each = (o, fn) => { const out = {}; if (obj(o)) for (const k of Object.keys(o)) { const v = fn(o[k], k); if (v !== undefined) out[k] = v; } return out; };
     for (const k in f) if (typeof f[k] === "number") r[k] = num(r[k]); else if (Array.isArray(f[k])) r[k] = Array.isArray(r[k]) ? r[k].filter(id) : f[k];

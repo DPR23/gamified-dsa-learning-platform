@@ -32,6 +32,8 @@ jobs:
           app=ios/build/device/Build/Products/Release-iphoneos/QuackTheCode.app
           ls "$app" "$app/www"; plutil -p "$app/Info.plist"; du -sh "$app"
           test -f "$app/PrivacyInfo.xcprivacy"; test -f "$app/www/cpp/dist/clang.wasm"; test -f "$app/www/privacy.html"
+          # the age check is newer than iOS 17: the app must also start where it does not exist
+          otool -l "$app/QuackTheCode" | grep -A2 LC_LOAD_WEAK_DYLIB | grep DeclaredAgeRange
   run:
     name: Run on ${{ matrix.name }}
     runs-on: macos-26
@@ -60,8 +62,8 @@ jobs:
       - name: Keep the pictures
         if: always()
         run: |
-          mkdir -p ios/build/pictures; xcrun xcresulttool export attachments --path ios/build/run.xcresult --output-path ios/build/pictures || true
-      - uses: actions/upload-artifact@v5
+          mkdir -p ios/build/pictures; xcrun xcresulttool export attachments --path ios/build/run.xcresult --output-path "ios/build/pictures/${{ matrix.name }}" || true
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: pictures-${{ matrix.name }}
@@ -69,13 +71,14 @@ jobs:
   pictures:
     name: Put the pictures on their own branch
     needs: run
-    if: always()
+    # not after a cancelled run, and never with pictures that a pull request from someone else's copy made
+    if: ${{ !cancelled() && (github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository) }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v6
+      - uses: actions/download-artifact@v8
         with:
           path: in
       - name: Name them and push them to app-store-pictures
@@ -84,7 +87,7 @@ jobs:
         run: |
           mkdir out; cat > name.py <<'P'
           import json, pathlib, shutil
-          for m in pathlib.Path('in').glob('*/manifest.json'):
+          for m in pathlib.Path('in').rglob('manifest.json'):
               for t in json.loads(m.read_text()):
                   for a in t['attachments']:
                       name = a.get('suggestedHumanReadableName', '')

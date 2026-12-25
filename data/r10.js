@@ -28,8 +28,8 @@ cout << mostConcerts({{1, 9}, {2, 3}, {3, 5}, {4, 6}});`, out: "2" },
     }
     return true;
 }
-cout << (canReachEnd({2, 3, 1, 1, 4}) ? "yes" : "no");
-cout << (canReachEnd({3, 2, 1, 0, 4}) ? " yes" : " no");`, out: "yes no" },
+cout << (canReachEnd({3, 0, 1, 2, 0, 5}) ? "yes" : "no");
+cout << (canReachEnd({2, 3, 0, 1, 0, 6}) ? " yes" : " no");`, out: "yes no" },
       { h: "Greedy or DP?", p: "Greedy works when a local choice never hurts later. Good signs: you can sort by something natural, items can be split into fractions, or the exchange argument goes through. Dijkstra, Kruskal and Prim are greedy as well.\n\nIf today's choice changes what tomorrow's choices are worth, as with a weight limit and items you cannot split, greedy fails. Then you have to compare the options, and that is **dynamic programming**, the rest of this region." },
     ],
     questions: [
@@ -56,8 +56,8 @@ for (auto [end, start] : a)
 }`, line: 5, fix: `        far = max(far, i + a[i]);`, check: `assert(canReach({3, 0, 0, 1}));
 assert(!canReach({1, 0, 2}));
 assert(canReach({0}));`, why: "A short jump from here must not shrink what an earlier position could already reach." },
-      { t: "order", d: 2, q: "Both lists are sorted, smallest first. A loaf feeds one duck if it is at least as big as its hunger. Rebuild the count of fed ducks.", lines: ["int fed(vector<int> hunger, vector<int> loaves) {", "    int n = hunger.size(), i = 0;", "    for (int loaf : loaves)", "        if (i < n && loaf >= hunger[i])", "            i++;", "    return i;", "}"], check: `assert(fed({1, 2, 3}, {1, 1}) == 1);
-assert(fed({1, 2}, {1, 2, 3}) == 2);
+      { t: "order", d: 2, q: "Both lists are sorted, smallest first. A loaf feeds one duck if it is at least as big as its hunger. Rebuild the count of fed ducks.", lines: ["int fed(vector<int> hunger, vector<int> loaves) {", "    int n = hunger.size(), i = 0;", "    for (int loaf : loaves)", "        if (i < n && loaf >= hunger[i])", "            i++;", "    return i;", "}"], check: `assert(fed({2, 4, 6}, {2, 3}) == 1);
+assert(fed({3, 5}, {4, 5, 9}) == 2);
 assert(fed({5}, {}) == 0);
 assert(fed({7, 10}, {7, 8, 9}) == 1);`, why: "The least hungry duck gets the smallest loaf that is enough. A larger loaf would be wasted on it." },
       { t: "multi", d: 2, q: "For which problems does a simple greedy rule always give the best answer? Pick all.", o: ["The most bookings without overlap", "A knapsack whose items may be split", "A knapsack with whole items only", "The fewest coins for any set of coins"], n: 2, why: "If items can be split, take the best value per kilo first. With whole items that rule can leave space that nothing fits into." },
@@ -289,8 +289,8 @@ int crossings(int n, vector<int>& loose) {
     }
     return best;
 }
-cout << rob({2, 7, 9, 3, 1});`, out: "12", key: "best[i] = max(leave: best[i-1], take: best[i-2] + value)." },
-      { h: "Counting instead of maximizing", p: "If you count possibilities, the options are **added**. Example: A is 1, B is 2, up to Z is 26. In how many ways can you read \"226\" as letters? 2-2-6, 22-6 or 2-26: three ways.\n\nThe last letter used either one digit or two. Add the counts for what comes before. Watch the zero: no letter starts with 0.\n\n`'6' - '0'` turns the character into the number 6.", code: `int decodings(const string& s) {
+cout << rob({8, 3, 4, 9, 2});`, out: "17", key: "best[i] = max(leave: best[i-1], take: best[i-2] + value)." },
+      { h: "Counting instead of maximizing", p: "If you count possibilities, the options are **added**. Example: A is 1, B is 2, up to Z is 26. In how many ways can you read \"125\" as letters? 1-2-5, 12-5 or 1-25: three ways.\n\nThe last letter used either one digit or two. Add the counts for what comes before. Watch the zero: no letter starts with 0.\n\n`'6' - '0'` turns the character into the number 6.", code: `int decodings(const string& s) {
     int n = s.size();
     vector<int> dp(n + 1);        // dp[i]: first i digits
     dp[0] = 1;
@@ -303,7 +303,7 @@ cout << rob({2, 7, 9, 3, 1});`, out: "12", key: "best[i] = max(leave: best[i-1],
     }
     return dp[n];
 }
-cout << decodings("226") << " " << decodings("100");`, out: "3 0" },
+cout << decodings("125") << " " << decodings("100");`, out: "3 0" },
       { h: "Looking further back", p: "Sometimes the previous step is not one or two places back, but could be anywhere. In **word break** you ask: can the first i letters be split into known words? Yes, if there is some j < i such that the first j letters can be split and `s.substr(j, i - j)` is a word.\n\nThen each state tries all j, and the cost is O(n²) states times choices. Count both: number of states, and options per state. `substr` also copies its letters, so keep the known words in an `unordered_set` and stop at the longest word length." },
       { h: "When the line is a circle", p: "The houses stand in a circle, so the first and the last are neighbours. You can never take both. So solve two plain lines: once without the first house, once without the last. The better one is the answer.\n\nThis is a general trick. If one extra rule spoils a recurrence you know, split into cases until each case is the old problem again.", key: "Break a circle into two lines." },
     ],
@@ -328,8 +328,8 @@ for (int x : {3, 2, 7, 10}) {
 }`, line: 5, fix: `        dp[i + 2] = max(dp[i + 1], dp[i] + a[i]);`, check: `assert(rob({5, 1, 1, 5}) == 10);
 assert(rob({2, 9, 3}) == 9);
 assert(rob({}) == 0);`, why: "Taking house i must build on the result two places back, dp[i]. The buggy line simply adds up all houses." },
-      { t: "order", d: 2, q: "You climb 1 or 2 stairs at a time, and standing on stair i costs cost[i]. Rebuild the cheapest way past the last stair.", lines: ["int climb(const vector<int>& cost) {", "    int a = 0, b = 0;", "    for (int c : cost) {", "        int now = min(a, b) + c;", "        a = b;", "        b = now; }", "    return min(a, b);", "}"], check: `assert(climb({10, 15, 20}) == 15);
-assert(climb({1, 100, 1, 1, 1, 100, 1, 1, 100, 1}) == 6);`, why: "b is the cheapest way that ends on the current stair, a the one before. From the last two stairs you can step past the end." },
+      { t: "order", d: 2, q: "You climb 1 or 2 stairs at a time, and standing on stair i costs cost[i]. Rebuild the cheapest way past the last stair.", lines: ["int climb(const vector<int>& cost) {", "    int a = 0, b = 0;", "    for (int c : cost) {", "        int now = min(a, b) + c;", "        a = b;", "        b = now; }", "    return min(a, b);", "}"], check: `assert(climb({6, 4, 9}) == 4);
+assert(climb({3, 50, 2, 40, 5, 60, 4}) == 14);`, why: "b is the cheapest way that ends on the current stair, a the one before. From the last two stairs you can step past the end." },
       { t: "num", d: 2, q: "A = 1, B = 2, ..., Z = 26. In how many ways can the digits 1123 be read as letters?", a: 5, why: "1-1-2-3, 11-2-3, 1-12-3, 1-1-23 and 11-23. The counts per prefix are 1, 2, 3, 5." },
       { t: "mcq", d: 3, q: "The houses stand in a circle: first and last are neighbours. How do you use the solution for a row?", o: ["Best of: row without first, row without last", "Best of the row, minus the smaller end", "Solve the row twice in a loop, then halve it", "Drop the first and the last house"], why: "At most one of the two ends is taken, so one of these two rows contains the best plan. Dropping both ends may lose money." },
       { t: "mcq", d: 3, q: "Word break: dp[i] says whether the first i letters can be split into words. When is dp[i] true?", o: ["For some j < i: dp[j], and letters j to i-1 form a word", "When dp[i-1] is true and s[i-1] is itself a word", "When the first i letters are exactly one of the words", "When dp[j] is true for every single j smaller than i"], why: "The last word starts at some j, and everything before it must be splittable too. One good j is enough." },
@@ -399,10 +399,10 @@ cout << countWays({1, 2}, 4);         // 1111, 112, 22`, out: "3" },
       { t: "mcq", d: 1, q: "What does the fewest-coins DP cost with k kinds of coins and the amount A?", o: ["O(k · A)", "O(k + A)", "O(A log k)", "O(2^k)"], why: "A amounts, and each tries all k coins." },
       { t: "out", d: 2, q: "What does this print?", code: `vector<int> dp(6);
 dp[0] = 1;
-for (int c : {1, 2, 5})
+for (int c : {1, 2, 4})
     for (int a = c; a <= 5; a++)
         dp[a] += dp[a - c];
-for (int x : dp) cout << x << " ";`, o: ["1 1 2 2 3 4", "1 1 2 3 5 9", "1 1 2 2 3 3", "0 1 2 2 3 4"], why: "Coins outside count piles: 5 is 5, 2+2+1, 2+1+1+1 or 1+1+1+1+1. 1 1 2 3 5 9 counts ordered sequences." },
+for (int x : dp) cout << x << " ";`, o: ["1 1 2 2 4 4", "1 1 2 3 6 10", "1 1 2 2 3 3", "0 1 2 2 4 4"], why: "Coins outside count piles: 5 is 4+1, 2+2+1, 2+1+1+1 or 1+1+1+1+1. 1 1 2 3 6 10 counts ordered sequences." },
       { t: "bug", d: 2, q: "Should return the fewest coins, or -1. One starting value leads to an overflow. Which line sets it?", code: `int fewest(const vector<int>& coins, int total) {
     vector<int> dp(total + 1, INT_MAX);
     dp[0] = 0;
@@ -414,7 +414,7 @@ for (int x : dp) cout << x << " ";`, o: ["1 1 2 2 3 4", "1 1 2 3 5 9", "1 1 2 2 
 assert(fewest({2}, 3) == -1);
 assert(fewest({5}, 0) == 0);`, why: "An amount that cannot be paid keeps `INT_MAX`, and the next one adds 1 to it. total + 1 is larger than any real answer and leaves room." },
       { t: "order", d: 2, q: "Rebuild the count of ordered sequences, where 1 + 2 and 2 + 1 are different.", lines: ["long long sequences(const vector<int>& coins, int total) {", "    vector<long long> dp(total + 1);", "    dp[0] = 1;", "    for (int a = 1; a <= total; a++)", "        for (int c : coins)", "            if (c <= a) dp[a] += dp[a - c];", "    return dp[total];", "}"], check: `assert(sequences({1, 2}, 3) == 3);
-assert(sequences({1, 2, 5}, 5) == 9);
+assert(sequences({1, 3, 5}, 6) == 8);
 assert(sequences({4}, 3) == 0);`, why: "Amounts are outside, so each coin can be the last one of every amount." },
       { t: "num", d: 2, q: "You only have coins of 3 and 5, as many as you like. What is the largest amount you cannot pay exactly?", a: 7, why: "8 = 3 + 5, 9 = 3 + 3 + 3 and 10 = 5 + 5 work, and adding 3s gives everything above. 7 fails: neither 7 nor 7 - 5 = 2 is a multiple of 3." },
       { t: "mcq", d: 3, q: "You want to count piles of coins, but put the amounts in the outer loop. What do you get?", o: ["Too many: each order counts separately", "Too few: some coins are never used", "The same number, only slower", "Only piles that use every coin"], why: "Then any coin can come last, so 1 + 2 and 2 + 1 both count. With coins outside every pile has one fixed order." },
@@ -510,7 +510,7 @@ for (int x : dp) cout << x << " ";`, o: ["0 0 0 5 5 5 10", "0 0 0 5 5 5 5", "0 0
             if (reach[s - x]) reach[s] = true;
     return reach[total];
 }`, line: 9, fix: `    return reach[total / 2];`, check: `assert(!canSplit({1, 5}));
-assert(canSplit({1, 5, 11, 5}));
+assert(canSplit({3, 4, 6, 7}));
 assert(canSplit({3, 3}));`, why: "reach marks all subset sums. One group must have half the total; the full total can always be reached by taking everything." },
       { t: "order", d: 2, q: "Rebuild the 0/1 knapsack with one row.", lines: ["int pack(const vector<pair<int, int>>& items, int cap) {", "    vector<int> dp(cap + 1);", "    for (auto [w, v] : items)", "        for (int c = cap; c >= w; c--)", "            dp[c] = max(dp[c], dp[c - w] + v);", "    return dp[cap];", "}"], check: `assert(pack({{2, 3}, {3, 4}, {4, 5}}, 5) == 7);
 assert(pack({{3, 5}}, 7) == 5);
@@ -522,7 +522,7 @@ assert(pack({}, 4) == 0);`, why: "Items outside, capacities inside and going dow
     code: { title: "Load the Raft", level: "Medium",
       prompt: "A raft sinks if it carries more than `limit` kilos. Each entry of `crates` is a pair `{weight, value}`, and each crate can be loaded once or left on the shore.\n\nReturn two numbers `{value, weight}`:\n\n- `value`: the largest total value the raft can carry\n- `weight`: the **smallest** total weight that gets this value\n\nWeights are at least 1, values are 0 or more, and all sums fit in an `int`. Up to 100 crates and a limit of up to 5,000, so trying every combination is impossible.",
       sig: "vector<int> loadRaft(vector<pair<int, int>>& crates, int limit)",
-      tests: [{ args: [[[2, 3], [3, 4], [4, 5]], 5], out: [7, 5] }, { args: [[[1, 1], [3, 4], [4, 5], [5, 7]], 7], out: [9, 7] }, { args: [[[5, 10], [3, 10]], 6], out: [10, 3] }, { args: [[], 10], out: [0, 0] }, { args: [[[4, 9]], 3], out: [0, 0] }, { args: [[[4, 9]], 100], out: [9, 4] }, { args: [[[3, 5]], 6], out: [5, 3] }, { args: [[[10, 60], [20, 100], [30, 120]], 50], out: [220, 50] }, { args: [[[2, 0], [1, 0]], 5], out: [0, 0] }, { args: [[[6, 30], [3, 14], [4, 16], [2, 9]], 10], out: [46, 10] }, { args: [[[5, 5]], 0], out: [0, 0] }],
+      tests: [{ args: [[[2, 3], [3, 4], [4, 5]], 5], out: [7, 5] }, { args: [[[4, 12], [5, 17], [3, 9], [1, 2]], 7], out: [21, 7] }, { args: [[[5, 10], [3, 10]], 6], out: [10, 3] }, { args: [[], 10], out: [0, 0] }, { args: [[[4, 9]], 3], out: [0, 0] }, { args: [[[4, 9]], 100], out: [9, 4] }, { args: [[[3, 5]], 6], out: [5, 3] }, { args: [[[10, 60], [20, 100], [30, 120]], 50], out: [220, 50] }, { args: [[[2, 0], [1, 0]], 5], out: [0, 0] }, { args: [[[6, 30], [3, 14], [4, 16], [2, 9]], 10], out: [46, 10] }, { args: [[[5, 5]], 0], out: [0, 0] }],
       perf: { make: () => { const c = []; for (let i = 0; i < 100; i++) c.push([20 + (i * 37) % 180, 1 + (i * 53) % 500]); return [c, 5000]; }, out: [18794, 4984], note: "100 crates have 2^100 combinations. A table of 100 x 5,000 is quick.",
         slow: `void go(vector<pair<int, int>>& a, int i, int room, int val, int used, vector<int>& best) {
     if (i == (int)a.size()) {
@@ -576,7 +576,7 @@ cout << countPaths(3, 3) << " " << countPaths(18, 18);`, out: "6 2333606220" },
     }
     return best.back();
 }
-cout << cheapest({{1, 3, 1}, {1, 5, 1}, {4, 2, 1}});`, out: "7" },
+cout << cheapest({{2, 4, 1}, {3, 6, 2}, {1, 7, 3}});`, out: "12" },
       { h: "Walls and dead ends", p: "A blocked cell has 0 ways. When you minimize, it costs INF. Everything else stays as it is.\n\nWatch the first row and column: behind a wall **no** cell can be reached any more, so you must not simply fill them with ones. It is safer to give only the start a value and let the same rule run for every cell, with 0 or INF for neighbours outside the grid.", key: "Seed only the start cell and let one rule do the rest." },
       { h: "When a grid is not a DP", p: "This works because right and down can never lead you back. The cells have a natural order, and each depends only on earlier ones. It is relaxing in topological order again.\n\nIf the duck may move in all four directions, that order is gone: two neighbours would each wait for the other. Then you need **BFS** for equal steps or **Dijkstra** for different costs. So before you fill a table, ask: in which order are the cells ready?" },
     ],
@@ -599,10 +599,10 @@ for (int x : row) cout << x << " ";`, o: ["1 3 6 10", "1 2 3 4", "1 4 10 20", "1
             if (line[c] == 1) row[c] = 1;
             else if (c > 0) row[c] += row[c - 1];
     return row.back();
-}`, line: 7, fix: `            if (line[c] == 1) row[c] = 0;`, check: `assert(routes({{0, 1}, {0, 0}}) == 1);
-assert(routes({{0, 0, 0}, {0, 1, 0}, {0, 0, 0}}) == 2);
+}`, line: 7, fix: `            if (line[c] == 1) row[c] = 0;`, check: `assert(routes({{0, 0, 1}, {0, 0, 0}}) == 2);
+assert(routes({{0, 0, 0, 0}, {0, 1, 0, 0}, {0, 0, 0, 0}}) == 4);
 assert(routes({{0, 1}, {1, 0}}) == 0);`, why: "Nobody can stand on a wall, so it has 0 routes. The 1 in the grid is only the sign for a wall." },
-      { t: "order", d: 2, q: "Rebuild the cheapest route with one row.", lines: ["int cheapest(const vector<vector<int>>& g) {", "    vector<int> best(g[0].size(), 1e9); best[0] = 0;", "    for (auto& row : g) {", "        best[0] += row[0];", "        for (int c = 1; c < (int)row.size(); c++)", "            best[c] = min(best[c], best[c-1]) + row[c]; }", "    return best.back();", "}"], check: `assert(cheapest({{1, 3, 1}, {1, 5, 1}, {4, 2, 1}}) == 7);
+      { t: "order", d: 2, q: "Rebuild the cheapest route with one row.", lines: ["int cheapest(const vector<vector<int>>& g) {", "    vector<int> best(g[0].size(), 1e9); best[0] = 0;", "    for (auto& row : g) {", "        best[0] += row[0];", "        for (int c = 1; c < (int)row.size(); c++)", "            best[c] = min(best[c], best[c-1]) + row[c]; }", "    return best.back();", "}"], check: `assert(cheapest({{1, 6, 2}, {2, 3, 8}, {9, 1, 4}}) == 11);
 assert(cheapest({{5}}) == 5);
 assert(cheapest({{1, 9}, {1, 1}}) == 3);`, why: "The first column has no left neighbour, so it is updated on its own before the others use it." },
       { t: "num", d: 2, q: "Moves are right and down, and every cell costs its number, start and goal included. What does the cheapest route cost?", code: `2 8 1
@@ -754,7 +754,7 @@ assert(edit("sit", "kit") == 1);`, why: "The empty string comes first, since the
     goal: "Find the longest climb hidden in a list, first in n², then in n log n.",
     bug: { name: "Not-Quite-Strict Silverfish", blurb: "Writes <= where the task said strictly rising, and counts every flat step as a climb." },
     lesson: [
-      { h: "A climb with gaps", p: "In `4 10 4 3 8 9` the longest strictly increasing **subsequence** (LIS) is 4, 8, 9, or 3, 8, 9. The numbers keep their order but need not be neighbours.\n\nWhich sentence describes the state? \"Best so far\" does not help, because you cannot tell what may follow without knowing the last number. So use \"ends here\":\n\n`dp[i]` is the length of the longest climb that **ends at item i**.", key: "If the next step depends on the last item, let the state end at that item." },
+      { h: "A climb with gaps", p: "In `6 11 2 7 8 2` the longest strictly increasing **subsequence** (LIS) is 6, 7, 8, or 2, 7, 8. The numbers keep their order but need not be neighbours.\n\nWhich sentence describes the state? \"Best so far\" does not help, because you cannot tell what may follow without knowing the last number. So use \"ends here\":\n\n`dp[i]` is the length of the longest climb that **ends at item i**.", key: "If the next step depends on the last item, let the state end at that item." },
       { h: "The n² solution", p: "Which climbs can item i extend? All that end at an earlier, smaller item. Take the longest one and add 1. Every item is at least a climb of length 1.\n\nThe answer is the maximum of all entries, not the last one: the best climb may end in the middle.", code: `int lis(const vector<int>& a) {
     int n = a.size(), best = 0;
     vector<int> dp(n, 1);
@@ -765,7 +765,7 @@ assert(edit("sit", "kit") == 1);`, why: "The empty string comes first, since the
     }
     return best;
 }
-cout << lis({4, 10, 4, 3, 8, 9});`, out: "3" },
+cout << lis({6, 11, 2, 7, 8, 2});`, out: "3" },
       { h: "Keep only the best tails", p: "Among all climbs of the same length only one matters: the one with the **smallest last number**, since it is the easiest to extend. Let `tails[k]` be the smallest last number of a climb with length k + 1.\n\nThis list is always sorted. So for each x `lower_bound` finds the first tail that is >= x, and x replaces it. If there is none, x extends the longest climb.", code: `int lis(const vector<int>& a) {
     vector<int> tails;
     for (int x : a) {
@@ -778,7 +778,7 @@ cout << lis({4, 10, 4, 3, 8, 9});`, out: "3" },
     }
     return tails.size();
 }
-cout << lis({4, 10, 4, 3, 8, 9});`, out: "3" },
+cout << lis({6, 11, 2, 7, 8, 2});`, out: "3" },
       { h: "Two things to be careful about", p: "**tails is not the climb itself.** For `2 5 9 3` it ends as `2 3 9`, and that is not even a subsequence. Only its **length** is right. To get the real climb, store for each item which one came before it.\n\n**Strict or not?** If equal numbers may follow each other, use `upper_bound`: x then replaces the first tail that is **greater** than x, and equal values are allowed to line up.", key: "Strictly rising: lower_bound. Equal allowed: upper_bound." },
       { h: "Two numbers per item", p: "Boxes with width and height fit into each other only if **both** are smaller. Sort by width, then find the LIS of the heights: now the order in the list takes care of the width.\n\nOne trap: two boxes of equal width must not be nested. So sort equal widths by height **descending**. Then two of them can never follow each other in a strictly rising climb.\n\nThe same idea finds the most bridges that do not cross, or the longest chain of pairs." },
     ],
@@ -894,7 +894,7 @@ assert(lis({1, 2, 3}) == 3);`, why: "dp[i] is the best climb that ends at item i
 for (int i = 1; i <= 12; i++)
     b[i] = b[i >> 1] + (i & 1);
 cout << b[7] << " " << b[8] << " " << b[11];`, o: ["3 1 3", "3 3 3", "4 1 2", "3 1 4"], why: "b[i] counts the 1 bits of i: those of i without the last bit, plus the last bit. 7 = 111, 8 = 1000, 11 = 1011." },
-      { t: "order", d: 2, q: "Rebuild the count of coin piles, where the order of the coins does not matter.", lines: ["long long piles(const vector<int>& coins, int total) {", "    vector<long long> dp(total + 1);", "    dp[0] = 1;", "    for (int c : coins)", "        for (int a = c; a <= total; a++)", "            dp[a] += dp[a - c];", "    return dp[total];", "}"], check: `assert(piles({1, 2, 5}, 5) == 4);
+      { t: "order", d: 2, q: "Rebuild the count of coin piles, where the order of the coins does not matter.", lines: ["long long piles(const vector<int>& coins, int total) {", "    vector<long long> dp(total + 1);", "    dp[0] = 1;", "    for (int c : coins)", "        for (int a = c; a <= total; a++)", "            dp[a] += dp[a - c];", "    return dp[total];", "}"], check: `assert(piles({2, 3, 4}, 8) == 4);
 assert(piles({2}, 3) == 0);
 assert(piles({3}, 0) == 1);`, why: "Coins outside, amounts inside and going up: each coin may be used many times, but every pile is built in only one order." },
       { t: "multi", d: 2, q: "Which DPs need only a fixed number of variables, however long the input is? Pick all.", o: ["Climbing stairs with 1 or 2 steps", "House robber on a straight street", "Fewest coins for a given amount", "Edit distance of two words"], n: 2, why: "The first two look back at most two places. Coins may look back by any coin size, and edit distance needs at least one whole row." },

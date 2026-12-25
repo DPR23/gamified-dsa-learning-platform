@@ -424,7 +424,7 @@ auto better = [](const auto& a, const auto& b) {
 sort(t.begin(), t.end(), better);
 for (const auto& [name, wins] : t)
     cout << name << " " << wins << ", ";`, out: "Ash 5, Moss 2, Reeds 2," },
-      { h: "When no key will do", p: "Join `{3, 30, 34}` into the largest number. No single value per item tells you the order. But for **two** items it is easy: compare `\"3\" + \"30\"` with `\"30\" + \"3\"`. 330 beats 303, so 3 goes first.\n\nThat is a rule for pairs, and a comparator is just that: keep the numbers as strings and return `a + b > b + a`.", key: "If you can only judge pairs, let the comparator judge pairs." },
+      { h: "When no key will do", p: "Join `{7, 70, 78}` into the largest number. No single value per item tells you the order. But for **two** items it is easy: compare `\"7\" + \"70\"` with `\"70\" + \"7\"`. 770 beats 707, so 7 goes first.\n\nThat is a rule for pairs, and a comparator is just that: keep the numbers as strings and return `a + b > b + a`.", key: "If you can only judge pairs, let the comparator judge pairs." },
     ],
     questions: [
       { t: "mcq", d: 1, q: "What does a stable sort promise?", o: ["Items with equal keys keep their order", "Sorted input is returned unchanged in O(1)", "The running time is the same every time", "No item moves further than it has to"], why: "Stability is only about ties. It says nothing about speed." },
@@ -511,15 +511,15 @@ cout << it - a.begin();`, out: "1 2" },
       { t: "mcq", d: 1, q: "What must be true of the list before you can use binary search?", o: ["It is sorted", "It has no repeated values", "Its length is a power of two", "It holds only positive numbers"], why: "Only sorted order lets you discard a half after looking at a single item." },
       { t: "mcq", d: 1, q: "The list is ascending and `a[mid]` is smaller than the target. What is the next step?", o: ["lo = mid + 1", "hi = mid - 1", "lo = mid - 1", "hi = mid + 1"], why: "mid and everything before it are too small, so the search goes on to the right of mid." },
       { t: "mcq", d: 1, q: "The list grows from 1 million to 2 million items. How many more looks are needed at most?", o: ["1", "2", "20", "1 million"], why: "One more look halves 2 million back to 1 million." },
-      { t: "out", d: 2, q: "Which values are looked at? What does this print?", code: `vector<int> a = {2, 5, 8, 12, 16, 23, 38};
-int lo = 0, hi = 6, t = 16;
+      { t: "out", d: 2, q: "Which values are looked at? What does this print?", code: `vector<int> a = {3, 7, 10, 14, 19, 25, 31};
+int lo = 0, hi = 6, t = 19;
 while (lo <= hi) {
     int mid = lo + (hi - lo) / 2;
     cout << a[mid] << " ";
     if (a[mid] == t) break;
     if (a[mid] < t) lo = mid + 1;
     else hi = mid - 1;
-}`, o: ["12 23 16", "12 16", "12 38 16", "2 12 16"], why: "Index 3 holds 12, too small. The middle of 4 to 6 is index 5 with 23, too large. Only index 4 is left." },
+}`, o: ["14 25 19", "14 19", "14 31 19", "3 14 19"], why: "Index 3 holds 14, too small. The middle of 4 to 6 is index 5 with 25, too large. Only index 4 is left." },
       { t: "bug", d: 2, q: "Should return the index of t, or -1. Which line is wrong?", code: `int find(const vector<int>& a, int t) {
     int lo = 0, hi = (int)a.size() - 1;
     while (lo < hi) {
@@ -726,7 +726,7 @@ cout << "-> " << lo;`, o: ["2 4 3 -> 4", "2 4 -> 4", "2 3 4 -> 4", "2 1 0 -> 0"]
 }`, line: 5, fix: `        if (a[mid] > a[hi]) lo = mid + 1;`, check: `assert(smallest({1, 2, 3}) == 1);
 assert(smallest({4, 5, 1, 2, 3}) == 1);
 assert(smallest({2, 1}) == 1);`, why: "In a list that is not rotated, a[mid] > a[lo] is true although the smallest value is on the left. Only the right end tells you where the turn is." },
-      { t: "order", d: 2, q: "No two neighbours are equal. Rebuild the search for the index of some peak.", lines: ["int peak(const vector<int>& a) {", "    int lo = 0, hi = (int)a.size() - 1;", "    while (lo < hi) {", "        int mid = lo + (hi - lo) / 2;", "        if (a[mid] < a[mid + 1]) lo = mid + 1;", "        else hi = mid; }", "    return lo;", "}"], check: `assert(peak({1, 2, 3, 1}) == 2);
+      { t: "order", d: 2, q: "No two neighbours are equal. Rebuild the search for the index of some peak.", lines: ["int peak(const vector<int>& a) {", "    int lo = 0, hi = (int)a.size() - 1;", "    while (lo < hi) {", "        int mid = lo + (hi - lo) / 2;", "        if (a[mid] < a[mid + 1]) lo = mid + 1;", "        else hi = mid; }", "    return lo;", "}"], check: `assert(peak({2, 6, 9, 4}) == 2);
 assert(peak({5, 4, 3}) == 0);
 assert(peak({1, 2}) == 1);
 assert(peak({9}) == 0);`, why: "If it rises after mid, mid is no peak and the range starts after it. If it falls, mid may be the peak itself. `a[mid + 1]` is safe, because mid stays below hi." },
@@ -852,9 +852,9 @@ assert(root(2147483647) == 46340);`, why: "This looks for the last yes. A guess 
       { t: "mcq", d: 3, q: "Which question does **not** allow a binary search over x?", o: ["Is there a pair with sum exactly x?", "Do all loads fit in 3 boats of size x?", "Can we finish in time at speed x?", "Can 3 ducks sit at least x apart?"], why: "Sums can exist for 5 and 9 but not for 7, so there is no single border. In the others, the answer changes only once as x grows." },
     ],
     code: { title: "The Smallest Barge", level: "Medium",
-      prompt: "Goods must go down the canal **in the given order**. `loads[i]` is the weight of crate `i`. One barge makes `trips` trips. On each trip it takes the next crates in the row, as many as you like, up to its capacity. Crates cannot be split.\n\nReturn the **smallest capacity** with which everything is moved in at most `trips` trips.\n\nExample: `{4, 2, 3, 5, 1}` with 2 trips needs capacity 9: first 4 + 2 + 3, then 5 + 1.\n\n`trips` is at least 1. Up to 50,000 crates, weights from 1 to 1,000. No crates need capacity 0.",
+      prompt: "Goods must go down the canal **in the given order**. `loads[i]` is the weight of crate `i`. One barge makes `trips` trips. On each trip it takes the next crates in the row, as many as you like, up to its capacity. Crates cannot be split.\n\nReturn the **smallest capacity** with which everything is moved in at most `trips` trips.\n\nExample: `{3, 8, 2, 6, 4}` with 2 trips needs capacity 12: first 3 + 8, then 2 + 6 + 4.\n\n`trips` is at least 1. Up to 50,000 crates, weights from 1 to 1,000. No crates need capacity 0.",
       sig: "int smallestBarge(const vector<int>& loads, int trips)",
-      tests: [{ args: [[4, 2, 3, 5, 1], 2], out: 9 }, { args: [[6, 2, 8, 3, 5, 7, 4], 3], out: 16 }, { args: [[9, 1, 1, 9, 2], 4], out: 9 }, { args: [[7], 1], out: 7 }, { args: [[], 2], out: 0 }, { args: [[5, 5, 5], 1], out: 15 }, { args: [[5, 5, 5], 3], out: 5 }, { args: [[1, 9, 1], 10], out: 9 }, { args: [[10, 1, 1, 1, 10], 2], out: 12 }, { args: [[2, 2, 2, 2, 2], 2], out: 6 }],
+      tests: [{ args: [[3, 8, 2, 6, 4], 2], out: 12 }, { args: [[6, 2, 8, 3, 5, 7, 4], 3], out: 16 }, { args: [[9, 1, 1, 9, 2], 4], out: 9 }, { args: [[7], 1], out: 7 }, { args: [[], 2], out: 0 }, { args: [[5, 5, 5], 1], out: 15 }, { args: [[5, 5, 5], 3], out: 5 }, { args: [[1, 9, 1], 10], out: 9 }, { args: [[10, 1, 1, 1, 10], 2], out: 12 }, { args: [[2, 2, 2, 2, 2], 2], out: 6 }],
       perf: { make: () => { const a = []; for (let i = 0; i < 50000; i++) a.push(1 + (i * 37) % 1000); return [a, 7]; }, out: 3575170, note: "50,000 crates and an answer in the millions. Trying one capacity after another never gets there.",
         slow: `int smallestBarge(const vector<int>& loads, int trips) {
     int cap = 0;
@@ -943,9 +943,9 @@ assert((join({{5, 6}, {1, 3}, {2, 4}}) == V{{1, 4}, {5, 6}}));`, why: "The new i
       { t: "out", d: 3, q: "What does this print?", code: `bool before(const string& a, const string& b) {
     return a + b > b + a;
 }
-vector<string> xs = {"9", "5", "34", "3", "30"};
+vector<string> xs = {"8", "2", "27", "21", "6"};
 sort(xs.begin(), xs.end(), before);
-for (const string& x : xs) cout << x;`, o: ["9534330", "9534303", "9533430", "3430953"], why: "It builds the largest number. 34 goes before 3 because 343 > 334, and 3 before 30 because 330 > 303." },
+for (const string& x : xs) cout << x;`, o: ["8627221", "8627212", "8622721", "2721862"], why: "It builds the largest number. 27 goes before 2 because 272 > 227, and 2 before 21 because 221 > 212." },
       { t: "bug", d: 3, q: "Should find t in a rotated sorted list without repeats. Which line is wrong?", code: `int find(const vector<int>& a, int t) {
     int lo = 0, hi = (int)a.size() - 1;
     while (lo <= hi) {

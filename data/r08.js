@@ -157,7 +157,7 @@ assert((out == vector<int>{4, 5, 2, 3, 1}));`, why: "Left, right, then the node.
     code: { title: "Down the Long Vine", level: "Medium",
       prompt: "Return the values of a binary tree in **inorder**: left subtree, node, right subtree.\n\nThe catch: a mangrove vine can be one single chain of 400,000 nodes. A recursive walk goes one call deeper for each node and overflows the call stack. Keep your own `stack` instead.\n\nThe tree may be empty, and values can repeat.",
       sig: "vector<int> vineOrder(TreeNode* root)",
-      tests: [{ args: [[2, 1, 3]], out: [1, 2, 3] }, { args: [[4, null, 9, 6]], out: [4, 6, 9] }, { args: [[6, 3, 9, 1, null, 7, 12]], out: [1, 3, 6, 7, 9, 12] }, { args: [[]], out: [] }, { args: [[9]], out: [9] }, { args: [[3, 2, null, 1]], out: [1, 2, 3] }, { args: [[1, null, 2, null, 3]], out: [1, 2, 3] }, { args: [[1, 1, 1]], out: [1, 1, 1] }, { args: [[0, -5, 4, null, -2, 3]], out: [-5, -2, 0, 3, 4] }],
+      tests: [{ args: [[2, 1, 3]], out: [1, 2, 3] }, { args: [[8, null, 3, 5]], out: [8, 5, 3] }, { args: [[6, 9, 3, 1, null, 12, 7]], out: [1, 9, 6, 12, 3, 7] }, { args: [[]], out: [] }, { args: [[9]], out: [9] }, { args: [[3, 2, null, 1]], out: [1, 2, 3] }, { args: [[1, null, 2, null, 3]], out: [1, 2, 3] }, { args: [[1, 1, 1]], out: [1, 1, 1] }, { args: [[0, -5, 4, null, -2, 3]], out: [-5, -2, 0, 3, 4] }],
       perf: { make: () => { const a = [0]; for (let i = 1; i < 400000; i++) { a.push(i % 1000); a.push(null); } return [a]; }, hash: "1cbnp69t1pz", note: "One chain of 400,000 nodes. A recursive walk overflows the stack.",
         slow: `void walk(TreeNode* t, vector<int>& out) {
     if (!t) return;
@@ -418,8 +418,8 @@ assert(!has(&t, 7) && !has(nullptr, 1));`, why: "Keep turning until the key is f
     return isBST(t->left, lo, t->val) &&
            isBST(t->right, t->val, hi);
 }
-auto* a = new TreeNode(15, new TreeNode(6));
-auto* bad = new TreeNode(10, new TreeNode(5), a);
+auto* a = new TreeNode(30, new TreeNode(18));
+auto* bad = new TreeNode(25, new TreeNode(12), a);
 cout << (isBST(a) ? "yes " : "no ");
 cout << (isBST(bad) ? "yes" : "no");`, out: "yes no", key: "Pass the allowed range down. Each turn tightens one side of it." },
       { h: "Delete: three cases", p: "- **Leaf**: remove it\n- **One child**: the child moves up into its place\n- **Two children**: copy in the **inorder successor**, the smallest key of the right subtree, then delete that key there. It has no left child, so this is an easy case\n\nThe successor is larger than everything on the left and smaller than the rest on the right, so the promise holds.\n\nSave the child **before** `delete t`. Afterwards `t` dangles, and `t->left` may no longer be read.", code: `TreeNode* drop(TreeNode* t, int key) {
@@ -483,8 +483,8 @@ cout << lca(&root, 10, 4);`, o: ["9", "12", "20", "4"], why: "Both are below 20,
     if (!ok(t->left, lo, t->val)) return false;
     return ok(t->right, lo, hi);
 }`, line: 5, fix: `    return ok(t->right, t->val, hi);`, check: `long long A = LLONG_MIN, B = LLONG_MAX;
-TreeNode a(5), b(15), c(6), d(20), e(15, &c, &d);
-TreeNode good(10, &a, &b), bad(10, &a, &e), low(10, &b);
+TreeNode a(12), b(30), c(18), d(41), e(30, &c, &d);
+TreeNode good(25, &a, &b), bad(25, &a, &e), low(25, &b);
 assert(ok(&good, A, B));
 assert(!ok(&bad, A, B));
 assert(!ok(&low, A, B));`, why: "Going right must raise the lower limit to the node's key. Without it, small keys can hide in the right subtree." },
@@ -556,8 +556,10 @@ int diameter(TreeNode* root) {
     height(root, best);
     return best;
 }
-auto* a = new TreeNode(2, new TreeNode(4), new TreeNode(5));
-cout << diameter(new TreeNode(1, a, new TreeNode(3)));`, out: "3" },
+auto* l = new TreeNode(4, new TreeNode(6));
+auto* r = new TreeNode(5, new TreeNode(7));
+auto* a = new TreeNode(3, l, r);
+cout << diameter(new TreeNode(1, a));   // bends at 3`, out: "4" },
       { h: "Return one thing, track another", p: "Look at the last function again. It **returns** a height and **tracks** a diameter. Those are different numbers. The parent can only extend a single arm, never a path that already bends.\n\nThis pattern solves a whole family: maximum path sum, longest path of equal values, largest subtree with a property. Ask two questions:\n\n- What does my parent need from me?\n- What is the best answer if the path bends here?", key: "Return the arm, record the bend." },
     ],
     questions: [
@@ -727,7 +729,7 @@ assert((b == vector<int>{1, 2}));`, why: "Find the parent, stop if the order is 
         { ops: ["MinHeap", "push", "push", "push", "push", "pop", "push", "pop", "pop", "size"], args: [[], [10], [4], [15], [0], [], [2], [], [], []], out: [null, null, null, null, null, 0, null, 2, 4, 2] },
         { ops: ["MinHeap", "push", "push", "push", "push", "push", "push", "push", "pop", "pop", "pop", "pop", "pop", "pop", "pop"], args: [[], [1], [9], [2], [10], [11], [3], [4], [], [], [], [], [], [], []], out: [null, null, null, null, null, null, null, null, 1, 2, 3, 4, 9, 10, 11] },
       ],
-      perf: { make: () => { const ops = ["MinHeap"], args = [[]]; for (let i = 0; i < 150000; i++) { ops.push("push"); args.push([(i * 7919) % 200003]); } for (let i = 0; i < 150000; i++) { ops.push("pop"); args.push([]); } return { ops, args }; }, hash: "2d90cedk052", note: "150,000 pushes, then 150,000 pops. Scanning for the smallest each time is too slow.",
+      perf: { make: () => { const ops = ["MinHeap"], args = [[]]; for (let i = 0; i < 200000; i++) { ops.push("push"); args.push([(i * 7919) % 200003]); } for (let i = 0; i < 200000; i++) { ops.push("pop"); args.push([]); } return { ops, args }; }, hash: "fpkgformtb", note: "200,000 pushes, then 200,000 pops. Scanning for the smallest each time is too slow.",
         slow: `class MinHeap {
     vector<int> a;
 public:
@@ -992,7 +994,7 @@ assert(!root.end && !root.next['g']->end);`, why: "Create the child if it is mis
     code: { title: "Shortest Calls", level: "Medium",
       prompt: "Mother duck is tired of calling full names. For every name in `names` find the shortest **prefix** that no other name in the list starts with. If there is no such prefix, because the whole name is the beginning of another one, use the full name.\n\nReturn the calls in the same order as the names. The names are distinct, not empty, and use lowercase letters.\n\nExample: for `dilly`, `dally` and `dot` the calls are `di`, `da` and `do`.\n\nUp to 100,000 names, so comparing every pair is too slow.",
       sig: "vector<string> shortestCalls(vector<string>& names)",
-      tests: [{ args: [["dilly", "dally", "dot"]], out: ["di", "da", "do"] }, { args: [["quack", "quaint", "mo"]], out: ["quac", "quai", "m"] }, { args: [["ann", "anna", "bo"]], out: ["ann", "anna", "b"] }, { args: [[]], out: [] }, { args: [["solo"]], out: ["s"] }, { args: [["a", "b", "c"]], out: ["a", "b", "c"] }, { args: [["a", "ab", "abc", "abcd"]], out: ["a", "ab", "abc", "abcd"] }, { args: [["zebra", "dog", "duck", "dove"]], out: ["z", "dog", "du", "dov"] }, { args: [["pip", "pop", "pup", "pep", "pap"]], out: ["pi", "po", "pu", "pe", "pa"] }],
+      tests: [{ args: [["dilly", "dally", "dot"]], out: ["di", "da", "do"] }, { args: [["quack", "quaint", "mo"]], out: ["quac", "quai", "m"] }, { args: [["ann", "anna", "bo"]], out: ["ann", "anna", "b"] }, { args: [[]], out: [] }, { args: [["solo"]], out: ["s"] }, { args: [["a", "b", "c"]], out: ["a", "b", "c"] }, { args: [["a", "ab", "abc", "abcd"]], out: ["a", "ab", "abc", "abcd"] }, { args: [["heron", "swan", "swift", "swirl"]], out: ["h", "swa", "swif", "swir"] }, { args: [["pip", "pop", "pup", "pep", "pap"]], out: ["pi", "po", "pu", "pe", "pa"] }],
       perf: { make: () => { const a = [], s = "bcdfghjklmnpqrstv"; for (let i = 0; i < 100000; i++) { let x = (i * 7919) % 1419857, w = ""; for (let k = 0; k < 5; k++) { w += s[x % 17]; x = Math.floor(x / 17); } a.push(w); } return [a]; }, hash: "mlpbmla7xz", note: "100,000 names. Comparing every pair is 10 billion comparisons.",
         slow: `vector<string> shortestCalls(vector<string>& names) {
     vector<string> calls;

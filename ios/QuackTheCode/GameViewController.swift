@@ -8,6 +8,7 @@ final class GameViewController: UIViewController {
     private let save = SaveFile()
     private let strip = UIView() // behind the clock and the battery
     private var webView: WKWebView!
+    private var lastStop = Date.distantPast // when iOS last stopped the page
 
     private let light = UIImpactFeedbackGenerator(style: .light)
     private let medium = UIImpactFeedbackGenerator(style: .medium)
@@ -30,8 +31,7 @@ final class GameViewController: UIViewController {
         config.setURLSchemeHandler(GameFiles(), forURLScheme: GameFiles.scheme)
         config.mediaTypesRequiringUserActionForPlayback = []
         config.userContentController.add(Messages(self), name: "quack")
-        config.userContentController.addUserScript(
-            WKUserScript(source: startScript(), injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        setStartScript(in: config.userContentController)
 
         webView = WKWebView(frame: .zero, configuration: config)
         webView.navigationDelegate = self
@@ -76,14 +76,22 @@ final class GameViewController: UIViewController {
 
     /// The page's own rules already forbid it to load anything from elsewhere. This is the second lock.
     private func blockTheNetwork(then go: @escaping () -> Void) {
-        let rule = #"[{"trigger":{"url-filter":"^(http|ws)s?:"},"action":{"type":"block"}}]"#
-        WKContentRuleListStore.default().compileContentRuleList(forIdentifier: "offline", encodedContentRuleList: rule) { [weak self] list, _ in
+        // Two rules, because these filters know no "or": with a | in it the list does not compile.
+        let rules = ["^https?:", "^wss?:"].map { #"{"trigger":{"url-filter":"\#($0)"},"action":{"type":"block"}}"# }
+        WKContentRuleListStore.default().compileContentRuleList(forIdentifier: "offline", encodedContentRuleList: "[\(rules.joined(separator: ","))]") { [weak self] list, error in
+            assert(list != nil, "the second lock is open: \(String(describing: error))")
             if let list { self?.webView.configuration.userContentController.add(list) }
             go()
         }
     }
 
-    /// Runs before the game: puts the saved game back if the web view has lost it, and copies every save to the app.
+    /// Runs before the game: puts the saved game back if the web view has lost it or has an older one, and copies every
+    /// save to the app.
+    private func setStartScript(in controller: WKUserContentController) {
+        controller.removeAllUserScripts()
+        controller.addUserScript(WKUserScript(source: startScript(), injectionTime: .atDocumentStart, forMainFrameOnly: true))
+    }
+
     private func startScript() -> String {
         let kept = save.read().flatMap { try? String(data: JSONEncoder().encode($0), encoding: .utf8) } ?? "null"
         var force = "false"
@@ -91,11 +99,16 @@ final class GameViewController: UIViewController {
         if ProcessInfo.processInfo.environment["QUACK_SAVE"] != nil { force = "true" }
         #endif
         return """
+        \(lastStop == .distantPast ? "" : "window.quackStopped = true;") // then the page does not start the compiler by itself
         (() => {
           const KEY = "quack-save-v1", kept = \(kept), set = Storage.prototype.setItem;
+          // e is the time of the last reset or loaded save, t of the last change: the newer game wins. When both are the
+          // same the app's copy wins, because it is on the disk at once and the web view writes its own a little later
+          const age = (x) => { try { const j = JSON.parse(x); return [+j.e || 0, +j.t || 0]; } catch (e) { return [-1, -1]; } };
           try {
             if (\(force)) localStorage.removeItem(KEY);
-            if (kept && !localStorage.getItem(KEY)) set.call(localStorage, KEY, kept);
+            const [e, t] = age(kept || "x"), [e0, t0] = age(localStorage.getItem(KEY) || "x");
+            if (kept && (e > e0 || (e === e0 && t >= t0))) set.call(localStorage, KEY, kept);
           } catch (e) {}
           Storage.prototype.setItem = function (k, v) {
             if (k === KEY && this === localStorage) window.webkit.messageHandlers.quack.postMessage({ save: String(v) });
@@ -106,7 +119,10 @@ final class GameViewController: UIViewController {
     }
 
     fileprivate func receive(_ message: [String: Any]) {
-        if let text = message["save"] as? String { save.write(text) }
+        if let text = message["save"] as? String {
+            save.write(text)
+            if UIApplication.shared.applicationState != .active { save.finish() } // iOS may stop the app right after this
+        }
         if let kind = message["feel"] as? String { feel(kind) }
         if let text = message["share"] as? String { share(text) }
         if let look = message["top"] as? String { strip.backgroundColor = look == "sky" ? Self.sky : .white }
@@ -134,15 +150,22 @@ final class GameViewController: UIViewController {
 
 extension GameViewController: WKNavigationDelegate {
     /// The game's own pages stay here. A link that the player taps opens in the browser. Everything else is refused.
-    func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+    func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction, decisionHandler: @escaping @MainActor (WKNavigationActionPolicy) -> Void) {
         guard let url = action.request.url else { return decisionHandler(.cancel) }
         if url.scheme == GameFiles.scheme { return decisionHandler(.allow) }
         if ["https", "mailto"].contains(url.scheme), action.navigationType == .linkActivated { UIApplication.shared.open(url) }
         decisionHandler(.cancel)
     }
 
-    /// iOS may stop the page when memory is short. The game picks up from its save.
-    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { webView.reload() }
+    /// iOS may stop the page when memory is short. The game picks up from its save, the one of now and not of the app's start.
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        // Twice within a minute: the open page needs more memory than there is, so the river opens instead of the same page
+        // again. The same if iOS stopped the very first load, when there is nothing to reload yet.
+        let again = lastStop.timeIntervalSinceNow > -60
+        lastStop = Date()
+        setStartScript(in: webView.configuration.userContentController)
+        if again || webView.reload() == nil { open() }
+    }
 }
 
 /// The web view holds on to its message handler, so it gets this one, which does not hold on to the screen.
