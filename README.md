@@ -1,6 +1,8 @@
 # gamified-dsa-learning-platform
 
-![Quack the Code: a rubber duck on a river, with bugs in the reeds](thumb.png)
+[![Quack the Code: a rubber duck on a river, with bugs in the reeds](thumb.png)](https://dpr23.github.io/gamified-dsa-learning-platform/)
+
+**[Play it in your browser](https://dpr23.github.io/gamified-dsa-learning-platform/)**
 
 **Quack the Code** is a browser game that teaches 100 hours of data structures and algorithms in C++. You are a rubber duck on a river of 100 levels in ten regions. The bugs are real.
 
@@ -15,9 +17,9 @@ It starts at zero: level 1 explains what a type, a semicolon and `cout` are. Alo
 
 There is also a daily review of missed questions, a 60-second arcade, a scratch pad for your own C++, a hat shop, a bug cabinet and a log of your hours.
 
-## Play
+## Run it yourself
 
-You need node and npm to fetch the compiler, and any static web server to serve the folder. The compiler is about 27 MB of other people's software, so it is not in this repository. Fetch it once:
+Every push to `main` puts the game on GitHub Pages (`.github/workflows/deploy.yml`). To run it on your own computer, you need node and npm to fetch the compiler, and any static web server to serve the folder. The compiler is about 27 MB of other people's software, so it is not in this repository. Fetch it once:
 
 ```bash
 tools/get-cpp.sh
